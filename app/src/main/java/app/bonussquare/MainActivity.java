@@ -6,6 +6,9 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
+import android.view.WindowInsetsController;
+import android.widget.FrameLayout;
+import android.graphics.Color;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
@@ -18,6 +21,7 @@ import android.window.OnBackInvokedDispatcher;
 
 public class MainActivity extends Activity {
   private WebView web;
+  private FrameLayout root;
 
   @Override protected void onCreate(Bundle b) {
     super.onCreate(b);
@@ -36,17 +40,22 @@ public class MainActivity extends Activity {
         return true;
       }
     });
-    // Android 15+ draws edge to edge: keep content clear of the status bar, nav bar and cutouts.
-    web.setOnApplyWindowInsetsListener((View v, WindowInsets in) -> {
+    // Android 15+ draws edge to edge. A WebView ignores its own padding, so it sits inside a
+    // FrameLayout that is padded by the status bar, nav bar, cutout and on-screen keyboard.
+    // This keeps the top buttons clear of the status bar and text fields above the keyboard.
+    root = new FrameLayout(this);
+    root.setBackgroundColor(Color.parseColor("#ECE7FF"));
+    root.addView(web, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+    root.setOnApplyWindowInsetsListener((View v, WindowInsets in) -> {
       int l, t, r, bt;
       if (Build.VERSION.SDK_INT >= 30) {
         android.graphics.Insets i = in.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
         l = i.left; t = i.top; r = i.right; bt = i.bottom;
       } else { l = in.getSystemWindowInsetLeft(); t = in.getSystemWindowInsetTop(); r = in.getSystemWindowInsetRight(); bt = in.getSystemWindowInsetBottom(); }
       v.setPadding(l, t, r, bt);
-      return in;
+      return Build.VERSION.SDK_INT >= 30 ? WindowInsets.CONSUMED : in.consumeSystemWindowInsets();
     });
-    setContentView(web);
+    setContentView(root);
     if (Build.VERSION.SDK_INT >= 33) {
       getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT,
         (OnBackInvokedCallback) this::handleBack);
@@ -62,6 +71,21 @@ public class MainActivity extends Activity {
   @Override public void onBackPressed() { handleBack(); }
 
   class Bridge {
+    // Colours the strips behind the status bar and nav bar to match the app's theme.
+    @JavascriptInterface public void setBars(String colour, boolean dark) {
+      runOnUiThread(() -> {
+        try { root.setBackgroundColor(Color.parseColor(colour)); } catch (Exception e) { }
+        if (Build.VERSION.SDK_INT >= 30) {
+          WindowInsetsController c = getWindow().getInsetsController();
+          if (c != null) { int m = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS; c.setSystemBarsAppearance(dark ? 0 : m, m); }
+        } else {
+          View d = getWindow().getDecorView();
+          int f = d.getSystemUiVisibility();
+          f = dark ? (f & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR) : (f | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+          d.setSystemUiVisibility(f);
+        }
+      });
+    }
     // Lets the page turn "Keep screen on" off and on.
     @JavascriptInterface public void keepOn(boolean on) {
       runOnUiThread(() -> { if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); });
