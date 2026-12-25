@@ -49,6 +49,6 @@ Releases are built and signed by GitHub Actions when a tag like `v1.0` is pushed
 - App code: MIT licence, see [LICENSE](LICENSE)
 - Word list: ENABLE (public domain)
 - Definitions: [Open English WordNet](https://en-word.net/) (CC BY 4.0)
-- Font: Baloo 2 (SIL Open Font License 1.1)
+- Font: Manrope (SIL Open Font License 1.1)
 
 SCRABBLE® is a trademark of Hasbro, Inc. in the US and Canada and of Mattel elsewhere. Bonus Square is an independent app and is not made or endorsed by, or affiliated with, either company.
