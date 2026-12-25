@@ -7,7 +7,7 @@ android {
   namespace 'app.bonussquare'
   compileSdk 36
   buildToolsVersion '36.0.0'
-  defaultConfig { applicationId project.APP_ID; minSdk 24; targetSdk 36; versionCode 4; versionName '2.0' }
+  defaultConfig { applicationId project.APP_ID; minSdk 24; targetSdk 36; versionCode 5; versionName '2.0.1' }
   signingConfigs {
     upload {
       if (ks['storeFile']) { storeFile rootProject.file(ks['storeFile']); storePassword ks['storePassword']; keyAlias ks['keyAlias']; keyPassword ks['keyPassword'] }

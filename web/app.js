@@ -1,7 +1,7 @@
 /* Bonus Square 2.0 */
 (function(){
 'use strict';
-const VERSION='2.0';
+const VERSION='2.0.1';
 const WEB_URL='https://nascimt0505-sys.github.io/bonus-square/';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -28,6 +28,23 @@ const T={
   custom:{name:'Any game',sub:'Points for anything',ic:'✨',g:['#ffc93d','#ff7a3d'],eng:'turns',min:1,max:8,
     cfg:{neg:true,pass:true},opts:[['target','Play to',[[0,'No limit'],[50,'50'],[100,'100'],[500,'500']]],['low','Who wins',[[false,'Most points'],[true,'Fewest points']]]]},
 };
+const IC={
+  words:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 16l3-8 3 8M10.2 13h3.6"/>',
+  cards:'<rect x="3.5" y="6" width="11" height="15" rx="2" transform="rotate(-10 9 13.5)"/><rect x="9.5" y="3.5" width="11" height="15" rx="2"/>',
+  property:'<path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>',
+  pingpong:'<circle cx="10" cy="10" r="6"/><path d="M14.3 14.3L20 20"/><circle cx="19" cy="6" r="1.6"/>',
+  darts:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/>',
+  golf:'<path d="M7 21V3l10 4-10 4"/><path d="M4 21h10"/>',
+  life:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+  custom:'<path d="M12 4v16M4 12h16"/>',
+  dice:'<rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r=".8"/><circle cx="15" cy="15" r=".8"/><circle cx="15" cy="9" r=".8"/><circle cx="9" cy="15" r=".8"/>',
+  coin:'<circle cx="12" cy="12" r="8"/><path d="M12 8v8M9.5 10h5M9.5 14h5"/>',
+  pick:'<path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="3"/>',
+  book:'<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5"/>',
+  bracket:'<path d="M4 5h5v5H4M4 14h5v5H4M9 7.5h4v9H9M13 12h7"/>',
+  link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'};
+const ico=(k,cls)=>`<svg class="ico${cls?' '+cls:''}" viewBox="0 0 24 24" aria-hidden="true">${IC[k]||IC.custom}</svg>`;
+const tIco=k=>`<span class="tic" style="--g1:${T[k].g[0]}">${ico(k)}</span>`;
 const TYPE_ORDER=['words','cards','property','pingpong','darts','golf','life','custom'];
 const BASE_CFG={start:0,sign:1,bingo:false,racks:false,pass:false,low:false,target:0,rounds:0,neg:false,bust:false,maxTurn:0,go:0,to:11,bestOf:3};
 const PAL=['#ff7a3d','#5ab8ff','#b6f36b','#ff5c8a','#ffc93d','#a98bff','#4de0c2','#ff9f6b','#7ef0ff','#f5a3ff'];
@@ -59,11 +76,11 @@ function importGame(g){if(!g||!g.S||!Array.isArray(g.S.players)||!Array.isArray(
   if(typeof g.S.cur!=='number')g.S.cur=0;if(g.S.end===undefined)g.S.end=null;
   const o=DB.games.find(x=>x.id==g.id);if(!o){DB.games.push(g);return 'add'}if((g.upd||0)>(o.upd||0)){Object.assign(o,g);return 'upd'}return false}
 function load(){
-  try{const d=JSON.parse(localStorage.getItem(DBKEY));if(d&&Array.isArray(d.games)&&Array.isArray(d.profiles)){DB=d;return}}catch(e){}
-  // first run of 2.0: bring over games from 1.x
-  let old=null;try{old=JSON.parse(localStorage.getItem('scrabble-games-v1'))}catch(e){}
-  if(old&&old.G&&Array.isArray(old.G.games)){old.G.games.forEach(g=>importGame({...g,type:'words'}));DB.curId=old.curId||null}
-  else{try{const o=JSON.parse(localStorage.getItem('scrabble-score-keeper-v1'));if(o&&o.S&&Array.isArray(o.S.players)&&!o.S.sample){const id='g'+now();importGame({id,type:'words',start:now(),upd:now(),S:o.S});DB.curId=id}}catch(e){}}
+  try{const d=JSON.parse(localStorage.getItem(DBKEY));if(d&&Array.isArray(d.games)&&Array.isArray(d.profiles))DB=d}catch(e){}
+  // bring over games from 1.x every time (by id, so nothing doubles); old saves are never deleted
+  const had=DB.games.length;let old=null;try{old=JSON.parse(localStorage.getItem('scrabble-games-v1'))}catch(e){}
+  if(old&&old.G&&Array.isArray(old.G.games)){DB.imported=DB.imported||DB.games.map(g=>g.id);old.G.games.forEach(g=>{if(DB.imported.includes(g.id))return;DB.imported.push(g.id);importGame({...JSON.parse(JSON.stringify(g)),type:'words'})});if(!had&&!DB.curId)DB.curId=old.curId||null}
+  else{try{const o=JSON.parse(localStorage.getItem('scrabble-score-keeper-v1'));if(o&&o.S&&Array.isArray(o.S.players)&&!o.S.sample){const id='legacy-1';DB.imported=DB.imported||[];if(!DB.imported.includes(id)){DB.imported.push(id);importGame({id,type:'words',start:o.start||now(),upd:now(),S:o.S});if(!had)DB.curId=id}}}catch(e){}}
   save()}
 let saveT=0;
 function save(){if(G&&!G.remote&&G.id){const g=DB.games.find(x=>x.id==G.id);if(g)g.upd=now()}
@@ -143,23 +160,22 @@ function render(enter){const el=$('v'+view[0].toUpperCase()+view.slice(1));
   if(view=='home')renderHome();else if(view=='stats')renderStats();else if(view=='players')renderPlayers();else if(view=='settings')renderSettings();else renderGame();
   if(enter&&view!='game'){el.classList.remove('in');void el.offsetWidth;el.classList.add('in');scrollTo?.(0,0)}}
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;buzz();if(b.dataset.tab=='new')return openSetup();closeSheets();show(b.dataset.tab)});
-const stag=(html,i)=>html.replace(/^<(\w+)/,`<$1 style="--i:${i}"`);
+const stag=(html,i)=>/^<\w+[^>]*?\sstyle="/.test(html)?html.replace(/^(<\w+[^>]*?\sstyle=")/,`$1--i:${i};`):html.replace(/^<(\w+)/,`<$1 style="--i:${i}"`);
 
 /* home */
 function greeting(){const h=new Date().getHours();return h<5?'Late night game?':h<12?'Good morning':h<18?'Good afternoon':'Good evening'}
 function renderHome(){
   const gs=DB.games.slice().sort((a,b)=>b.upd-a.upd),cur=DB.games.find(g=>g.id==DB.curId&&!g.S.end);let o='',i=0;
   const d=new Date().toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
-  o+=stag(`<header class="hero"><div class="mono">Bonus Square · ${esc(d)}</div><div class="num big-n">${gs.length}</div><p>${gs.length==1?'game played':'games played'} · ${greeting()}</p></header>`,i++);
+  o+=stag(`<header class="hero"><div class="mono">${esc(d)}</div><h1>${greeting()}</h1><p><span class="num">${gs.length}</span> ${gs.length==1?'game played':'games played'}</p></header>`,i++);
   if(NET.role=='guest'&&NET.rg){const g=NET.rg,r=ranking(g);
     o+=stag(`<button type="button" class="cont" id="contLive"><div class="row"><span class="mono"><span class="live-dot"></span>Live · ${esc(NET.code)}</span><span class="mono">${esc(T[g.type].ic)} ${esc(T[g.type].name)}</span></div><b>${g.S.end?'Game over':'Watching '+esc(g.S.players.join(', '))}</b><div class="scores">${g.S.players.map((n,k)=>`<span>${esc(n)}<b class="num">${fmtScore(g,r.t[k])}</b></span>`).join('')}</div></button>`,i++)}
   if(cur){const r=ranking(cur);
-    o+=stag(`<button type="button" class="cont" data-open="${cur.id}"><div class="row"><span class="mono">${NET.role=='host'&&NET.rg&&NET.rg.id==cur.id?'<span class="live-dot"></span>Live · ':''}Continue</span><span class="mono">${esc(T[cur.type].ic)} ${esc(roundLabel(cur))}</span></div><b>${esc(cur.S.players[cur.S.cur])}'s turn</b><div class="scores">${cur.S.players.map((n,k)=>`<span>${esc(n)}<b class="num">${fmtScore(cur,r.t[k])}</b></span>`).join('')}</div></button>`,i++)}
+    o+=stag(`<button type="button" class="cont" data-open="${cur.id}"><div class="row"><span class="mono">${NET.role=='host'&&NET.rg&&NET.rg.id==cur.id?'<span class="live-dot"></span>Live · ':''}Continue</span><span class="mono">${esc(roundLabel(cur))}</span></div><b>${esc(cur.S.players[cur.S.cur])}'s turn</b><div class="scores">${cur.S.players.map((n,k)=>`<span>${esc(n)}<b class="num">${fmtScore(cur,r.t[k])}</b></span>`).join('')}</div></button>`,i++)}
   o+=stag(`<div class="sec"><span class="mono">Start a game</span></div>`,i++);
-  o+=stag(`<div class="types">${TYPE_ORDER.map(k=>{const t=T[k];return `<button type="button" class="type" data-new="${k}" style="--g1:${t.g[0]};--g2:${t.g[1]}"><span class="ic">${t.ic}</span><span><b>${esc(t.name)}</b><small>${esc(t.sub)}</small></span></button>`}).join('')}</div>`,i++);
+  o+=stag(`<div class="types">${TYPE_ORDER.map(k=>{const t=T[k];return `<button type="button" class="type" data-new="${k}">${tIco(k)}<span><b>${esc(t.name)}</b><small>${esc(t.sub)}</small></span></button>`}).join('')}</div>`,i++);
   o+=stag(`<div class="sec"><span class="mono">Tools</span></div>`,i++);
-  o+=stag(`<div class="tools"><button type="button" class="tool" data-tool="dice"><span>🎲</span>Dice</button><button type="button" class="tool" data-tool="coin"><span>🪙</span>Coin flip</button><button type="button" class="tool" data-tool="pick"><span>👆</span>Who's first</button><button type="button" class="tool" data-tool="words"><span>📖</span>Word check</button></div>`,i++);
-  o+=stag(`<div class="two" style="margin-top:10px"><button type="button" class="glass big" data-tool="bracket" style="font-size:14px">🏆 Brackets</button><button type="button" class="glass big" id="joinBtn" style="font-size:14px">🔗 Join a game</button></div>`,i++);
+  o+=stag(`<div class="tools">${[['dice','dice','Dice'],['coin','coin','Coin flip'],['pick','pick',"Who's first"],['words','book','Word check'],['bracket','bracket','Brackets']].map(([k,ic,l])=>`<button type="button" class="tool" data-tool="${k}">${ico(ic)}<span>${l}</span></button>`).join('')}<button type="button" class="tool" id="joinBtn">${ico('link')}<span>Join a game</span></button></div>`,i++);
   const bks=(DB.brackets||[]).filter(b=>bkChamp(b)==null).sort((a,b)=>b.created-a.created);if(bks.length)o+=stag(`<div class="sec"><span class="mono">Tournaments</span></div>`,i++)+stag(`<div class="pl">${bks.slice(0,3).map(bkCard).join('')}</div>`,i++);
   const lb=leaderboard();
   if(lb.rows.length){o+=stag(`<div class="sec"><span class="mono">${lb.week?'Weekly leaderboard':'Leaderboard'}</span><span class="mono">🏆</span></div>`,i++);
@@ -169,7 +185,7 @@ function renderHome(){
   $('vHome').innerHTML=`<div class="stagger">${o}</div>`}
 function gameRow(g){const t=T[g.type],r=ranking(g),sc=g.S.players.map((n,k)=>esc(n)+' '+fmtScore(g,r.t[k])).join(' · ');
   const st=g.S.end?(r.w.length>1?'Tie':esc(g.S.players[r.w[0]])+' won'):'<span style="color:var(--acc)">In progress</span>';
-  return `<li class="gi glass" style="--g1:${t.g[0]};--g2:${t.g[1]}"><button type="button" class="open" data-open="${g.id}"><span class="ti">${t.ic}</span><span><b>${sc}</b><small>${st} · ${fmtDate(g.start)}</small></span></button><button type="button" class="del" data-del="${g.id}" aria-label="Delete this game">Delete</button></li>`}
+  return `<li class="gi glass"><button type="button" class="open" data-open="${g.id}">${tIco(g.type)}<span class="gtx"><b>${sc}</b><small>${st} · ${fmtDate(g.start)}</small></span></button><button type="button" class="del" data-del="${g.id}" aria-label="Delete this game">Delete</button></li>`}
 function leaderboard(){const wk=now()-7*864e5;
   const calc=since=>{const m={};DB.games.forEach(g=>{if(g.start<since)return;const r=g.S.end?ranking(g):null;g.S.pids.forEach((id,i)=>{const p=prof(id);if(!p)return;const x=m[id]||(m[id]={p,w:0,g:0});x.g++;if(r&&r.w.includes(i))x.w++})});return Object.values(m).sort((a,b)=>b.w-a.w||b.g-a.g).slice(0,5)};
   let rows=calc(wk);if(rows.some(r=>r.w))return {week:true,rows};rows=calc(0);return {week:false,rows:rows.some(r=>r.g)?rows:[]}}
@@ -182,16 +198,16 @@ function heatmap(games,weeks){const day=864e5,t=new Date();t.setHours(0,0,0,0);c
 function dayStreak(games){const days=new Set(games.map(g=>dayKey(g.start)));let s=0,d=new Date();d.setHours(12);if(!days.has(dayKey(d)))d=new Date(d.getTime()-864e5);while(days.has(dayKey(d))){s++;d=new Date(d.getTime()-864e5)}return s}
 function renderStats(){const gs=DB.games,fin=gs.filter(g=>g.S.end);let o='',i=0;
   const hrs=gs.reduce((a,g)=>a+dur(g),0)/36e5,byT={};gs.forEach(g=>byT[g.type]=(byT[g.type]||0)+1);const fav=Object.keys(byT).sort((a,b)=>byT[b]-byT[a])[0];
-  o+=stag(`<header class="hero"><div class="mono">Stats</div><div class="num big-n">${fin.length}</div><p>games finished</p></header>`,i++);
-  o+=stag(`<div class="tiles4" style="margin-top:16px"><div class="glass st"><span class="mono">Played</span><span class="num">${gs.length}</span><small>games in total</small></div><div class="glass st"><span class="mono">Time</span><span class="num">${hrs<10?hrs.toFixed(1):Math.round(hrs)}</span><small>hours of games</small></div><div class="glass st"><span class="mono">Streak</span><span class="num">${dayStreak(gs)}</span><small>days in a row</small></div><div class="glass st"><span class="mono">Favourite</span><span class="num" style="font-size:40px">${fav?T[fav].ic:'–'}</span><small>${fav?esc(T[fav].name):'Play a game'}</small></div></div>`,i++);
+  o+=stag(`<header class="hero"><div class="mono">Your history</div><h1>Stats</h1><p><span class="num">${fin.length}</span> games finished</p></header>`,i++);
+  o+=stag(`<div class="tiles4" style="margin-top:16px"><div class="glass st"><span class="mono">Played</span><span class="num">${gs.length}</span><small>games in total</small></div><div class="glass st"><span class="mono">Time</span><span class="num">${hrs<10?hrs.toFixed(1):Math.round(hrs)}</span><small>hours of games</small></div><div class="glass st"><span class="mono">Streak</span><span class="num">${dayStreak(gs)}</span><small>days in a row</small></div><div class="glass st"><span class="mono">Favourite</span><span class="num fav">${fav?ico(fav):'–'}</span><small>${fav?esc(T[fav].name):'Play a game'}</small></div></div>`,i++);
   o+=stag(`<div class="sec"><span class="mono">Activity · last 18 weeks</span></div>`,i++);
   o+=stag(`<div class="glass heat">${heatmap(gs,18)}<div class="hml"><span class="mono">Less</span><span class="mono">More</span></div></div>`,i++);
   if(gs.length){const mx=Math.max(...Object.values(byT));o+=stag(`<div class="sec"><span class="mono">By game</span></div>`,i++);
-    o+=stag(`<div class="glass tb">${TYPE_ORDER.filter(k=>byT[k]).map(k=>`<div class="tbr" style="--g1:${T[k].g[0]};--g2:${T[k].g[1]}"><span>${T[k].ic}</span><b>${esc(T[k].name)}</b><span>${byT[k]}</span><span class="bar"><i style="width:${byT[k]/mx*100}%"></i></span></div>`).join('')}</div>`,i++);
+    o+=stag(`<div class="glass tb">${TYPE_ORDER.filter(k=>byT[k]).map(k=>`<div class="tbr" style="--g1:${T[k].g[0]};--g2:${T[k].g[1]}">${ico(k)}<b>${esc(T[k].name)}</b><span>${byT[k]}</span><span class="bar"><i style="width:${byT[k]/mx*100}%"></i></span></div>`).join('')}</div>`,i++);
     const rec=records();if(rec.length)o+=stag(`<div class="sec"><span class="mono">Records</span></div>`,i++)+stag(`<div class="glass lb">${rec.map(r=>`<div class="lbr"><span class="md">${r.ic}</span>${r.av}<span><b>${esc(r.t)}</b><small>${esc(r.who)}</small></span><span class="xp">${esc(r.v)}</span></div>`).join('')}</div>`,i++)}
   const types=TYPE_ORDER.filter(k=>byT[k]);
   o+=stag(`<div class="sec"><span class="mono">All games</span></div>`,i++);
-  if(types.length>1)o+=stag(`<div class="filters"><button type="button" class="chip" data-filter="all" aria-pressed="${statFilter=='all'}">All</button>${types.map(k=>`<button type="button" class="chip" data-filter="${k}" aria-pressed="${statFilter==k}">${T[k].ic} ${esc(T[k].name)}</button>`).join('')}</div>`,i++);
+  if(types.length>1)o+=stag(`<div class="filters"><button type="button" class="chip" data-filter="all" aria-pressed="${statFilter=='all'}">All</button>${types.map(k=>`<button type="button" class="chip" data-filter="${k}" aria-pressed="${statFilter==k}">${ico(k)}${esc(T[k].name)}</button>`).join('')}</div>`,i++);
   const list=gs.filter(g=>statFilter=='all'||g.type==statFilter).sort((a,b)=>b.upd-a.upd);
   o+=list.length?stag(`<ul class="gl">${list.map(gameRow).join('')}</ul>`,i++):stag(`<div class="glass empty"><b>Nothing here yet</b><p class="note">Finished games and their stats show up here.</p></div>`,i++);
   $('vStats').innerHTML=`<div class="stagger">${o}</div>`}
@@ -217,7 +233,7 @@ function achievements(p,st){const gs=st.gs,mine=g=>g.S.pids.indexOf(p.id),won=g=
     ['🎯','Checkout','Win a darts game',gs.some(g=>g.type=='darts'&&won(g))],['⛳','Hole in one','Score 1 on a hole',gs.some(g=>g.type=='golf'&&g.S.turns.some(x=>x.p==mine(g)&&x.s==1))],
     ['🔥','On fire','Play 3 days in a row',dayStreak(gs)>=3]]}
 function renderPlayers(){const ps=DB.profiles.map(p=>({p,st:pstats(p)})).filter(x=>x.st.gs.length||x.p.me||now()-x.p.created<864e5*30).sort((a,b)=>(b.p.me?1:0)-(a.p.me?1:0)||b.st.w-a.st.w||b.st.gs.length-a.st.gs.length);let o='',i=0;
-  o+=stag(`<header class="hero"><div class="mono">Players</div><div class="num big-n">${ps.length}</div><p>player${ps.length==1?'':'s'} on this phone</p></header>`,i++);
+  o+=stag(`<header class="hero"><div class="mono">On this phone</div><h1>Players</h1><p><span class="num">${ps.length}</span> player${ps.length==1?'':'s'}</p></header>`,i++);
   o+=stag(`<div class="sec"><span class="mono">Profiles</span><button type="button" class="link" id="newProf">+ New player</button></div>`,i++);
   o+=ps.length?stag(`<div class="pl">${ps.map(({p,st})=>`<button type="button" class="glass pc" data-prof="${p.id}">${pAv(p)}<span><b>${esc(p.name)}${p.me?'<span class="you">YOU</span>':''}</b><small>${st.gs.length} game${st.gs.length==1?'':'s'} · ${st.w} win${st.w==1?'':'s'}${st.bs>1?' · best streak '+st.bs:''}</small></span><span class="wr"><span class="num">${st.rate}%</span><small style="display:block">win rate</small></span></button>`).join('')}</div>`,i++)
     :stag(`<div class="glass empty"><b>No players yet</b><p class="note">Players are saved when you start a game, or add one here.</p></div>`,i++);
@@ -229,7 +245,7 @@ const seg=(k,list)=>`<span class="seg" data-opt="${k}">${list.map(([v,l])=>`<but
 const tg=(k,label)=>`<button type="button" class="tg" role="switch" data-sw="${k}" aria-checked="${!!set[k]}" aria-label="${label}"></button>`;
 function renderSettings(){let i=0;
   $('vSettings').innerHTML=`<div class="stagger">`+[
-  `<header class="hero"><div class="mono">Settings</div><div class="num big-n" style="font-size:64px">Your way</div></header>`,
+  `<header class="hero"><div class="mono">Make it yours</div><h1>Settings</h1></header>`,
   `<div class="sec"><span class="mono">Look</span></div>`,
   `<div class="glass set"><div class="sr col"><span>Appearance</span>${seg('mode',[['dark','Dark'],['light','Light'],['auto','Auto']])}</div>
     <div class="sr col"><span>Accent colour</span><span class="accs" style="margin-top:10px">${ACCENTS.map(([k,a,b])=>`<button type="button" data-acc="${k}" style="--a1:${a};--a2:${b}" aria-label="${k}" aria-pressed="${set.accent==k}"></button>`).join('')}</span></div>
@@ -302,7 +318,7 @@ function renderGame(){const box=$('vGame');
   if(!G){box.innerHTML=`<div class="view"><div class="glass empty" style="margin-top:40px"><b>No game open</b><button type="button" class="big pri" style="margin-top:14px" data-tabgo2="new">New game</button></div></div>`;return}
   const S=G.S,e=eng(G),t=T[G.type],r=ranking(G),n=S.players.length,p=S.end?-1:heroP(),tx=mode=='turn'&&!S.end?timerText():null;
   const title=S.end?'Game over':mode=='rack'?'End of game':mode=='edit'?'Fix a turn':roundLabel(G);
-  let o=`<div class="gtop"><button type="button" class="ib" id="gBack" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span class="ttl"><span>${t.ic}</span><span>${esc(title)}</span></span>`;
+  let o=`<div class="gtop"><button type="button" class="ib" id="gBack" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span class="ttl">${ico(G.type)}<span>${esc(title)}</span></span>`;
   if(canEdit())o+=`<button type="button" class="ib" id="gUndo" aria-label="Undo"${(S.turns.length||S.end)&&mode=='turn'?'':' disabled'}><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>`;
   if(G.type=='words')o+=`<button type="button" class="ib" id="gWords">Check word</button>`;
   o+=`<button type="button" class="ib" id="gMenu" aria-label="More options"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></div><div class="gw">`;
@@ -462,7 +478,7 @@ function openSetup(type){closeSheets();const last=DB.games.slice().sort((a,b)=>b
   w.addEventListener('click',setupClick);w.addEventListener('keydown',e=>{if(e.target.id=='npName'&&e.key=='Enter'){e.preventDefault();addNewName()}})}
 function renderSetup(){const w=$('setupS');if(!w)return;const t=T[SU.type],sel=SU.pids.map(prof).filter(Boolean),rest=DB.profiles.filter(p=>!SU.pids.includes(p.id)).sort((a,b)=>pstats(b).gs.length-pstats(a).gs.length);
   const ok=sel.length>=t.min&&sel.length<=t.max;
-  w.querySelector('.body').innerHTML=`<div class="typesel">${TYPE_ORDER.map(k=>`<button type="button" data-st="${k}" aria-pressed="${k==SU.type}">${T[k].ic} ${esc(T[k].name)}</button>`).join('')}</div>
+  w.querySelector('.body').innerHTML=`<div class="typesel">${TYPE_ORDER.map(k=>`<button type="button" data-st="${k}" aria-pressed="${k==SU.type}">${ico(k)}${esc(T[k].name)}</button>`).join('')}</div>
     <p class="note" style="margin-top:10px">${esc(t.sub)}. ${SU.type=='pingpong'?'2 players, or 2 teams for doubles.':(t.min==t.max?t.min:t.min+' to '+t.max)+' players, in turn order.'}</p>
     <span class="mono lbl">Players</span>
     <div class="sel">${sel.map((p,i)=>`<div class="selp"><span class="n">${i+1}</span>${pAv(p)}<b>${esc(p.name)}</b><span class="row" style="gap:4px">${i>0?`<button type="button" class="x" data-up="${i}" aria-label="Move ${esc(p.name)} up">↑</button>`:''}<button type="button" class="x" data-rm="${i}" aria-label="Remove ${esc(p.name)}">✕</button></span></div>`).join('')||'<p class="note">Add at least '+t.min+' player'+(t.min==1?'':'s')+'.</p>'}</div>
@@ -624,7 +640,7 @@ function openBrackets(){DB.brackets=DB.brackets||[];const w=sheet('',{title:'�
   w.addEventListener('click',e=>{if(e.target.closest('#bkNew')){closeTop();return openBkSetup()}const c=e.target.closest('[data-bk]');if(c){closeTop();openBracket(c.dataset.bk)}})}
 function openBkSetup(){const st={name:'',type:'pingpong',ents:[]};const w=sheet('',{title:'New bracket'});
   const draw=()=>{const rest=DB.profiles.filter(p=>!st.ents.includes(p.name));w.querySelector('.body').innerHTML=`<span class="mono lbl">Name</span><input type="text" id="bkName" maxlength="30" placeholder="Friday night cup" value="${esc(st.name)}" autocomplete="off">
-    <span class="mono lbl">Game</span><div class="typesel">${TYPE_ORDER.filter(k=>T[k].max>=2&&T[k].min<=2).map(k=>`<button type="button" data-bt="${k}" aria-pressed="${k==st.type}">${T[k].ic} ${esc(T[k].name)}</button>`).join('')}</div>
+    <span class="mono lbl">Game</span><div class="typesel">${TYPE_ORDER.filter(k=>T[k].max>=2&&T[k].min<=2).map(k=>`<button type="button" data-bt="${k}" aria-pressed="${k==st.type}">${ico(k)}${esc(T[k].name)}</button>`).join('')}</div>
     <span class="mono lbl">Players or teams · ${st.ents.length} of 16</span><div class="sel">${st.ents.map((n,i)=>`<div class="selp"><span class="n">${i+1}</span>${avHTML(n,PAL[i%PAL.length],'')}<b>${esc(n)}</b><button type="button" class="x" data-brm="${i}" aria-label="Remove ${esc(n)}">✕</button></div>`).join('')||'<p class="note">Add at least 3. For teams, type a team name like “Ana & Ben”.</p>'}</div>
     ${st.ents.length<16?`${rest.length?`<div class="pchips" style="margin-top:10px">${rest.slice(0,16).map(p=>`<button type="button" data-bp="${esc(p.name)}">${pAv(p)}${esc(p.name)}</button>`).join('')}</div>`:''}<div class="addp"><input type="text" id="bkEnt" maxlength="24" placeholder="Player or team name" aria-label="Player or team name" autocomplete="off" enterkeyhint="done"><button type="button" class="glass" id="bkAdd">Add</button></div>`:''}
     ${st.ents.length>1?'<div class="row" style="margin-top:10px"><button type="button" class="chip" id="bkShuf">🔀 Shuffle seeds</button></div>':''}
