@@ -2,14 +2,14 @@
 
 Last updated: December 25, 2026
 
-Bonus Square does not collect, store or share any personal data.
+Bonus Square has no account, no ads, no analytics and no crash reporting. It does not collect your data.
 
-- The app has no account, no ads, no analytics and no crash reporting.
-- The app does not ask for internet access, so it cannot send anything anywhere.
-- Player names and scores are saved only on your own phone, inside the app.
-- When you use **Copy backup** or **Share results**, the text goes only where you choose to paste or send it.
-- Uninstalling the app deletes all of its saved games.
+- Player names, profiles and scores are saved only on your own device, inside the app (or in your browser for the web version).
+- **Online play is optional and off unless you use it.** When you tap **Share live** on a game, or **Join a game** with a code, that game's player names, avatars, colours and scores are sent through a free public relay server (HiveMQ, or EMQX as a backup) under a random 6-letter room code. Anyone who has the code can see that game while it is shared. Nothing else is sent: no account, no contacts, no location, no device details. When the host taps **Stop sharing**, the game is cleared from the relay.
+- If you never use Share live or Join, the app sends nothing anywhere.
+- When you use **Copy backup**, **Share results** or **Share bracket**, the text goes only where you choose to paste or send it.
+- Uninstalling the app (or clearing the website's data) deletes all of its saved games.
 
-The only permission the app uses is vibration, for the keypad buzz and the turn timer.
+Android permissions: vibration (keypad buzz and turn timer) and internet (only used for optional online play).
 
 Questions: open an issue on this repository.

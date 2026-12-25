@@ -26,6 +26,7 @@ public class MainActivity extends Activity {
   @Override protected void onCreate(Bundle b) {
     super.onCreate(b);
     web = new WebView(this);
+    web.setBackgroundColor(Color.parseColor("#08080A"));
     WebSettings s = web.getSettings();
     s.setJavaScriptEnabled(true);
     s.setDomStorageEnabled(true);
@@ -44,7 +45,7 @@ public class MainActivity extends Activity {
     // FrameLayout that is padded by the status bar, nav bar, cutout and on-screen keyboard.
     // This keeps the top buttons clear of the status bar and text fields above the keyboard.
     root = new FrameLayout(this);
-    root.setBackgroundColor(Color.parseColor("#ECE7FF"));
+    root.setBackgroundColor(Color.parseColor("#08080A"));
     root.addView(web, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
     root.setOnApplyWindowInsetsListener((View v, WindowInsets in) -> {
       int l, t, r, bt;
