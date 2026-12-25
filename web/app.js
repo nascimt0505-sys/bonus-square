@@ -1,7 +1,7 @@
 /* Bonus Square 2.0 */
 (function(){
 'use strict';
-const VERSION='2.0.1';
+const VERSION='2.0.2';
 const WEB_URL='https://nascimt0505-sys.github.io/bonus-square/';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -391,7 +391,7 @@ function applyAdj(g,p,d){const S=g.S;if(S.end)return;const l=S.turns[S.turns.len
 function applyPoint(g,p){if(g.S.end)return;g.S.turns.push({p,kind:'pt',s:1,t:now()});const x=rally(g);if(x.over)endGame(g,true);else if(x.a[0]+x.a[1]==0){toast('Game to '+g.S.players[x.games[x.games.length-1][0]>x.games[x.games.length-1][1]?0:1]);sfx.add()}}
 function applyTx(g,from,to,s,note){if(g.S.end||!(s>0))return;g.S.turns.push({kind:'tx',from,to,s,note:note||'',t:now()})}
 function act(a){// a local or host action; guests send it to the host instead
-  if(G.remote){if(NET.mq)NET.mq.pub(BS_NET.topic(NET.code,'act'),{...a,by:NET.me});if(a.a!='pt'&&a.a!='adj')toast('Sent');return}
+  if(G.remote){if(!NET.mq||!NET.on){toast('Not connected yet. Try again in a moment.');return}NET.mq.pub(BS_NET.topic(NET.code,'act'),{...a,by:NET.me,aid:uid('a')});if(a.a!='pt'&&a.a!='adj')toast('Sent');return}
   hostApply(G,a)}
 function hostApply(g,a){if(a.a=='turn'){if(a.p!==g.S.cur&&a.by!==undefined)return;applyTurn(g,a.p,a.s,a.kind,a.bingo)}
   else if(a.a=='adj')applyAdj(g,a.p,a.d);else if(a.a=='pt')applyPoint(g,a.p);else if(a.a=='tx')applyTx(g,a.from,a.to,a.s,a.note);
@@ -675,11 +675,12 @@ function publishState(){if(NET.role!='host'||!NET.mq)return;const g=DB.games.fin
   const cols=g.S.pids.map((id,i)=>pcol(g,i)),ems=g.S.pids.map(id=>(prof(id)||{}).e||'');
   NET.mq.pub(BS_NET.topic(NET.code,'state'),{v:1,at:now(),mode:NET.mode,g:{id:g.id,type:g.type,cfg:g.cfg,start:g.start,upd:g.upd,S:{...g.S,cols,ems}}},true)}
 function startHost(m){const g=G;if(!g||g.remote)return;stopNet();NET.role='host';NET.code=BS_NET.makeCode();NET.mode=m;NET.rg={id:g.id};NET.saved=false;
-  NET.mq=BS_NET.open(NET.code,(topic,msg)=>{if(!msg||!topic.endsWith('/act'))return;const gg=DB.games.find(x=>x.id==NET.rg.id);if(!gg||NET.mode!='enter')return;hostApply(gg,msg)},
+  NET.seen=new Set();NET.mq=BS_NET.open(NET.code,(topic,msg)=>{if(!msg||!topic.endsWith('/act'))return;if(msg.aid){if(NET.seen.has(msg.aid))return;NET.seen.add(msg.aid)}const gg=DB.games.find(x=>x.id==NET.rg.id);if(!gg||NET.mode!='enter')return;hostApply(gg,msg)},
     on=>{NET.on=on;if(on){NET.mq.sub(BS_NET.topic(NET.code,'act'));publishState()}if(view=='game')renderGame()});render()}
 function stopNet(){if(NET.mq){if(NET.role=='host')NET.mq.pub(BS_NET.topic(NET.code,'state'),null,true);const m=NET.mq;setTimeout(()=>m.close(),150)}
   NET.role=null;NET.mq=null;NET.code=null;NET.on=false;NET.rg=null;NET.me=-1}
 function stopHost(){stopNet();if(view=='game'||view=='home')render()}
+function netInfoHTML(){if(!NET.mq||!NET.mq.info)return '';return `<div class="glass" style="padding:10px 14px;margin-top:12px"><span class="mono">Connection</span>${NET.mq.info().map(x=>`<div class="row" style="justify-content:space-between;font-size:13px;margin-top:6px"><span>${esc(x.name)} relay</span><span style="color:${x.open?'var(--good)':'var(--mute)'}">${x.open?'Connected':x.err?esc(x.err):'Connecting…'}</span></div>`).join('')}${!NET.on&&NET.mq.info().every(x=>x.err)?'<p class="note" style="margin-top:8px">Check this phone has internet. Some school or work Wi-Fi blocks these relays, so try mobile data.</p>':''}</div>`}
 function joinLink(){return (location.protocol=='file:'?WEB_URL:location.origin+location.pathname)+'#join='+NET.code}
 function openHost(){const hosting=NET.role=='host'&&NET.rg&&NET.rg.id==G.id;
   const w=sheet('',{title:'🔗 Share live'});const draw=()=>{const h=NET.role=='host'&&NET.rg&&NET.rg.id==G.id;
@@ -687,36 +688,36 @@ function openHost(){const hosting=NET.role=='host'&&NET.rg&&NET.rg.id==G.id;
       <p class="note" style="text-align:center;margin-bottom:12px">${NET.on?'<span class="live-dot"></span>Live now':'Connecting…'}</p>
       <span class="mono lbl">What friends can do</span><span class="seg" id="hm"><button type="button" data-hm="watch" aria-pressed="${NET.mode=='watch'}">Watch the scores</button><button type="button" data-hm="enter" aria-pressed="${NET.mode=='enter'}">Enter their own scores</button></span>
       <div class="two" style="margin-top:16px"><button type="button" class="glass big" id="hShare">Send invite</button><button type="button" class="glass big" id="hCopy">Copy code</button></div>
-      <button type="button" class="link" id="hStop" style="margin:14px auto 0;display:block;color:var(--bad)">Stop sharing</button>`
+      ${netInfoHTML()}<button type="button" class="link" id="hStop" style="margin:14px auto 0;display:block;color:var(--bad)">Stop sharing</button>`
     :`<p class="note">Show this game's scoreboard live on your friends' phones, iPhone or Android, from a link or a code. Your phone stays the scoreboard, so keep Bonus Square open while you play.</p>
       <span class="mono lbl">What friends can do</span><span class="seg" id="hm"><button type="button" data-hm="watch" aria-pressed="${NET.mode!='enter'}">Watch the scores</button><button type="button" data-hm="enter" aria-pressed="${NET.mode=='enter'}">Enter their own scores</button></span>
       <p class="note" style="margin-top:12px">Player names and scores go through a free public relay under a random code. Anyone with the code can see them.</p>
       <button type="button" class="big pri" id="hStart" style="margin-top:16px">Start sharing</button>`};
-  if(!hosting)NET.mode='watch';draw();const iv=setInterval(()=>{if(!w.isConnected)return clearInterval(iv);const d=w.querySelector('.note .live-dot');if(NET.role=='host'&&!!d!==NET.on)draw()},800);
+  if(!hosting)NET.mode='watch';draw();let lastI='';const iv=setInterval(()=>{if(!w.isConnected)return clearInterval(iv);const k=NET.on+JSON.stringify(NET.mq&&NET.mq.info?NET.mq.info():'');if(NET.role=='host'&&k!==lastI){lastI=k;draw()}},1000);
   w.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
     if(b.dataset.hm){NET.mode=b.dataset.hm;if(NET.role=='host')publishState();draw()}
     else if(b.id=='hStart'){startHost(NET.mode);draw()}
     else if(b.id=='hStop'){stopHost();closeTop();toast('Stopped sharing')}
     else if(b.id=='hCopy'){try{await navigator.clipboard.writeText(NET.code);toast('Code copied')}catch(_){toast('Code: '+NET.code)}}
-    else if(b.id=='hShare'){const t='Join my Bonus Square game to see the live scores: '+joinLink()+'  (code '+NET.code+')';
+    else if(b.id=='hShare'){const t='Join my Bonus Square game to see the live scores. Code: '+NET.code+'\nOn Android with Bonus Square: tap Join a game and type the code.\nAny other phone: '+joinLink();
       if(window.Android?.share)window.Android.share(t);else if(navigator.share)navigator.share({text:t}).catch(()=>{});else{try{await navigator.clipboard.writeText(t);toast('Invite copied')}catch(_){}}}})}
 function openJoin(code){const w=sheet(`<p class="note">Type the 6-letter code from the phone keeping score.</p><input type="text" class="codein" id="jc" maxlength="6" value="${esc(code||'')}" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Game code" style="margin-top:12px">
   <button type="button" class="big pri" id="jGo" style="margin-top:14px">Join</button><p class="note" style="margin-top:12px">You'll see the live scores and can use Word check. If the host lets everyone enter scores, you pick which player you are.</p>`,{title:"🔗 Join a friend's game"});
   const i=w.querySelector('#jc');i.addEventListener('input',()=>{i.value=BS_NET.clean(i.value)});i.addEventListener('keydown',e=>{if(e.key=='Enter')w.querySelector('#jGo').click()});
   w.addEventListener('click',e=>{if(!e.target.closest('#jGo'))return;const c=BS_NET.clean(i.value);if(c.length!=6){toast('Codes have 6 letters');return}closeTop();join(c)});if(!code)setTimeout(()=>i.focus(),80)}
-function join(code){stopNet();NET.role='guest';NET.code=code;NET.rg=null;NET.saved=false;NET.me=-1;let first=true;
+function join(code){stopNet();NET.lastAt=0;NET.role='guest';NET.code=code;NET.rg=null;NET.saved=false;NET.me=-1;let first=true;
   toast('Connecting…');
   NET.mq=BS_NET.open(code,(topic,msg)=>{if(!topic.endsWith('/state'))return;
       if(!msg||!msg.g){if(NET.rg){toast('The host stopped sharing');NET.rg.ended=true}return}
-      const g={...msg.g,remote:true};const pm=NET.mode;NET.mode=msg.mode||'watch';const askClaim=!first&&pm!='enter'&&NET.mode=='enter'&&NET.me<0&&!g.S.end;const prevEnd=NET.rg&&NET.rg.S&&NET.rg.S.end;NET.rg=g;
+      if(msg.at&&NET.lastAt&&msg.at<NET.lastAt)return;if(msg.at&&msg.at===NET.lastAt&&NET.rg)return;NET.lastAt=msg.at||0;const g={...msg.g,remote:true};const pm=NET.mode;NET.mode=msg.mode||'watch';const askClaim=!first&&pm!='enter'&&NET.mode=='enter'&&NET.me<0&&!g.S.end;const prevEnd=NET.rg&&NET.rg.S&&NET.rg.S.end;NET.rg=g;
       if(view=='game'&&G&&G.remote&&g.S.end&&!prevEnd)setTimeout(()=>{const r=ranking(g);confetti([pcol(g,r.w[0]),'#fff','#ffc93d']);sfx.win()},200);
       if(g.S.end&&!NET.saved){NET.saved=true;const copy=JSON.parse(JSON.stringify(msg.g));copy.id='r-'+copy.id;delete copy.remote;copy.S.pids=copy.S.players.map(n=>profileFor(n).id);delete copy.S.cols;delete copy.S.ems;importGame(copy);save()}
       G=g;if(first){first=false;view='game';closeSheets();show('game');if(NET.mode=='enter')setTimeout(openClaim,400)}else if(view=='game')renderGame();else if(view=='home')renderHome();if(askClaim){toast('The host lets everyone enter scores');setTimeout(openClaim,300)}},
     on=>{NET.on=on;if(on){NET.mq.sub(BS_NET.topic(code,'state'))}if(view=='game')renderGame()});
-  setTimeout(()=>{if(NET.role=='guest'&&NET.code==code&&!NET.rg){toast(NET.on?'No game found with that code':'Could not reach the live server')}},8000)}
+  setTimeout(()=>{if(NET.role=='guest'&&NET.code==code&&!NET.rg){if(NET.on)toast('No game found with that code. Check it, and that the host tapped Start sharing.');else{toast('Could not reach the live relays. Check your internet.','Details',openJoinInfo)}}},9000)}
 function openClaim(){if(!G||!G.remote)return;const w=sheet(`<p class="note" style="margin-bottom:12px">Pick yourself so you can enter your own scores, or just watch.</p><div class="menu">${G.S.players.map((n,i)=>`<button type="button" data-me="${i}"><span class="row">${gAv(G,i,'sm')}${esc(n)}</span><small>${NET.me==i?'you':''}</small></button>`).join('')}<button type="button" data-me="-1">Just watch</button></div>`,{title:'Which player are you?'});
   w.addEventListener('click',e=>{const b=e.target.closest('[data-me]');if(!b)return;NET.me=+b.dataset.me;closeTop();renderGame()})}
-function openJoinInfo(){const w=sheet(`<div class="code">${esc(NET.code)}</div><p class="note" style="text-align:center">${NET.on?'<span class="live-dot"></span>Connected':'Reconnecting…'} · ${NET.mode=='enter'?'everyone enters scores':'watching'}</p><div class="menu" style="margin-top:14px">${NET.mode=='enter'?'<button type="button" id="jiMe">Change which player I am</button>':''}<button type="button" id="jiW">Word check</button><button type="button" id="jiL" style="color:var(--bad)">Leave live game</button></div>`,{title:'Live game'});
+function openJoinInfo(){const w=sheet(`<div class="code">${esc(NET.code)}</div><p class="note" style="text-align:center">${NET.on?'<span class="live-dot"></span>Connected':'Reconnecting…'} · ${NET.mode=='enter'?'everyone enters scores':'watching'}</p>${netInfoHTML()}<div class="menu" style="margin-top:14px">${NET.mode=='enter'?'<button type="button" id="jiMe">Change which player I am</button>':''}<button type="button" id="jiW">Word check</button><button type="button" id="jiL" style="color:var(--bad)">Leave live game</button></div>`,{title:'Live game'});
   w.addEventListener('click',e=>{const id=(e.target.closest('button')||{}).id;if(id=='jiMe'){closeTop();openClaim()}else if(id=='jiW'){closeTop();openWords()}else if(id=='jiL'){closeTop();leaveRemote()}})}
 function leaveRemote(){stopNet();G=null;closeSheets();show('home');toast('Left the live game')}
 
