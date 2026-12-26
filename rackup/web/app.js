@@ -1,8 +1,8 @@
-/* Rack Up: a score keeper for Scrabble nights with friends.
+/* Scrabbled: a score keeper for Scrabble nights with friends.
    To rename the app, change APP here, the two names in index.html, manifest.webmanifest and android strings.xml. */
 (function(){
 'use strict';
-const APP='Rack Up',VERSION='1.0';
+const APP='Scrabbled',VERSION='1.1';
 const WEB_URL='https://rack-up-friends.vercel.app/';  // used in invites sent from the Android app
 const MIN_PLAYERS=2,MAX_PLAYERS=4;
 const $=id=>document.getElementById(id);
