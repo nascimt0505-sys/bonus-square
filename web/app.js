@@ -1,8 +1,8 @@
 /* Bonus Square 2.0 */
 (function(){
 'use strict';
-const VERSION='2.0.2';
-const WEB_URL='https://nascimt0505-sys.github.io/bonus-square/';
+const VERSION='2.0.3';
+const WEB_URL='https://bonus-square.vercel.app/';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const R=document.documentElement;
@@ -681,7 +681,7 @@ function stopNet(){if(NET.mq){if(NET.role=='host')NET.mq.pub(BS_NET.topic(NET.co
   NET.role=null;NET.mq=null;NET.code=null;NET.on=false;NET.rg=null;NET.me=-1}
 function stopHost(){stopNet();if(view=='game'||view=='home')render()}
 function netInfoHTML(){if(!NET.mq||!NET.mq.info)return '';return `<div class="glass" style="padding:10px 14px;margin-top:12px"><span class="mono">Connection</span>${NET.mq.info().map(x=>`<div class="row" style="justify-content:space-between;font-size:13px;margin-top:6px"><span>${esc(x.name)} relay</span><span style="color:${x.open?'var(--good)':'var(--mute)'}">${x.open?'Connected':x.err?esc(x.err):'Connecting…'}</span></div>`).join('')}${!NET.on&&NET.mq.info().every(x=>x.err)?'<p class="note" style="margin-top:8px">Check this phone has internet. Some school or work Wi-Fi blocks these relays, so try mobile data.</p>':''}</div>`}
-function joinLink(){return (location.protocol=='file:'?WEB_URL:location.origin+location.pathname)+'#join='+NET.code}
+function joinLink(){return (location.protocol=='file:'||location.hostname.endsWith('.github.io')?WEB_URL:location.origin+location.pathname)+'#join='+NET.code}
 function openHost(){const hosting=NET.role=='host'&&NET.rg&&NET.rg.id==G.id;
   const w=sheet('',{title:'🔗 Share live'});const draw=()=>{const h=NET.role=='host'&&NET.rg&&NET.rg.id==G.id;
     w.querySelector('.body').innerHTML=h?`<p class="note">Friends open the link, or tap <b>Join a friend's game</b> in Bonus Square and type this code. No sign-up needed.</p><div class="code">${esc(NET.code)}</div>

@@ -7,7 +7,7 @@ android {
   namespace 'app.bonussquare'
   compileSdk 36
   buildToolsVersion '36.0.0'
-  defaultConfig { applicationId project.APP_ID; minSdk 24; targetSdk 36; versionCode 6; versionName '2.0.2' }
+  defaultConfig { applicationId project.APP_ID; minSdk 24; targetSdk 36; versionCode 7; versionName '2.0.3' }
   signingConfigs {
     upload {
       if (ks['storeFile']) { storeFile rootProject.file(ks['storeFile']); storePassword ks['storePassword']; keyAlias ks['keyAlias']; keyPassword ks['keyPassword'] }
@@ -16,5 +16,7 @@ android {
   buildTypes { release { minifyEnabled false; signingConfig signingConfigs.upload } }
   // The web app in /web is the single source for the app's screens.
   sourceSets { main { assets.srcDirs = ['../web'] } }
+  // The direct-download APK sits in /web for the site; don't pack it inside the app.
+  androidResources { ignoreAssetsPattern '!*.apk' }
   compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }

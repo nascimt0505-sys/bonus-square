@@ -27,7 +27,7 @@ A modern score keeper for game nights: word tile games like Scrabble, card games
 
 Get it from [Orion Store](https://github.com/RookieEnough/Orion-Store), or download the APK from [Releases](../../releases/latest).
 
-**Web version** (iPhone, iPad, laptops): https://nascimt0505-sys.github.io/bonus-square/ . In Safari tap Share, then Add to Home Screen, and it works like an app, offline too.
+**Web version** (iPhone, iPad, laptops): https://bonus-square.vercel.app . In Safari tap Share, then Add to Home Screen, and it works like an app, offline too.
 
 ## Privacy
 
