@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Scrabbled</title>
+<title>Scrabbler</title>
 <meta name="description" content="A Scrabble score keeper for friends.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#08080a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Scrabbled">
+<meta name="apple-mobile-web-app-title" content="Scrabbler">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<script>try{const s=JSON.parse(localStorage.getItem('ru-set')||'{}'),r=document.documentElement,m=s.mode||'dark';r.dataset.mode=m=='auto'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):m;r.dataset.acc=s.accent||'sage';r.dataset.glow=s.glow===false?'off':'on';r.dataset.motion=s.motion||'full';r.dataset.lay=s.lay||'tiles';r.dataset.kp=s.kp||'m';r.dataset.hand=s.hand||'right'}catch(e){}</script>
+<script>try{const l=JSON.parse(localStorage.getItem('ru-look')),r=document.documentElement;r.style.cssText=l.css;Object.assign(r.dataset,l.data)}catch(e){}</script>
 <link rel="stylesheet" href="app.css">
 </head>
 <body>

@@ -1,5 +1,6 @@
 @font-face{font-family:Manrope;font-style:normal;font-weight:200 800;font-display:swap;src:url(manrope.woff2) format("woff2")}
 @font-face{font-family:"JB Mono";font-style:normal;font-weight:400 600;font-display:swap;src:url(jbmono.woff2) format("woff2")}
+@font-face{font-family:"Baloo 2";font-style:normal;font-weight:400 800;font-display:swap;src:url(baloo2.woff2) format("woff2")}
 
 /* ---------- colours ---------- */
 :root{color-scheme:dark;--bg:#08080a;--bg2:#121215;--ink:#f6f3ef;--mute:rgba(246,243,239,.58);--faint:rgba(246,243,239,.36);
@@ -154,7 +155,7 @@ button:disabled{opacity:.35;cursor:default;transform:none}
 .tg[aria-checked=true]::after{transform:translateX(20px);background:var(--accInk);opacity:1}
 .tg:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .accs{display:flex;gap:10px;flex-wrap:wrap}
-.accs button{width:34px;height:34px;min-height:0;padding:0;border-radius:50%;background:linear-gradient(135deg,var(--a1),var(--a2));border:2px solid transparent}
+.accs button{width:34px;height:34px;min-height:0;padding:0;border-radius:50%;background:var(--a1);border:2px solid transparent}
 .accs button[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 3px var(--bg) inset}
 .fine{color:var(--faint);font-size:12px;margin:22px 6px 0;line-height:1.5}
 
@@ -175,7 +176,7 @@ button:disabled{opacity:.35;cursor:default;transform:none}
 .gtop .ttl small{font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:var(--faint);text-transform:uppercase}
 .ib{min-width:44px;min-height:44px;padding:0 12px;border-radius:22px;border:1px solid var(--edge);font-size:13px}
 .ib svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
-.gw{max-width:600px;margin:0 auto;padding:0 14px calc(14px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;min-height:calc(100vh - 64px);min-height:calc(100dvh - 64px)}
+.gw{max-width:600px;margin:0 auto;padding:0 14px calc(14px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;min-height:calc(100vh / var(--z,1) - 64px);min-height:calc(100dvh / var(--z,1) - 64px)}
 .netbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-radius:16px;margin-bottom:10px;font-size:12px;font-weight:700}
 .netbar .mono{color:var(--mute)}
 .cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -361,7 +362,6 @@ button:active{transform:scale(.98)}
 .st .bar i,.tbr .bar i{background:var(--acc)}
 .hm i[data-l="3"]{box-shadow:none}
 .tg[aria-checked=true]{background:var(--acc)}
-.accs button{background:var(--a1)}
 /* tab bar: solid, centred */
 .tabs{padding:5px;gap:2px;background:color-mix(in srgb,var(--bg2) 94%,transparent);border:1px solid var(--edge2);box-shadow:0 10px 30px -14px rgba(0,0,0,.6);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 .tabs button{justify-content:center;min-height:46px;min-width:52px}
@@ -386,3 +386,46 @@ button:active{transform:scale(.98)}
 [data-screen=game] .snack{bottom:auto;top:calc(8px + env(safe-area-inset-top,0px))}
 .av.lg{margin-left:auto;margin-right:auto}
 .emojis button[aria-pressed=true]{color:var(--bg)}
+
+/* ---------- customization ---------- */
+:root{--sheet:color-mix(in srgb,var(--bg2) 94%,transparent);--r2:14px}
+[data-corner=square]{--r:6px;--r2:5px}[data-corner=round]{--r:28px;--r2:24px}
+button,.big,.keys button,.ib,.seg button,.menu button,.selp,.pick div,input[type=text],textarea,#hist li,.chips3 div,.snack,.win{border-radius:var(--r2)}
+.accs button,.swatches button,.tabs button,.x{border-radius:50px}
+[data-corner=square] .tabs,[data-corner=square] .tabs button,[data-corner=square] .x{border-radius:8px}
+[data-font=round] body{font-family:"Baloo 2",Manrope,system-ui,sans-serif}
+[data-font=mono] body{font-family:var(--mono);letter-spacing:-.02em}
+[data-numw=bold] .num{font-weight:700}
+[data-size=l]{--z:1.1}[data-size=xl]{--z:1.2}
+[data-size=l] body,[data-size=xl] body{zoom:var(--z)}
+[data-card=fill] .pcard.on{background:var(--pc);color:#0b0b0d}
+[data-card=fill] .pcard.on .sub{color:rgba(11,11,13,.72)}
+[data-card=fill] .pcard.on .av{background:#0b0b0d;color:var(--pc)}
+[data-card=fill] .pcard.on .tag{background:#0b0b0d;color:var(--pc)}
+[data-card=fill] .pcard.on .tag.late{background:var(--bad);color:#fff}
+.still>*{animation:none}
+.preview{position:sticky;top:0;z-index:3;margin:14px -18px 0;padding:10px 18px;background:var(--bg)}
+.preview .pcard{min-height:104px;cursor:default}
+.preview .sc{font-size:44px;margin-top:6px}
+.preview .cards{grid-template-columns:1fr 1fr!important}
+.lookg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.lookg button{padding:8px 8px 10px;font-size:12.5px;border:1px solid var(--edge);border-radius:var(--r)}
+.lookg button[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.lookg span{display:flex;align-items:flex-end;gap:5px;height:46px;padding:7px;margin-bottom:8px;border-radius:calc(var(--r)*.6);border:1px solid var(--edge)}
+.lookg i{flex:1;height:70%;border-radius:4px}.lookg i+i{height:45%}
+.accs{margin-top:10px}.bgs button{border:1.5px solid var(--faint)}
+.accs button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:2px;border-color:transparent;box-shadow:none}
+.hue{display:block;margin-top:14px}
+.hue input{-webkit-appearance:none;appearance:none;display:block;width:100%;height:28px;margin:8px 0 2px;border-radius:14px;background:linear-gradient(90deg,hsl(0 72% 62%),hsl(60 72% 62%),hsl(120 72% 62%),hsl(180 72% 62%),hsl(240 72% 62%),hsl(300 72% 62%),hsl(359 72% 62%));opacity:.7;touch-action:pan-y}
+.hue input.on{opacity:1}
+.hue input::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#fff;border:4px solid #17171a}
+.hue input::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#fff;border:4px solid #17171a}
+.moved{padding:16px;margin-top:18px;border-color:var(--acc)}.moved b{font-size:17px}.moved .big{margin-top:12px}
+/* keypad words stay small on every keypad size */
+[data-kp] .keys .fn{font-size:14px}[data-kp] .keys .go,[data-kp] .keys .acc{font-size:16px}
+/* make room for larger text */
+[data-size=xl] .tabs [aria-current=page] span,[data-size=l][data-font=mono] .tabs [aria-current=page] span{display:none}
+[data-size=xl] .tabs button{min-width:46px;padding:0 10px}
+[data-size=xl] .gtop{gap:4px;padding:8px 8px 8px 6px}[data-size=xl] .gtop .ttl{font-size:13px}[data-size=xl] .ib{min-width:40px;padding:0 9px;font-size:12px}
+[data-size=xl] .pcard{min-height:112px;padding:10px 12px}[data-size=xl] .pcard .sc{margin-top:6px;font-size:clamp(38px,12vw,56px)}
+[data-size=xl] .keys button{min-height:clamp(42px,5.4vh,54px)}
