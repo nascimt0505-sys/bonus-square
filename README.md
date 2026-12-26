@@ -13,7 +13,7 @@ A modern score keeper for game nights: word tile games like Scrabble, card games
 
 ## Features
 
-- **Game types:** word tiles (+50 bingo, rack maths at the end), card games (targets, most or fewest points, minus points), property trading (cash, bank, pay a player, Pass GO), ping pong (games to 11 or 21, win by 2, serve tracking, best of 3/5/7), darts (301/501/701 with bust rule), golf (9 or 18 holes), life counter and "any game"
+- **Game types:** Scrabble (+50 bingo, rack maths at the end), card games (targets, most or fewest points, minus points), property trading (cash, bank, pay a player, Pass GO), ping pong (games to 11 or 21, win by 2, serve tracking, best of 3/5/7), darts (301/501/701 with bust rule), golf (9 or 18 holes), life counter and "any game"
 - **Tournament brackets** for players or teams, with byes, for any game type. Play a match in the app and the winner moves on by itself
 - **Player profiles** with colours, emoji avatars, win rate, streaks, a personal heatmap and 12 achievements
 - **Stats:** games played, hours, day streak, 18-week activity heatmap, records and full history with filters

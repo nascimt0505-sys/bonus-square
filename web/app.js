@@ -1,7 +1,7 @@
 /* Bonus Square 2.0 */
 (function(){
 'use strict';
-const VERSION='2.0.3';
+const VERSION='2.0.4';
 const WEB_URL='https://bonus-square.vercel.app/';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -11,7 +11,7 @@ const uid=p=>p+now().toString(36)+Math.random().toString(36).slice(2,6);
 
 /* ---------- game types ---------- */
 const T={
-  words:{name:'Word tiles',sub:'Scrabble and other word tile games',ic:'🔤',g:['#ff7a3d','#ffc15c'],eng:'turns',min:2,max:4,
+  words:{name:'Scrabble',sub:'Or any other word tile game',ic:'🔤',g:['#ff7a3d','#ffc15c'],eng:'turns',min:2,max:4,
     cfg:{bingo:true,racks:true,pass:true},opts:[]},
   cards:{name:'Card games',sub:'Uno, Rummy, Hearts and more',ic:'🃏',g:['#ff5c8a','#ffb08a'],eng:'turns',min:2,max:8,
     cfg:{target:500,neg:true,pass:true},opts:[['target','Play to',[[0,'No limit'],[100,'100'],[250,'250'],[500,'500'],[1000,'1,000']]],['low','Who wins',[[false,'Most points'],[true,'Fewest points']]]]},
@@ -487,7 +487,7 @@ function renderSetup(){const w=$('setupS');if(!w)return;const t=T[SU.type],sel=S
     ${sel.length<t.max?`<div class="addp"><input type="text" id="npName" maxlength="20" placeholder="New player name" aria-label="New player name" autocomplete="off" enterkeyhint="done"><button type="button" class="glass" id="npAdd">Add</button></div>`:''}
     ${t.opts.map(([k,l,ch])=>`<span class="mono lbl">${esc(l)}</span><span class="seg" data-suopt="${k}">${ch.map(([v,lab])=>`<button type="button" data-v='${JSON.stringify(v)}' aria-pressed="${JSON.stringify(SU.opts[k]!==undefined?SU.opts[k]:cfgFor(SU.type)[k])==JSON.stringify(v)}">${esc(lab)}</button>`).join('')}</span>`).join('')}
     <div class="sr" style="margin-top:14px;border-top:1px solid var(--edge)"><span>Share live with friends<small>They join with a code to watch, or enter their own scores</small></span><button type="button" class="tg" role="switch" id="suOnline" aria-checked="${SU.online}" aria-label="Share live with friends"></button></div>
-    <button type="button" class="big pri" id="suStart" style="margin-top:16px"${ok?'':' disabled'}>Start ${esc(t.name.toLowerCase())}</button>`}
+    <button type="button" class="big pri" id="suStart" style="margin-top:16px"${ok?'':' disabled'}>Start ${esc(t===T.words?t.name:t.name.toLowerCase())}</button>`}
 function addNewName(){const i=$('npName');const n=(i.value||'').trim();if(!n)return i.focus();const p=profileFor(n);if(!SU.pids.includes(p.id)&&SU.pids.length<T[SU.type].max)SU.pids.push(p.id);save();renderSetup();setTimeout(()=>$('npName')?.focus(),30)}
 function setupClick(e){const b=e.target.closest('button');if(!b)return;
   if(b.dataset.st){SU.type=b.dataset.st;SU.opts={};SU.pids=SU.pids.slice(0,T[SU.type].max)}
@@ -592,7 +592,7 @@ function openWords(){const w=sheet(`<form id="dictForm" autocomplete="off" role=
   setTimeout(()=>$('dq')?.focus(),60);loadWords(dsearch)}
 
 /* rules, about, backup */
-function openRules(){sheet(`<div class="rules"><p class="lead"><b>Word tile games</b> like Scrabble: make words on the board like a crossword. Most points wins.</p>
+function openRules(){sheet(`<div class="rules"><p class="lead"><b>Scrabble</b>: make words on the board like a crossword. Most points wins.</p>
   <h3>On your turn</h3><ul><li><b>Play a word</b>, then draw back up to 7 tiles.</li><li><b>Swap tiles</b> (only if the bag has 7 or more). You score 0.</li><li><b>Pass</b>. You score 0.</li></ul>
   <h3>Placing a word</h3><ul><li>Tiles go in one straight line and must connect to tiles already on the board.</li><li>The first word covers the centre star, which counts as a double word.</li><li>Every new word you make must be a real word. No names or abbreviations.</li></ul>
   <h3>Scoring</h3><ul><li>Add the tile numbers. Blanks are 0 but can be any letter.</li><li><span class="sq dl">DL</span> doubles a letter, <span class="sq tl">TL</span> triples it. <span class="sq dw">DW</span> doubles the word, <span class="sq tw">TW</span> triples it.</li><li>Bonus squares count only on the turn a tile lands on them.</li><li><b>Bingo:</b> use all 7 tiles for an extra 50. Tap +50.</li></ul>
