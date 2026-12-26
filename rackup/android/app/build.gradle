@@ -1,0 +1,21 @@
+plugins { id 'com.android.application' }
+// Signing secrets live in keystore.properties, which is never committed.
+def ksFile = rootProject.file('keystore.properties')  // written locally
+def ks = new Properties()
+if (ksFile.exists()) ksFile.withInputStream { ks.load(it) }
+android {
+  namespace 'app.tilenight.friends'
+  compileSdk 36
+  buildToolsVersion '36.0.0'
+  defaultConfig { applicationId 'app.tilenight.friends'; minSdk 24; targetSdk 36; versionCode 1; versionName '1.0' }
+  signingConfigs {
+    upload {
+      if (ks['storeFile']) { storeFile rootProject.file(ks['storeFile']); storePassword ks['storePassword']; keyAlias ks['keyAlias']; keyPassword ks['keyPassword'] }
+    }
+  }
+  buildTypes { release { minifyEnabled false; signingConfig signingConfigs.upload } }
+  androidResources { ignoreAssetsPattern '*.apk:sw.js:manifest.webmanifest' }  // never pack the download into itself
+  // The web app in rackup/web is the single source for the app's screens.
+  sourceSets { main { assets.srcDirs = ['../../web'] } }
+  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}

@@ -1,0 +1,102 @@
+package app.tilenight.friends;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.view.View;
+import android.view.WindowInsetsController;
+import android.widget.FrameLayout;
+import android.graphics.Color;
+import android.view.WindowInsets;
+import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
+
+public class MainActivity extends Activity {
+  private WebView web;
+  private FrameLayout root;
+
+  @Override protected void onCreate(Bundle b) {
+    super.onCreate(b);
+    web = new WebView(this);
+    web.setBackgroundColor(Color.parseColor("#08080A"));
+    WebSettings s = web.getSettings();
+    s.setJavaScriptEnabled(true);
+    s.setDomStorageEnabled(true);
+    s.setAllowFileAccess(true);
+    web.addJavascriptInterface(new Bridge(), "Android");
+    web.setWebViewClient(new WebViewClient() {
+      // Open web links (privacy policy, licences) in the browser, not inside the app.
+      @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+        Uri u = r.getUrl();
+        if ("file".equals(u.getScheme())) return false;
+        try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) { }
+        return true;
+      }
+    });
+    // Android 15+ draws edge to edge. A WebView ignores its own padding, so it sits inside a
+    // FrameLayout that is padded by the status bar, nav bar, cutout and on-screen keyboard.
+    // This keeps the top buttons clear of the status bar and text fields above the keyboard.
+    root = new FrameLayout(this);
+    root.setBackgroundColor(Color.parseColor("#08080A"));
+    root.addView(web, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+    root.setOnApplyWindowInsetsListener((View v, WindowInsets in) -> {
+      int l, t, r, bt;
+      if (Build.VERSION.SDK_INT >= 30) {
+        android.graphics.Insets i = in.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+        l = i.left; t = i.top; r = i.right; bt = i.bottom;
+      } else { l = in.getSystemWindowInsetLeft(); t = in.getSystemWindowInsetTop(); r = in.getSystemWindowInsetRight(); bt = in.getSystemWindowInsetBottom(); }
+      v.setPadding(l, t, r, bt);
+      return Build.VERSION.SDK_INT >= 30 ? WindowInsets.CONSUMED : in.consumeSystemWindowInsets();
+    });
+    setContentView(root);
+    if (Build.VERSION.SDK_INT >= 33) {
+      getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+        (OnBackInvokedCallback) this::handleBack);
+    }
+    web.loadUrl("file:///android_asset/index.html");
+  }
+
+  private void handleBack() {
+    web.evaluateJavascript("window.backPress?window.backPress():0", v -> { if ("0".equals(v)) finish(); });
+  }
+
+  @SuppressWarnings("deprecation")
+  @Override public void onBackPressed() { handleBack(); }
+
+  class Bridge {
+    // Colours the strips behind the status bar and nav bar to match the app's theme.
+    @JavascriptInterface public void setBars(String colour, boolean dark) {
+      runOnUiThread(() -> {
+        try { root.setBackgroundColor(Color.parseColor(colour)); } catch (Exception e) { }
+        if (Build.VERSION.SDK_INT >= 30) {
+          WindowInsetsController c = getWindow().getInsetsController();
+          if (c != null) { int m = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS; c.setSystemBarsAppearance(dark ? 0 : m, m); }
+        } else {
+          View d = getWindow().getDecorView();
+          int f = d.getSystemUiVisibility();
+          f = dark ? (f & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR) : (f | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+          d.setSystemUiVisibility(f);
+        }
+      });
+    }
+    // Lets the page turn "Keep screen on" off and on.
+    @JavascriptInterface public void keepOn(boolean on) {
+      runOnUiThread(() -> { if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); });
+    }
+    // Lets the page open Android's share sheet for "Share results".
+    @JavascriptInterface public void share(String text) {
+      Intent i = new Intent(Intent.ACTION_SEND);
+      i.setType("text/plain");
+      i.putExtra(Intent.EXTRA_TEXT, text);
+      runOnUiThread(() -> startActivity(Intent.createChooser(i, null)));
+    }
+  }
+}

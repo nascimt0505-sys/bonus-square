@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rack Up</title>
+<meta name="description" content="A Scrabble score keeper for friends.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#08080a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Rack Up">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script>try{const s=JSON.parse(localStorage.getItem('ru-set')||'{}'),r=document.documentElement,m=s.mode||'dark';r.dataset.mode=m=='auto'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):m;r.dataset.acc=s.accent||'sage';r.dataset.glow=s.glow===false?'off':'on';r.dataset.motion=s.motion||'full';r.dataset.lay=s.lay||'tiles';r.dataset.kp=s.kp||'m';r.dataset.hand=s.hand||'right'}catch(e){}</script>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="app" id="app">
+  <section id="vHome" class="view" hidden></section>
+  <section id="vStats" class="view" hidden></section>
+  <section id="vPlayers" class="view" hidden></section>
+  <section id="vSettings" class="view" hidden></section>
+  <section id="vGame" hidden></section>
+</div>
+<nav class="tabs" id="tabs" aria-label="Sections">
+  <button type="button" data-tab="home" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg><span>Home</span></button>
+  <button type="button" data-tab="stats" aria-label="Stats"><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg><span>Stats</span></button>
+  <button type="button" class="add" data-tab="new" aria-label="New game"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button type="button" data-tab="players" aria-label="Players"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21 20c0-2.6-1.6-4.8-4-5.6"/></svg><span>Players</span></button>
+  <button type="button" data-tab="settings" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Settings</span></button>
+</nav>
+<div id="sheets"></div>
+<div id="snack" class="snack" hidden role="status"><span id="snackT"></span><button type="button" id="snackB" hidden></button></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+<script src="net.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

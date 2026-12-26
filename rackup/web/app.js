@@ -1,0 +1,546 @@
+/* Rack Up: a score keeper for Scrabble nights with friends.
+   To rename the app, change APP here, the two names in index.html, manifest.webmanifest and android strings.xml. */
+(function(){
+'use strict';
+const APP='Rack Up',VERSION='1.0';
+const WEB_URL='https://rack-up-friends.vercel.app/';  // used in invites sent from the Android app
+const MIN_PLAYERS=2,MAX_PLAYERS=4;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const R=document.documentElement;
+const now=()=>Date.now();
+const uid=p=>p+now().toString(36)+Math.random().toString(36).slice(2,6);
+
+const IC={
+  words:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 16l3-8 3 8M10.2 13h3.6"/>',
+  pick:'<path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="3"/>',
+  book:'<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5"/>',
+  link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'};
+const ico=k=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
+const PAL=['#ff7a3d','#5ab8ff','#b6f36b','#ff5c8a','#ffc93d','#a98bff','#4de0c2','#ff9f6b','#7ef0ff','#f5a3ff'];
+const EMOJI=['','🦊','🐼','🐯','🦁','🐸','🐙','🦄','🐝','🐳','🦉','🐢','🐧','🐨','🦖','🌵','🍀','🔥','⭐','🌙','🎲','👑','🚀','🎸','🍕','⚡','💎','🧠'];
+const ACCENTS=[['sage','#7fcf9b','#c8efd3'],['ember','#ff7a3d','#ffb35c'],['rose','#ff5c8a','#ffb08a'],['violet','#a98bff','#ffa8e6'],['sky','#5ab8ff','#a5e4ff'],['mint','#4de0c2','#b6ffd9'],['lime','#b6f36b','#e9ff8f'],['gold','#ffc93d','#fff0a0']];
+
+/* ---------- settings ---------- */
+const SKEY='ru-set',DBKEY='ru-v1';
+const DEF={mode:'dark',accent:'sage',glow:true,motion:'full',lay:'tiles',kp:'m',hand:'right',ko:'phone',timer:0,sound:true,buzz:true,wake:true};
+let set={...DEF};
+try{Object.assign(set,JSON.parse(localStorage.getItem(SKEY)||'{}'))}catch(e){}
+if(set.lay!=='tiles'&&set.lay!=='list'&&set.lay!=='focus')set.lay='tiles';
+const saveSet=()=>{try{localStorage.setItem(SKEY,JSON.stringify(set))}catch(e){}};
+function applyLook(){const light=set.mode=='light'||(set.mode=='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches);
+  R.dataset.mode=light?'light':'dark';R.dataset.acc=set.accent;R.dataset.glow=set.glow?'on':'off';R.dataset.motion=set.motion;R.dataset.lay=set.lay;R.dataset.kp=set.kp;R.dataset.hand=set.hand;
+  const bg=light?'#f3f1ee':'#08080a';document.querySelector('meta[name=theme-color]')?.setAttribute('content',bg);
+  try{window.Android?.setBars?.(bg,!light)}catch(_){}}
+const motionOK=()=>set.motion!=='reduced'&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+/* ---------- storage ---------- */
+let DB={v:2,profiles:[],games:[],curId:null};
+function profileFor(name){const k=String(name).trim().toLowerCase();let p=DB.profiles.find(x=>x.name.trim().toLowerCase()==k);
+  if(!p){p={id:uid('p'),name:String(name).trim()||'Player',c:DB.profiles.length%PAL.length,e:'',created:now()};DB.profiles.push(p)}return p}
+function importGame(g){if(!g||!g.S||!Array.isArray(g.S.players)||!Array.isArray(g.S.turns))return false;
+  if(g.type&&g.type!='words')return 'skip';  // Bonus Square backups can hold other games
+  delete g.type;delete g.cfg;delete g.bk;g.start=g.start||now();g.upd=g.upd||g.start;
+  if(!Array.isArray(g.S.pids)||g.S.pids.length!==g.S.players.length)g.S.pids=g.S.players.map(n=>profileFor(n).id);
+  if(typeof g.S.cur!=='number')g.S.cur=0;if(g.S.end===undefined)g.S.end=null;
+  const o=DB.games.find(x=>x.id==g.id);if(!o){DB.games.push(g);return 'add'}if((g.upd||0)>(o.upd||0)){Object.assign(o,g);return 'upd'}return false}
+function load(){try{const d=JSON.parse(localStorage.getItem(DBKEY));if(d&&Array.isArray(d.games)&&Array.isArray(d.profiles))DB=d}catch(e){}}
+let saveT=0;
+function save(){if(G&&!G.remote&&G.id){const g=DB.games.find(x=>x.id==G.id);if(g)g.upd=now()}
+  try{localStorage.setItem(DBKEY,JSON.stringify(DB))}catch(e){}
+  if(NET.role=='host'){clearTimeout(saveT);saveT=setTimeout(publishState,120)}}
+
+/* ---------- helpers ---------- */
+const prof=id=>DB.profiles.find(p=>p.id==id);
+const pcol=(g,i)=>{const p=g&&!g.remote?prof(g.S.pids[i]):null;return p?PAL[p.c%PAL.length]:(g&&g.S.cols?g.S.cols[i]:PAL[i%PAL.length])};
+function avHTML(name,color,emoji,cls){return `<span class="av${emoji?' e':''}${cls?' '+cls:''}" style="--pc:${color}" aria-hidden="true">${emoji?emoji:esc((String(name).trim()[0]||'?').toUpperCase())}</span>`}
+function gAv(g,i,cls){const p=!g.remote?prof(g.S.pids[i]):null;return avHTML(g.S.players[i],pcol(g,i),p?p.e:(g.S.ems?g.S.ems[i]:''),cls)}
+function pAv(p,cls){return avHTML(p.name,PAL[p.c%PAL.length],p.e,cls)}
+const fmtDate=t=>{const d=new Date(t),n=new Date(),y=new Date(n.getFullYear(),n.getMonth(),n.getDate()-1);
+  const day=d.toDateString()==n.toDateString()?'Today':d.toDateString()==y.toDateString()?'Yesterday':d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:d.getFullYear()==n.getFullYear()?undefined:'numeric'});
+  return day+', '+d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})};
+const dayKey=t=>{const d=new Date(t);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+function totals(g){const S=g.S,t=S.players.map(()=>0);S.turns.forEach(x=>{t[x.p]+=x.s});
+  if(S.end&&Array.isArray(S.end.adj))S.end.adj.forEach((a,i)=>t[i]+=a||0);return t}
+function ranking(g){const t=totals(g),o=t.map((_,i)=>i).sort((a,b)=>t[b]-t[a]);return {t,o,best:t[o[0]],w:o.filter(i=>t[i]==t[o[0]])}}
+const roundLabel=g=>'Round '+(Math.floor(g.S.turns.length/g.S.players.length)+1);
+function dur(g){const e=g.S.endAt||g.upd||g.start;return Math.max(0,Math.min(e-g.start,6*3600e3))}
+const fmtDur=ms=>{const m=Math.max(1,Math.round(ms/60000));return m<60?m+'m':Math.floor(m/60)+'h '+(m%60)+'m'};
+
+/* ---------- effects ---------- */
+let snT=0,snFn=null;
+function toast(t,label,fn){$('snackT').textContent=t;const b=$('snackB');b.hidden=!label;b.textContent=label||'';snFn=fn||null;$('snack').hidden=false;clearTimeout(snT);snT=setTimeout(()=>{$('snack').hidden=true;snFn=null},label?5500:2400)}
+$('snackB').addEventListener('click',()=>{const f=snFn;$('snack').hidden=true;snFn=null;f&&f()});
+function buzz(p){if(!set.buzz&&!p)return;if(!set.buzz)return;try{navigator.vibrate?.(p||8)}catch(_){}}
+let AC=null;
+function tone(f,d,type,gain,delay){if(!set.sound)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime+(delay||0),o=AC.createOscillator(),g=AC.createGain();
+  o.type=type||'sine';o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(gain||.05,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.02)}catch(_){}}
+const sfx={tap:()=>tone(880,.05,'sine',.025),add:()=>{tone(660,.12,'triangle',.05);tone(990,.16,'triangle',.04,.06)},
+  win:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.35,'triangle',.06,i*.11)),bad:()=>tone(180,.25,'sawtooth',.03)};
+function confetti(colors){if(!motionOK())return;const c=$('fx'),x=c.getContext&&c.getContext('2d');if(!x)return;const W=c.width=innerWidth*devicePixelRatio,H=c.height=innerHeight*devicePixelRatio;
+  const ps=Array.from({length:150},()=>({x:W/2+(Math.random()-.5)*W*.3,y:H*.35,vx:(Math.random()-.5)*16*devicePixelRatio,vy:(-Math.random()*16-6)*devicePixelRatio,r:(4+Math.random()*5)*devicePixelRatio,c:colors[Math.random()*colors.length|0],a:Math.random()*6,s:Math.random()*.3-.15}));
+  const t0=performance.now();(function fr(t){const k=(t-t0)/2800;x.clearRect(0,0,W,H);if(k>1)return;
+    ps.forEach(p=>{p.vy+=.45*devicePixelRatio;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.a+=p.s;x.save();x.globalAlpha=1-k;x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.r,-p.r/2,p.r*2,p.r);x.restore()});requestAnimationFrame(fr)})(t0)}
+const PREV={};
+function countUp(root){root.querySelectorAll('[data-cv]').forEach(el=>{const k=el.dataset.ck,to=+el.dataset.cv,from=PREV[k];PREV[k]=to;
+  if(from===undefined||from===to||!motionOK()){el.textContent=to;return}
+  const t0=performance.now(),d=520;(function f(t){const p=Math.min(1,(t-t0)/d),e=1-Math.pow(1-p,3);el.textContent=Math.round(from+(to-from)*e);if(p<1)requestAnimationFrame(f)})(t0)})}
+
+/* ---------- screen on ---------- */
+let wl=null;function wake(on){on=on&&set.wake;try{window.Android?.keepOn?.(!!on)}catch(_){}
+  try{if(on&&!wl&&navigator.wakeLock)navigator.wakeLock.request('screen').then(l=>{wl=l;l.addEventListener('release',()=>wl=null)}).catch(()=>{});else if(!on&&wl){wl.release();wl=null}}catch(_){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible'&&view=='game'&&G&&!G.S.end)wake(true)});
+
+/* ---------- state ---------- */
+let view='home',G=null,draft='',bingo=false,mode='turn',editI=-1,rackI=0,racks=[],delArm=false;
+const NET={role:null,code:null,mq:null,mode:'watch',me:-1,on:false,rg:null,saved:false};
+
+/* ---------- turn timer ---------- */
+let tStart=now(),tBuzzed=false;
+function resetTimer(){tStart=now();tBuzzed=false}
+const mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+function timerText(){if(!set.timer||!G)return null;const left=set.timer-Math.floor((now()-tStart)/1000);return left>=0?{t:mmss(left),late:false}:{t:'+'+mmss(-left),late:true}}
+setInterval(()=>{if(view!='game'||!G||G.S.end||mode!='turn')return;const e=$('tmr');if(!e)return;const x=timerText();if(!x)return;e.textContent=x.t;e.classList.toggle('late',x.late);
+  if(x.late&&!tBuzzed){tBuzzed=true;buzz([250,120,250]);sfx.bad();toast("Time's up for "+G.S.players[G.S.cur])}},500);
+
+/* ---------- views ---------- */
+function show(v){view=v;R.dataset.screen=v=='game'?'game':'main';
+  ['home','stats','players','settings','game'].forEach(k=>{const el=$('v'+k[0].toUpperCase()+k.slice(1));el.hidden=k!=v});
+  document.querySelectorAll('#tabs [data-tab]').forEach(b=>b.dataset.tab==v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  wake(v=='game'&&!!G&&!G.S.end);render(true)}
+function render(enter){const el=$('v'+view[0].toUpperCase()+view.slice(1));
+  if(view=='home')renderHome();else if(view=='stats')renderStats();else if(view=='players')renderPlayers();else if(view=='settings')renderSettings();else renderGame();
+  if(enter&&view!='game'){el.classList.remove('in');void el.offsetWidth;el.classList.add('in');scrollTo?.(0,0)}}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;buzz();if(b.dataset.tab=='new')return openSetup();closeSheets();show(b.dataset.tab)});
+const stag=(html,i)=>/^<\w+[^>]*?\sstyle="/.test(html)?html.replace(/^(<\w+[^>]*?\sstyle=")/,`$1--i:${i};`):html.replace(/^<(\w+)/,`<$1 style="--i:${i}"`);
+
+/* home */
+function greeting(){const h=new Date().getHours();return h<5?'Late night game?':h<12?'Good morning':h<18?'Good afternoon':'Good evening'}
+const scoresHTML=(g,t)=>`<div class="scores">${g.S.players.map((n,k)=>`<span>${esc(n)}<b class="num">${t[k]}</b></span>`).join('')}</div>`;
+function renderHome(){
+  const gs=DB.games.slice().sort((a,b)=>b.upd-a.upd),cur=DB.games.find(g=>g.id==DB.curId&&!g.S.end);let o='',i=0;
+  const d=new Date().toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+  o+=stag(`<header class="hero"><div class="mono">${esc(d)}</div><h1>${greeting()}</h1><p><span class="num">${gs.length}</span> ${gs.length==1?'game':'games'} played</p></header>`,i++);
+  if(NET.role=='guest'&&NET.rg){const g=NET.rg;
+    o+=stag(`<button type="button" class="cont" id="contLive"><div class="row"><span class="mono"><span class="live-dot"></span>Live · ${esc(NET.code)}</span></div><b>${g.S.end?'Game over':'Watching '+esc(g.S.players.join(', '))}</b>${scoresHTML(g,totals(g))}</button>`,i++)}
+  if(cur)o+=stag(`<button type="button" class="cont" data-open="${cur.id}"><div class="row"><span class="mono">${NET.role=='host'&&NET.rg&&NET.rg.id==cur.id?'<span class="live-dot"></span>Live · ':''}Continue</span><span class="mono">${roundLabel(cur)}</span></div><b>${esc(cur.S.players[cur.S.cur])}'s turn</b>${scoresHTML(cur,totals(cur))}</button>`,i++);
+  o+=stag(`<button type="button" class="big ${cur?'glass':'pri'} start" data-new>New game</button>`,i++);
+  o+=stag(`<div class="tools">${[['words','book','Word check'],['pick','pick',"Who's first"]].map(([k,ic,l])=>`<button type="button" class="tool" data-tool="${k}">${ico(ic)}<span>${l}</span></button>`).join('')}<button type="button" class="tool" id="joinBtn">${ico('link')}<span>Join a game</span></button></div>`,i++);
+  const lb=leaderboard();
+  if(lb.rows.length){o+=stag(`<div class="sec"><span class="mono">${lb.week?'This week':'Leaderboard'}</span></div>`,i++);
+    o+=stag(`<div class="glass lb">${lb.rows.map((r,k)=>`<div class="lbr"><span class="pos">${k+1}</span>${pAv(r.p)}<span><b>${esc(r.p.name)}</b><small>${r.g} game${r.g==1?'':'s'}</small></span><span class="xp">${r.w} win${r.w==1?'':'s'}</span></div>`).join('')}</div>`,i++)}
+  o+=stag(`<div class="sec"><span class="mono">Recent games</span>${gs.length>4?'<button type="button" class="link" data-tabgo="stats">See all</button>':''}</div>`,i++);
+  o+=gs.length?stag(`<ul class="gl">${gs.slice(0,4).map(gameRow).join('')}</ul>`,i++):stag(`<div class="glass empty"><b>No games yet</b><p class="note">Every game you play is saved here by itself.</p></div>`,i++);
+  $('vHome').innerHTML=`<div class="stagger">${o}</div>`}
+function gameRow(g){const r=ranking(g),sc=r.o.map(k=>esc(g.S.players[k])+' '+r.t[k]).join(' · ');
+  const st=g.S.end?(r.w.length>1?'Tie':esc(g.S.players[r.w[0]])+' won'):'<span style="color:var(--acc)">In progress</span>';
+  return `<li class="gi glass"><button type="button" class="open" data-open="${g.id}">${g.S.end?gAv(g,r.w[0]):gAv(g,g.S.cur)}<span class="gtx"><b>${sc}</b><small>${st} · ${fmtDate(g.start)}</small></span></button><button type="button" class="del" data-del="${g.id}" aria-label="Delete this game">Delete</button></li>`}
+function leaderboard(){const wk=now()-7*864e5;
+  const calc=since=>{const m={};DB.games.forEach(g=>{if(g.start<since)return;const r=g.S.end?ranking(g):null;g.S.pids.forEach((id,i)=>{const p=prof(id);if(!p)return;const x=m[id]||(m[id]={p,w:0,g:0});x.g++;if(r&&r.w.includes(i))x.w++})});return Object.values(m).sort((a,b)=>b.w-a.w||b.g-a.g).slice(0,5)};
+  let rows=calc(wk);if(rows.some(r=>r.w))return {week:true,rows};rows=calc(0);return {week:false,rows:rows.some(r=>r.g)?rows:[]}}
+
+/* stats */
+function heatmap(games,weeks){const day=864e5,t=new Date();t.setHours(0,0,0,0);const end=t.getTime()+(6-t.getDay())*day,startD=end-(weeks*7-1)*day,cnt={};
+  games.forEach(g=>{const k=dayKey(g.start);cnt[k]=(cnt[k]||0)+1});let o='';
+  for(let d=startD;d<=end;d+=day){const c=cnt[dayKey(d)]||0;o+=`<i data-l="${Math.min(3,c)}"${d>t.getTime()?' class="fut"':''} title="${new Date(d).toDateString()}: ${c}"></i>`}
+  return `<div class="hm" style="grid-template-columns:repeat(${weeks},1fr)">${o}</div>`}
+function dayStreak(games){const days=new Set(games.map(g=>dayKey(g.start)));let s=0,d=new Date();d.setHours(12);if(!days.has(dayKey(d)))d=new Date(d.getTime()-864e5);while(days.has(dayKey(d))){s++;d=new Date(d.getTime()-864e5)}return s}
+function renderStats(){const gs=DB.games,fin=gs.filter(g=>g.S.end);let o='',i=0;
+  const hrs=gs.reduce((a,g)=>a+dur(g),0)/36e5,wins=fin.map(g=>ranking(g).best),avg=wins.length?Math.round(wins.reduce((a,b)=>a+b,0)/wins.length):0;
+  const tile=(l,v,s)=>`<div class="glass st"><span class="mono">${l}</span><span class="num">${v}</span><small>${s}</small></div>`;
+  o+=stag(`<header class="hero"><div class="mono">Your history</div><h1>Stats</h1><p><span class="num">${fin.length}</span> game${fin.length==1?'':'s'} finished</p></header>`,i++);
+  o+=stag(`<div class="tiles4" style="margin-top:16px">${tile('Played',gs.length,'games in total')}${tile('Time',hrs<10?hrs.toFixed(1):Math.round(hrs),'hours of games')}${tile('Streak',dayStreak(gs),'days in a row')}${tile('Winning score',avg||'–','on average')}</div>`,i++);
+  const rec=records();if(rec.length)o+=stag(`<div class="sec"><span class="mono">Records</span></div>`,i++)+stag(`<div class="glass lb rec">${rec.map(r=>`<div class="lbr">${r.av}<span><b>${esc(r.t)}</b><small>${esc(r.who)}</small></span><span class="xp">${esc(r.v)}</span></div>`).join('')}</div>`,i++);
+  o+=stag(`<div class="sec"><span class="mono">Last 18 weeks</span></div>`,i++);
+  o+=stag(`<div class="glass heat">${heatmap(gs,18)}<div class="hml"><span class="mono">Less</span><span class="mono">More</span></div></div>`,i++);
+  o+=stag(`<div class="sec"><span class="mono">All games</span></div>`,i++);
+  const list=gs.slice().sort((a,b)=>b.upd-a.upd);
+  o+=list.length?stag(`<ul class="gl">${list.map(gameRow).join('')}</ul>`,i++):stag(`<div class="glass empty"><b>Nothing here yet</b><p class="note">Finished games and their stats show up here.</p></div>`,i++);
+  $('vStats').innerHTML=`<div class="stagger">${o}</div>`}
+function records(){const out=[],best={};
+  const top=(k,v,g,i)=>{if(v>0&&(!best[k]||v>best[k].v))best[k]={v,g,i}};
+  DB.games.forEach(g=>{g.S.turns.forEach(x=>top('turn',x.s,g,x.p));if(!g.S.end)return;
+    const r=ranking(g);top('score',r.best,g,r.w[0]);if(r.w.length==1)top('gap',r.best-r.t[r.o[1]],g,r.w[0])});
+  [['score','Highest score',v=>v],['turn','Best single turn',v=>'+'+v],['gap','Biggest win',v=>'by '+v]].forEach(([k,t,f])=>{const b=best[k];if(b)out.push({t,who:b.g.S.players[b.i]+' · '+fmtDate(b.g.start).replace(/, [^,]*$/,''),v:f(b.v),av:gAv(b.g,b.i)})});
+  return out}
+/* players */
+function pstats(p){const gs=DB.games.filter(g=>g.S.pids.includes(p.id));let w=0,fin=0,best=0,streak=0,bs=0,bingos=0,big=0;
+  gs.slice().sort((a,b)=>a.start-b.start).forEach(g=>{const i=g.S.pids.indexOf(p.id);best=Math.max(best,totals(g)[i]);
+    g.S.turns.forEach(x=>{if(x.p==i){big=Math.max(big,x.s);if(x.bingo)bingos++}});
+    if(!g.S.end)return;fin++;const r=ranking(g);if(r.w.includes(i)){w++;streak++;bs=Math.max(bs,streak)}else streak=0});
+  return {gs,w,fin,best,bs,bingos,big,rate:fin?Math.round(w/fin*100):0}}
+function achievements(p,st){const gs=st.gs;
+  return [
+    ['🏅','First win','Win a game',st.w>=1],['🎩','Hat trick','Win 3 in a row',st.bs>=3],['🔟','Ten wins','Win 10 games',st.w>=10],
+    ['⭐','Bingo!','Score a 50-point bingo',st.bingos>=1],['💥','Big turn','Score 70+ in one turn',st.big>=70],['💯','400 club','Score 400+ in a game',st.best>=400],
+    ['⏱️','Marathon','Finish a 2-hour game',gs.some(g=>g.S.end&&dur(g)>=2*36e5)],['🦉','Night owl','Start a game after midnight',gs.some(g=>new Date(g.start).getHours()<4)],['🔥','On fire','Play 3 days in a row',dayStreak(gs)>=3]]}
+function renderPlayers(){const ps=DB.profiles.map(p=>({p,st:pstats(p)})).filter(x=>x.st.gs.length||x.p.me||now()-x.p.created<864e5*30).sort((a,b)=>(b.p.me?1:0)-(a.p.me?1:0)||b.st.w-a.st.w||b.st.gs.length-a.st.gs.length);let o='',i=0;
+  o+=stag(`<header class="hero"><div class="mono">On this phone</div><h1>Players</h1><p><span class="num">${ps.length}</span> player${ps.length==1?'':'s'}</p></header>`,i++);
+  o+=stag(`<div class="sec"><span class="mono">Profiles</span><button type="button" class="link" id="newProf">+ New player</button></div>`,i++);
+  o+=ps.length?stag(`<div class="pl">${ps.map(({p,st})=>`<button type="button" class="glass pc" data-prof="${p.id}">${pAv(p)}<span><b>${esc(p.name)}${p.me?'<span class="you">YOU</span>':''}</b><small>${st.gs.length} game${st.gs.length==1?'':'s'} · ${st.w} win${st.w==1?'':'s'}${st.bs>1?' · best streak '+st.bs:''}</small></span><span class="wr"><span class="num">${st.rate}%</span><small style="display:block">win rate</small></span></button>`).join('')}</div>`,i++)
+    :stag(`<div class="glass empty"><b>No players yet</b><p class="note">Players are saved when you start a game, or add one here.</p></div>`,i++);
+  o+=stag(`<p class="fine">Profiles live only on this phone. Mark one as you to see it first.</p>`,i++);
+  $('vPlayers').innerHTML=`<div class="stagger">${o}</div>`}
+
+/* settings */
+const seg=(k,list)=>`<span class="seg" data-opt="${k}">${list.map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${String(set[k])==String(v)}">${l}</button>`).join('')}</span>`;
+const tg=(k,label)=>`<button type="button" class="tg" role="switch" data-sw="${k}" aria-checked="${!!set[k]}" aria-label="${label}"></button>`;
+function renderSettings(){let i=0;
+  $('vSettings').innerHTML=`<div class="stagger">`+[
+  `<header class="hero"><div class="mono">Make it yours</div><h1>Settings</h1></header>`,
+  `<div class="sec"><span class="mono">Look</span></div>`,
+  `<div class="glass set"><div class="sr col"><span>Appearance</span>${seg('mode',[['dark','Dark'],['light','Light'],['auto','Auto']])}</div>
+    <div class="sr col"><span>Accent colour</span><span class="accs" style="margin-top:10px">${ACCENTS.map(([k,a,b])=>`<button type="button" data-acc="${k}" style="--a1:${a};--a2:${b}" aria-label="${k}" aria-pressed="${set.accent==k}"></button>`).join('')}</span></div>
+    <div class="sr"><span>Background glow<small>Soft colour light behind everything</small></span>${tg('glow','Background glow')}</div>
+    <div class="sr col"><span>Animations</span>${seg('motion',[['full','Full'],['reduced','Reduced']])}</div></div>`,
+  `<div class="sec"><span class="mono">Game screen</span></div>`,
+  `<div class="glass set"><div class="sr col"><span>Player layout</span>${seg('lay',[['tiles','Tiles'],['list','List'],['focus','Focus']])}</div>
+    <div class="sr col"><span>Keypad size</span>${seg('kp',[['s','Small'],['m','Medium'],['l','Large']])}</div>
+    <div class="sr col"><span>Add button side<small>Left suits left-handed play</small></span>${seg('hand',[['right','Right'],['left','Left']])}</div>
+    <div class="sr col"><span>Key order</span>${seg('ko',[['phone','1 2 3 on top'],['calc','7 8 9 on top']])}</div></div>`,
+  `<div class="sec"><span class="mono">Game</span></div>`,
+  `<div class="glass set"><div class="sr col"><span>Turn timer<small>Counts down each turn and buzzes at zero</small></span>${seg('timer',[[0,'Off'],[60,'1 min'],[120,'2 min'],[180,'3 min'],[300,'5 min']])}</div>
+    <div class="sr"><span>Sounds</span>${tg('sound','Sounds')}</div><div class="sr"><span>Vibrate</span>${tg('buzz','Vibrate')}</div><div class="sr"><span>Keep screen on<small>During a game</small></span>${tg('wake','Keep screen on')}</div></div>`,
+  `<div class="sec"><span class="mono">More</span></div>`,
+  `<div class="glass set"><button type="button" class="sr" id="sJoin"><span>Join a friend's game<small>Watch live scores with a code</small></span><span class="go">›</span></button>
+    <button type="button" class="sr" id="sBackup"><span>Back up or restore<small>Move games to a new phone</small></span><span class="go">›</span></button>
+    <button type="button" class="sr" id="sRules"><span>How to play and score</span><span class="go">›</span></button>
+    <button type="button" class="sr" id="sAbout"><span>About and privacy</span><span class="go">›</span></button>
+    <button type="button" class="sr" id="sReset"><span>Reset settings</span><span class="go">›</span></button></div>`,
+  `<p class="fine">${APP} ${VERSION} · made for friends</p>`].map(stag).join('')+`</div>`}
+$('vSettings').addEventListener('click',e=>{const o=e.target.closest('[data-opt] [data-v]'),a=e.target.closest('.accs [data-acc]'),w=e.target.closest('[data-sw]');
+  if(o){const k=o.closest('[data-opt]').dataset.opt;set[k]=k=='timer'?+o.dataset.v:o.dataset.v;if(k=='timer')resetTimer()}
+  else if(a)set.accent=a.dataset.acc;else if(w){const k=w.dataset.sw;set[k]=!set[k];if(k=='buzz')buzz();if(k=='sound')sfx.tap()}
+  else{if(e.target.closest('#sJoin'))openJoin();else if(e.target.closest('#sBackup'))openBackup();else if(e.target.closest('#sRules'))openRules();else if(e.target.closest('#sAbout'))openAbout();
+    else if(e.target.closest('#sReset')){set={...DEF};toast('Settings reset')}else return}
+  buzz();saveSet();applyLook();if(!e.target.closest('#sJoin,#sBackup,#sRules,#sAbout'))renderSettings()});
+window.matchMedia?.('(prefers-color-scheme: light)').addEventListener?.('change',applyLook);
+
+/* list clicks (home, stats, players) */
+let delUndo=null;
+document.addEventListener('click',e=>{if(!e.target.closest('#vHome,#vStats,#vPlayers'))return;
+  const n=e.target.closest('[data-new]');if(n){buzz();return openSetup()}
+  const o=e.target.closest('[data-open]');if(o){buzz();return openGame(o.dataset.open)}
+  const t=e.target.closest('[data-tool]');if(t){buzz();return openTool(t.dataset.tool)}
+  const tg_=e.target.closest('[data-tabgo]');if(tg_)return show(tg_.dataset.tabgo);
+  const p=e.target.closest('[data-prof]');if(p)return openProfile(p.dataset.prof);
+  if(e.target.closest('#newProf'))return openProfile(null);
+  if(e.target.closest('#joinBtn'))return openJoin();
+  if(e.target.closest('#contLive')){view='game';return show('game')}
+  const d=e.target.closest('[data-del]');if(d){const id=d.dataset.del,i=DB.games.findIndex(g=>g.id==id);if(i<0)return;const g=DB.games.splice(i,1)[0],wasCur=DB.curId==id;if(wasCur){DB.curId=null;if(NET.role=='host')stopHost()}save();render();
+    toast('Game deleted','Undo',()=>{DB.games.splice(i,0,g);if(wasCur)DB.curId=id;save();render()})}});
+
+/* ---------- game screen ---------- */
+const canEdit=()=>G&&!G.remote;
+function canEnter(){if(!G)return false;return !G.remote||(NET.mode=='enter'&&NET.me>=0&&NET.me===G.S.cur)}
+function heroP(){return mode=='edit'?G.S.turns[editI].p:mode=='rack'?rackI:G.S.cur}
+function keysHTML(){const S=G.S;let ord=set.ko=='calc'?['7','8','9','4','5','6','1','2','3']:['1','2','3','4','5','6','7','8','9'];
+  if(set.hand=='left')for(let r=0;r<9;r+=3)ord.splice(r,3,...ord.slice(r,r+3).reverse());
+  const k=(v,l,cls,extra)=>`<button type="button" data-k="${v}"${cls?` class="${cls}"`:''}${extra||''}>${l}</button>`,d=i=>k(ord[i],ord[i]);
+  const del=k('del','⌫','fn',' aria-label="Delete"')+k('0','0');let go,sp,last;
+  if(mode=='edit'){go=k('go','Save','go pri');sp=k('rm','Delete','fn');last=del+k('cancel','Cancel','fn wide2')}
+  else if(mode=='rack'){go=k('go',rackI==S.players.length-1?'Finish':'Next','go pri');sp=k('back','Back','fn',rackI==0?' disabled':'');last=del+k('cancel','Cancel','fn wide2')}
+  else{go=k('go',draft?'Add '+draft:'Add','go pri',draft?'':' disabled');sp=k('b50','+50','fn acc',' aria-label="Add 50 bingo bonus"');
+    last=del+k('pass','Pass','fn')+k('hist','History','fn',S.turns.length?'':' disabled')}
+  return d(0)+d(1)+d(2)+go+d(3)+d(4)+d(5)+d(6)+d(7)+d(8)+sp+last}
+function cardSub(i){if(mode=='rack')return i==rackI?'Counting tiles':racks[i]!=null?'Rack −'+racks[i]:'';
+  const l=G.S.turns.filter(x=>x.p==i).pop();if(!l)return 'No turns yet';
+  return l.kind=='pass'?'Passed':'Last +'+l.s+(l.bingo?' ★':'')}
+function renderGame(){const box=$('vGame');
+  if(!G){box.innerHTML=`<div class="view"><div class="glass empty" style="margin-top:40px"><b>No game open</b><button type="button" class="big pri" style="margin-top:14px" data-tabgo2="new">New game</button></div></div>`;return}
+  const S=G.S,r=ranking(G),p=S.end?-1:heroP(),tx=mode=='turn'&&!S.end?timerText():null;
+  const title=S.end?'Game over':mode=='rack'?'End of game':mode=='edit'?'Fix a turn':roundLabel(G);
+  let o=`<div class="gtop"><button type="button" class="ib" id="gBack" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span class="ttl"><span>${title}</span></span>`;
+  if(canEdit())o+=`<button type="button" class="ib" id="gUndo" aria-label="Undo"${(S.turns.length||S.end)&&mode=='turn'?'':' disabled'}><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>`;
+  o+=`<button type="button" class="ib" id="gWords">Check word</button><button type="button" class="ib" id="gMenu" aria-label="More options"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></div><div class="gw">`;
+  const live=(NET.role=='host'&&NET.rg&&NET.rg.id==G.id)||G.remote;
+  if(live)o+=`<button type="button" class="glass netbar" id="gNet"><span><span class="live-dot"${NET.on?'':' style="background:var(--bad)"'}></span>${G.remote?(NET.mode=='enter'&&NET.me>=0?'Live · you are '+esc(S.players[NET.me]):'Watching live'):(NET.mode=='enter'?'Live · everyone enters scores':'Live · friends are watching')}</span><span class="mono">${NET.on?esc(NET.code):'Reconnecting…'}</span></button>`;
+  if(S.end){box.innerHTML=o+summaryHTML()+'</div>';countUp(box);return}
+  o+=`<div class="cards" id="cards">`+S.players.map((nm,i)=>{const on=i==p;
+    const tag=!on?'':mode=='turn'?(tx?`<span class="tag${tx.late?' late':''}" id="tmr">${tx.t}</span>`:'<span class="tag">Up</span>'):`<span class="tag">${mode=='edit'?'Fixing':'Counting'}</span>`;
+    return `<button type="button" class="pcard${on?' on':''}" data-p="${i}" style="--pc:${pcol(G,i)}" aria-label="${esc(nm)}, ${r.t[i]}"><span class="top">${gAv(G,i,'sm')}<span class="nm">${esc(nm)}</span>${tag}</span><span class="num sc" data-cv="${r.t[i]}" data-ck="${G.id}:${i}">${r.t[i]}</span><span class="sub">${cardSub(i)}</span></button>`}).join('')+`</div>`;
+  if(!canEnter())o+=`<div class="glass locked"><b>${NET.mode=='enter'&&NET.me>=0?'Waiting for '+esc(S.players[S.cur]):'Watching live'}</b><p class="note">Scores update by themselves${NET.mode=='enter'?' and your keypad opens on your turn':''}.</p><div class="two" style="margin-top:14px"><button type="button" class="glass" data-tool="words">Word check</button><button type="button" class="glass" id="gLeave">Leave game</button></div>${NET.mode=='enter'&&NET.me<0?'<button type="button" class="big pri" id="gClaim" style="margin-top:10px">Enter my own scores</button>':''}</div>`;
+  else{const lab=mode=='turn'?S.players[p]:mode=='edit'?'Turn '+(editI+1)+', '+S.players[p]:'Tiles left, '+S.players[p];
+    const sub=mode=='turn'?(draft?(bingo?'Includes the 50 bingo bonus':'Tap Add to save'):'Type their score'):mode=='edit'?'Type the right score':'Add up their rack. 0 if they went out';
+    const v=draft?(mode=='rack'?'−':'+')+draft+(bingo?'★':''):'0';
+    o+=`<div class="pad"><div class="entry"><span><b>${esc(lab)}</b><small>${esc(sub)}</small></span><span class="num v" id="eVal">${v}</span></div><div class="keys" id="keys">${keysHTML()}</div></div>`}
+  box.innerHTML=o+'</div>';countUp(box)}
+function summaryHTML(){const S=G.S,r=ranking(G),wi=r.w[0];let o='<div class="sum stagger">';
+  o+=stag(`<div class="win" style="--pc:${pcol(G,wi)}"><span class="mono">${r.w.length>1?"It's a tie":'Winner'}</span>${gAv(G,wi,'lg')}<b>${r.w.map(i=>esc(S.players[i])).join(' & ')}</b><div class="num" data-cv="${r.best}" data-ck="${G.id}:win">${r.best}</div></div>`,0);
+  o+=r.o.filter(i=>!r.w.includes(i)).map((i,k)=>stag(`<div class="glass rk"><span class="pos">${r.w.length+k+1}</span>${gAv(G,i)}<span><b>${esc(S.players[i])}</b>${S.end.adj&&S.end.adj[i]?`<small>${S.end.adj[i]>0?'+':''}${S.end.adj[i]} from racks</small>`:''}</span><span class="num">${r.t[i]}</span></div>`,k+1)).join('');
+  o+=stag(chartHTML(),5);
+  const chips=[],bt=S.turns.reduce((b,x)=>x.kind=='play'&&(!b||x.s>b.s)?x:b,null),b=S.turns.filter(x=>x.bingo).length;
+  if(bt)chips.push([bt.s,'best turn · '+S.players[bt.p]]);
+  chips.push([b,'bingo'+(b==1?'':'s')],[fmtDur(dur(G)),'game time']);
+  o+=stag(`<div class="chips3">${chips.map(([a,l])=>`<div class="glass"><span class="num">${esc(a)}</span><small>${esc(l)}</small></div>`).join('')}</div>`,6);
+  o+=stag(`<div class="two"><button type="button" class="glass big" id="gShare">Share results</button>${canEdit()?'<button type="button" class="pri big" id="gRematch">Rematch</button>':'<button type="button" class="glass big" id="gLeave">Leave</button>'}</div>`,7);
+  o+=stag(`<p class="note" style="text-align:center">${canEdit()?'Saved to your games. Undo reopens the game.':'A copy is saved in your games.'}</p>`,8);
+  return o+'</div>'}
+function series(g){const S=g.S,t=S.players.map(()=>0),out=S.players.map(()=>[0]),push=()=>out.forEach((s,i)=>s.push(t[i]));
+  S.turns.forEach(x=>{t[x.p]+=x.s;push()});
+  if(S.end&&S.end.adj&&S.end.adj.some(a=>a)){S.end.adj.forEach((a,i)=>t[i]+=a);push()}
+  return out}
+function chartHTML(){const ss=series(G),W=320,H=140,len=ss[0].length;if(len<2)return '';const all=ss.flat(),mn=Math.min(...all),mx=Math.max(...all),rg=mx-mn||1;
+  const X=i=>i/(len-1)*W,Y=v=>H-(v-mn)/rg*H;
+  const lines=ss.map((s,i)=>{const d=s.map((v,k)=>(k?'L':'M')+X(k).toFixed(1)+','+Y(v).toFixed(1)).join('');const c=pcol(G,i);
+    return `<path d="${d}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" pathLength="1" style="stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.2s ${.15*i}s cubic-bezier(.3,.6,.2,1) forwards"/><circle cx="${X(len-1)}" cy="${Y(s[len-1])}" r="4" fill="${c}"/>`}).join('');
+  return `<div class="glass chart"><span class="mono">Score over time</span><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Score chart"><style>@keyframes draw{to{stroke-dashoffset:0}}</style>${lines}</svg><div class="lg">${G.S.players.map((nm,i)=>`<span><i style="--c:${pcol(G,i)}"></i>${esc(nm)}</span>`).join('')}</div></div>`}
+
+/* game actions */
+function openGame(id){const g=DB.games.find(x=>x.id==id);if(!g)return;G=g;DB.curId=g.S.end?DB.curId:id;draft='';bingo=false;mode='turn';resetTimer();closeSheets();save();show('game')}
+function newGame(pids,online){const ps=pids.map(prof);const g={id:uid('g'),start:now(),upd:now(),S:{players:ps.map(p=>p.name),pids:pids.slice(),cur:0,turns:[],end:null}};
+  DB.games.push(g);DB.curId=g.id;openGame(g.id);sfx.add();if(online)setTimeout(()=>openHost(),300)}
+function pop(){const v=$('eVal');if(v){v.classList.remove('pop');void v.offsetWidth;v.classList.add('pop')}}
+function after(){save();render();if(NET.role=='host')publishState()}
+function reopen(g){g.S.end=null;delete g.S.endAt;DB.curId=g.id;resetTimer();after();toast('Game reopened')}
+function applyTurn(g,p,s,kind,bg){const S=g.S;if(S.end)return;
+  const rec={p,kind,s,t:now()};if(bg&&kind=='play')rec.bingo=1;S.turns.push(rec);S.cur=(p+1)%S.players.length;resetTimer()}
+function act(a){// a local or host action; guests send it to the host instead
+  if(G.remote){if(!NET.mq||!NET.on){toast('Not connected yet. Try again in a moment.');return}NET.mq.pub(ROOM.topic(NET.code,'act'),{...a,by:NET.me,aid:uid('a')});toast('Sent');return}
+  hostApply(G,a)}
+function hostApply(g,a){if(a.a!='turn')return;
+  if(a.by!==undefined){// from a friend's phone: only their own turn, and only a sensible score
+    if(a.by!==a.p||a.p!==g.S.cur||!Number.isInteger(a.s)||a.s<0||a.s>9999)return;a.kind=a.kind=='pass'?'pass':'play'}
+  applyTurn(g,a.p,a.s,a.kind,a.bingo);if(g===G&&mode=='turn'){draft='';bingo=false}after()}
+function key(k){if(!G||G.S.end||!canEnter())return;const S=G.S,max=mode=='rack'?3:4;buzz();sfx.tap();
+  if(/^\d$/.test(k)){if(draft.length<max)draft=draft=='0'?k:draft+k}
+  else if(k=='del'){draft=draft.slice(0,-1);if(!draft)bingo=false}
+  else if(k=='b50'){if(mode!='turn')return;const v=parseInt(draft,10)||0;draft=String(bingo?v-50:v+50);bingo=!bingo;if(draft=='0')draft=''}
+  else if(k=='go'){
+    if(mode=='turn'){if(!draft)return;const s=parseInt(draft,10),bg=bingo&&s>=50;sfx.add();draft='';bingo=false;return act({a:'turn',p:S.cur,s,kind:'play',bingo:bg})}
+    if(mode=='edit'){const x=S.turns[editI];x.s=parseInt(draft,10)||0;x.kind=x.s?'play':'pass';if(x.s<50)delete x.bingo;mode='turn';draft='';after();toast('Turn '+(editI+1)+' updated');return}
+    racks[rackI]=parseInt(draft,10)||0;if(rackI==S.players.length-1)return finishRacks();rackI++;draft=racks[rackI]?String(racks[rackI]):''}
+  else if(k=='pass'){sfx.add();draft='';bingo=false;return act({a:'turn',p:S.cur,s:0,kind:'pass'})}
+  else if(k=='hist')return openHist();
+  else if(k=='cancel'){mode='turn';draft=''}
+  else if(k=='back'){racks[rackI]=parseInt(draft,10)||0;if(rackI>0)rackI--;draft=String(racks[rackI]||'')}
+  else if(k=='rm'){if(!delArm){delArm=true;const b=document.querySelector('[data-k=rm]');if(b){b.textContent='Tap again';b.classList.add('warn')}return}
+    S.turns.splice(editI,1);S.cur=S.turns.length?(S.turns[S.turns.length-1].p+1)%S.players.length:0;mode='turn';draft='';delArm=false;after();toast('Turn deleted');return}
+  delArm=false;renderGame()}
+function finishRacks(){const S=G.S,v=racks.map(x=>x||0),out=v.map((x,i)=>x===0?i:-1).filter(i=>i>=0),sum=v.reduce((a,b)=>a+b,0),adj=v.map(x=>-x);
+  if(out.length==1)adj[out[0]]+=sum;// whoever went out collects everyone else's leftover tiles
+  S.end={adj};S.endAt=now();mode='turn';draft='';DB.curId=null;after();
+  setTimeout(()=>{const r=ranking(G);confetti([pcol(G,r.w[0]),'#fff','#ffc93d']);sfx.win();buzz([30,60,30,60,90])},200)}
+function editTurn(i){closeSheets();mode='edit';editI=i;delArm=false;const s=G.S.turns[i].s;draft=s?String(s):'';bingo=false;renderGame()}
+$('vGame').addEventListener('click',e=>{if(!G&&e.target.closest('[data-tabgo2]'))return openSetup();
+  const k=e.target.closest('[data-k]');if(k&&!k.disabled)return key(k.dataset.k);
+  const t=e.target.closest('[data-tool]');if(t)return openTool(t.dataset.tool);
+  const c=e.target.closest('.pcard');if(c){if(canEdit()&&!G.S.end&&mode=='turn'){const p=+c.dataset.p;if(G.S.cur!=p){G.S.cur=p;resetTimer();draft='';bingo=false;buzz();after()}}return}
+  const id=(e.target.closest('button')||{}).id;
+  if(id=='gBack')return leaveGameView();
+  if(id=='gUndo')return undo();
+  if(id=='gWords')return openWords();
+  if(id=='gMenu')return openMenu();
+  if(id=='gNet')return G.remote?openJoinInfo():openHost();
+  if(id=='gShare')return shareScores();
+  if(id=='gRematch')return newGame(G.S.pids.filter(prof).length==G.S.pids.length?G.S.pids:G.S.players.map(n=>profileFor(n).id));
+  if(id=='gLeave')return leaveRemote();
+  if(id=='gClaim')return openClaim()});
+function undo(){if(!canEdit())return;const S=G.S;if(S.end){reopen(G);return}if(mode!='turn'||!S.turns.length)return;
+  const x=S.turns.pop();S.cur=x.p;draft='';bingo=false;resetTimer();after();toast('Undid '+S.players[x.p]+"'s turn")}
+function leaveGameView(){mode='turn';draft='';show('home')}
+document.addEventListener('keydown',e=>{if(view!='game'||!G||G.S.end||$('sheets').children.length||e.target.matches?.('input,textarea'))return;
+  if(/^\d$/.test(e.key)){e.preventDefault();key(e.key)}else if(e.key=='Backspace'){e.preventDefault();key('del')}else if(e.key=='Enter'&&!e.target.closest?.('button')){e.preventDefault();key('go')}});
+/* ---------- share ---------- */
+function scoreSheet(g){const S=g.S,r=ranking(g),d=new Date(g.start);
+  let s=APP+' · '+d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric'})+(S.end?'':' · in progress, '+roundLabel(g).toLowerCase())+'\n\n';
+  s+=r.o.map((i,k)=>(S.end&&r.w.includes(i)?'🏆 ':(k+1)+'. ')+S.players[i]+'  '+r.t[i]).join('\n');
+  return s+'\n\nScore sheet\n'+S.players.map((n,i)=>n+': '+(S.turns.filter(x=>x.p==i).map(x=>x.kind=='pass'?'–':x.s+(x.bingo?'★':'')).join(', ')||'no turns')+(S.end&&S.end.adj&&S.end.adj[i]?' | racks '+(S.end.adj[i]>0?'+':'')+S.end.adj[i]:'')).join('\n')}
+async function shareScores(){const s=scoreSheet(G);if(window.Android?.share){window.Android.share(s);return}
+  if(navigator.share){try{await navigator.share({title:APP,text:s});return}catch(e){if(e&&e.name=='AbortError')return}}
+  try{await navigator.clipboard.writeText(s);toast('Score sheet copied')}catch(_){toast('Could not share on this device')}}
+/* ---------- sheets ---------- */
+function sheet(html,opts){opts=opts||{};const w=document.createElement('div');w.className='over';w.setAttribute('role','dialog');w.setAttribute('aria-modal','true');
+  w.innerHTML=`<div class="dlg${opts.cls?' '+opts.cls:''}"><div class="dhead"><h2>${opts.title||''}</h2><button type="button" class="x" data-close aria-label="Close">✕</button></div><div class="body">${html}</div></div>`;
+  $('sheets').appendChild(w);w.addEventListener('click',e=>{if(e.target===w||e.target.closest('[data-close]')){closeTop()}});w.onclose=opts.onclose;return w}
+function closeTop(){const s=$('sheets').lastElementChild;if(s){s.remove();s.onclose&&s.onclose()}}
+function closeSheets(){while($('sheets').lastElementChild)closeTop()}
+document.addEventListener('focusin',e=>{const el=e.target;if(!el.matches?.('input,textarea'))return;const go=()=>{try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(_){}};setTimeout(go,320);setTimeout(go,750)});
+window.visualViewport?.addEventListener('resize',()=>{const el=document.activeElement;if(el&&el.matches?.('input,textarea'))try{el.scrollIntoView({block:'center'})}catch(_){}});
+
+/* new game setup */
+let SU=null;
+function openSetup(){closeSheets();const last=DB.games.slice().sort((a,b)=>b.upd-a.upd)[0];
+  let pids=last?last.S.pids.filter(prof).slice(0,MAX_PLAYERS):[];if(!pids.length){const me=DB.profiles.find(p=>p.me);if(me)pids=[me.id]}
+  SU={pids,online:false};const w=sheet('',{title:'New game'});w.id='setupS';renderSetup();
+  w.addEventListener('click',setupClick);w.addEventListener('keydown',e=>{if(e.target.id=='npName'&&e.key=='Enter'){e.preventDefault();addNewName()}})}
+function renderSetup(){const w=$('setupS');if(!w)return;const sel=SU.pids.map(prof).filter(Boolean),rest=DB.profiles.filter(p=>!SU.pids.includes(p.id)).map(p=>[p,pstats(p).gs.length]).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
+  const ok=sel.length>=MIN_PLAYERS,more=sel.length<MAX_PLAYERS;
+  w.querySelector('.body').innerHTML=`<p class="note">${MIN_PLAYERS} to ${MAX_PLAYERS} players, in turn order.</p>
+    <div class="sel" style="margin-top:12px">${sel.map((p,i)=>`<div class="selp"><span class="n">${i+1}</span>${pAv(p)}<b>${esc(p.name)}</b><span class="row" style="gap:4px">${i>0?`<button type="button" class="x" data-up="${i}" aria-label="Move ${esc(p.name)} up">↑</button>`:''}<button type="button" class="x" data-rm="${i}" aria-label="Remove ${esc(p.name)}">✕</button></span></div>`).join('')}</div>
+    ${more?`<div class="addp"><input type="text" id="npName" maxlength="20" placeholder="New player name" aria-label="New player name" autocomplete="off" enterkeyhint="done"><button type="button" class="glass" id="npAdd">Add</button></div>`:''}
+    ${rest.length&&more?`<span class="mono lbl">Saved players</span><div class="pchips">${rest.slice(0,16).map(p=>`<button type="button" data-addp="${p.id}">${pAv(p)}${esc(p.name)}</button>`).join('')}</div>`:''}
+    ${sel.length>1?'<div class="row" style="margin-top:12px"><button type="button" class="chip" id="suShuffle">Shuffle order</button></div>':''}
+    <div class="sr" style="margin-top:14px;border-top:1px solid var(--edge)"><span>Share live with friends<small>They join with a code to watch, or enter their own scores</small></span><button type="button" class="tg" role="switch" id="suOnline" aria-checked="${SU.online}" aria-label="Share live with friends"></button></div>
+    <button type="button" class="big pri" id="suStart" style="margin-top:16px"${ok?'':' disabled'}>Start game</button>`}
+function addNewName(){const i=$('npName');const n=(i.value||'').trim();if(!n)return i.focus();const p=profileFor(n);if(SU.pids.includes(p.id))toast(p.name+' is already in');else if(SU.pids.length<MAX_PLAYERS)SU.pids.push(p.id);save();renderSetup();setTimeout(()=>$('npName')?.focus(),30)}
+function setupClick(e){const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.rm!==undefined)SU.pids.splice(+b.dataset.rm,1);
+  else if(b.dataset.up!==undefined){const i=+b.dataset.up;[SU.pids[i-1],SU.pids[i]]=[SU.pids[i],SU.pids[i-1]]}
+  else if(b.dataset.addp)SU.pids.push(b.dataset.addp);
+  else if(b.id=='suShuffle'){for(let i=SU.pids.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[SU.pids[i],SU.pids[j]]=[SU.pids[j],SU.pids[i]]}toast(prof(SU.pids[0]).name+' goes first')}
+  else if(b.id=='npAdd')return addNewName();
+  else if(b.id=='suOnline')SU.online=!SU.online;
+  else if(b.id=='suStart'){const s=SU;closeSheets();return newGame(s.pids,s.online)}
+  else return;buzz();renderSetup()}
+/* game menu */
+function openMenu(){const S=G.S,ed=canEdit();
+  const w=sheet(`<div class="menu">${ed&&S.turns.length?'<button type="button" id="mHist">History <small>tap a turn to fix it</small></button>':''}
+    ${ed&&!S.end?'<button type="button" id="mEnd">End game <small>count leftover tiles</small></button>':''}
+    <button type="button" id="mShare">Share scores <small>send the score sheet</small></button>
+    ${G.remote?'<button type="button" id="mLeave">Leave live game</button>':`<button type="button" id="mOnline">${NET.role=='host'&&NET.rg&&NET.rg.id==G.id?'Live sharing <small>code '+esc(NET.code)+'</small>':'Share live <small>friends watch on their phones</small>'}</button>`}
+    <button type="button" id="mRules">How to play and score</button></div>`,{title:'Game'});
+  w.addEventListener('click',ev=>{const id=(ev.target.closest('button')||{}).id;if(!id)return;closeTop();
+    if(id=='mHist')openHist();else if(id=='mEnd'){mode='rack';rackI=0;racks=S.players.map(()=>null);draft='';bingo=false;renderGame()}
+    else if(id=='mShare')shareScores();else if(id=='mOnline')openHost();else if(id=='mLeave')leaveRemote();else if(id=='mRules')openRules()})}
+function openHist(){const S=G.S,ed=canEdit()&&!S.end;
+  const rows=S.turns.map((x,i)=>`<li data-h="${i}"${ed?' tabindex="0" role="button"':''}><span class="n">${i+1}</span>${gAv(G,x.p,'sm')}<span class="w">${esc(S.players[x.p])}${x.kind=='pass'?' <small>passed</small>':''}</span><span class="s">${x.kind=='pass'?'0':'+'+x.s+(x.bingo?' ★':'')}</span></li>`).reverse().join('')||'<li class="fx">No turns yet.</li>';
+  const w=sheet(`<p class="note" style="margin-bottom:10px">${ed?'Tap a turn to change or delete it.':S.end&&canEdit()?'Undo the end of the game to change a turn.':'Latest turn first.'}</p><ul id="hist">${rows}</ul>`,{title:'History'});
+  w.addEventListener('click',e=>{const li=e.target.closest('[data-h]');if(li&&ed)editTurn(+li.dataset.h)})}
+/* profiles */
+function openProfile(id){let p=id?prof(id):null;const isNew=!p;if(isNew){p={id:uid('p'),name:'',c:DB.profiles.length%PAL.length,e:'',created:now()}}
+  const w=sheet('',{title:isNew?'New player':'Player'});let arm=false;
+  const draw=()=>{const st=pstats(p),ach=achievements(p,st),got=ach.filter(a=>a[3]).length;
+    w.querySelector('.body').innerHTML=`<div style="text-align:center">${pAv(p.name?p:{...p,name:'?'},'lg')}</div>
+    <span class="mono lbl">Name</span><input type="text" id="pfName" maxlength="20" value="${esc(p.name)}" placeholder="Player name" aria-label="Player name" autocomplete="off">
+    <span class="mono lbl">Colour</span><div class="swatches">${PAL.map((c,i)=>`<button type="button" data-c="${i}" style="--c:${c}" aria-label="Colour ${i+1}" aria-pressed="${p.c%PAL.length==i}"></button>`).join('')}</div>
+    <span class="mono lbl">Avatar</span><div class="emojis">${EMOJI.map(em=>`<button type="button" data-em="${em}" aria-pressed="${p.e==em}" aria-label="${em||'Initial'}">${em||'Aa'}</button>`).join('')}</div>
+    <div class="sr" style="margin-top:12px"><span>This is me<small>Shows first and starts new games</small></span><button type="button" class="tg" role="switch" id="pfMe" aria-checked="${!!p.me}" aria-label="This is me"></button></div>
+    ${isNew?'<button type="button" class="big pri" id="pfSave" style="margin-top:14px">Save player</button>':`
+    <div class="tiles4" style="margin-top:14px"><div class="glass st"><span class="mono">Games</span><span class="num">${st.gs.length}</span><small>${st.fin} finished</small></div><div class="glass st"><span class="mono">Wins</span><span class="num">${st.w}</span><small>best streak ${st.bs}</small></div><div class="glass st"><span class="mono">Win rate</span><span class="num">${st.rate}%</span><div class="bar"><i style="width:${st.rate}%"></i></div></div><div class="glass st"><span class="mono">Best score</span><span class="num">${st.best||'–'}</span><small>${st.bingos} bingo${st.bingos==1?'':'s'}</small></div></div>
+    <span class="mono lbl">Activity</span><div class="glass heat">${heatmap(st.gs,14)}</div>
+    <span class="mono lbl">Achievements · ${got} of ${ach.length}</span><div class="ach">${ach.map(([ic,n,d,ok])=>`<div class="${ok?'':'lock'}"><span>${ic}</span><b>${esc(n)}</b><small>${esc(d)}</small></div>`).join('')}</div>
+    <button type="button" class="glass big" id="pfDel" style="margin-top:16px;color:var(--bad)">${arm?'Tap again to delete':'Delete player'}</button><p class="note" style="margin-top:6px;text-align:center">Deleting keeps their games and scores.</p>`}`};
+  draw();
+  w.addEventListener('input',e=>{if(e.target.id=='pfName'){p.name=e.target.value;if(!isNew){p.name=p.name.trim()?p.name:p.name;save();refreshBehind()}const av=w.querySelector('.av.lg');if(av&&!p.e)av.textContent=(p.name.trim()[0]||'?').toUpperCase()}});
+  w.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.close!==undefined)return;
+    if(b.dataset.c!==undefined)p.c=+b.dataset.c;else if(b.dataset.em!==undefined)p.e=b.dataset.em;
+    else if(b.id=='pfMe'){const v=!p.me;DB.profiles.forEach(x=>delete x.me);if(v)p.me=true}
+    else if(b.id=='pfSave'){if(!p.name.trim()){toast('Add a name');return}p.name=p.name.trim();const dup=DB.profiles.find(x=>x.name.toLowerCase()==p.name.toLowerCase());if(dup){toast(p.name+' is already a player');return}DB.profiles.push(p);save();closeTop();toast('Player added');return refreshBehind()}
+    else if(b.id=='pfDel'){if(!arm){arm=true;draw();return}DB.profiles=DB.profiles.filter(x=>x.id!==p.id);save();closeTop();toast('Player deleted');return refreshBehind()}
+    else return;
+    if(!isNew){if(!p.name.trim())p.name='Player';save()}const sc=w.querySelector('.dlg').scrollTop;draw();w.querySelector('.dlg').scrollTop=sc;refreshBehind()});
+  w.onclose=()=>{if(!isNew&&!p.name.trim()){p.name='Player';save()}if(!isNew){DB.games.forEach(g=>{g.S.pids.forEach((id,i)=>{if(id==p.id)g.S.players[i]=p.name})});save()}refreshBehind()}}
+function refreshBehind(){if(view!='game')render();else renderGame()}
+
+/* tools */
+function openTool(k){if(k=='words')return openWords();
+  const base=(DB.games.slice().sort((a,b)=>b.upd-a.upd)[0]?.S.pids.map(prof).filter(Boolean))||[];let sel=new Set((base.length?base:DB.profiles.slice(0,MAX_PLAYERS)).map(p=>p.id));
+  const w=sheet('',{title:'Who goes first?'});const draw=()=>{w.querySelector('.body').innerHTML=`<p class="note">Choose who's playing, then pick.</p><div class="pchips" style="margin-top:10px">${DB.profiles.map(p=>`<button type="button" data-tp="${p.id}" aria-pressed="${sel.has(p.id)}" style="${sel.has(p.id)?'background:var(--ink);color:var(--bg)':''}">${pAv(p)}${esc(p.name)}</button>`).join('')||'<p class="note">Add players first, on the Players tab.</p>'}</div><div class="pick" id="pk">${[...sel].map(prof).filter(Boolean).map(p=>`<div data-pk="${p.id}">${pAv(p,'sm')}<b>${esc(p.name)}</b></div>`).join('')}</div><button type="button" class="big pri" id="pkGo"${sel.size<2?' disabled':''}>Pick</button>`};draw();
+  w.addEventListener('click',e=>{const b=e.target.closest('[data-tp]');if(b){sel.has(b.dataset.tp)?sel.delete(b.dataset.tp):sel.add(b.dataset.tp);return draw()}
+    const go=e.target.closest('#pkGo');if(!go)return;go.disabled=true;const items=[...w.querySelectorAll('[data-pk]')],win=Math.random()*items.length|0,steps=items.length*3+win;let s=0;
+    const step=()=>{if(!w.isConnected)return;items.forEach(x=>x.classList.remove('hl','win'));items[s%items.length].classList.add('hl');sfx.tap();buzz(6);
+      if(s>=steps||!motionOK()){const x=items[win];items.forEach(y=>y.classList.remove('hl'));x.classList.add('hl','win');sfx.win();go.disabled=false;toast(x.querySelector('b').textContent+' goes first!');return}s++;setTimeout(step,50+Math.pow(s/steps,3)*350)};step()})}
+/* word check */
+const LV={A:1,B:3,C:3,D:2,E:1,F:4,G:2,H:4,I:1,J:8,K:5,L:1,M:3,N:1,O:1,P:3,Q:10,R:1,S:1,T:1,U:1,V:4,W:4,X:8,Y:4,Z:10};
+let WL=null,WS=null,wlLoading=false,DF=null,dfLoading=false;
+function loadWords(cb){if(WL)return cb();if(wlLoading)return;wlLoading=true;const d=$('dres');if(d)d.innerHTML='<span class="note">Loading word list…</span>';
+  const s=document.createElement('script');s.src='words.js';s.onload=()=>{WL=window.WORDS.split(' ');WS=new Set(WL);delete window.WORDS;cb();loadDefs()};
+  s.onerror=()=>{wlLoading=false;const d=$('dres');if(d)d.innerHTML='<span class="note">Could not load the word list.</span>'};document.head.appendChild(s)}
+function loadDefs(){if(DF||dfLoading)return;dfLoading=true;const s=document.createElement('script');s.src='defs.js';s.onload=()=>{DF={d:window.DEFS,r:window.DREFS};delete window.DEFS;delete window.DREFS;if($('dq'))dsearch()};s.onerror=()=>{dfLoading=false};document.head.appendChild(s)}
+function defHTML(q){if(!DF)return '<p class="note">Loading definitions…</p>';const li=a=>'<ol>'+a.map(x=>{const[p,t]=x.split('|');return `<li>${p?`<span class="pos">${esc(p)}</span>`:''}${esc(t)}</li>`}).join('')+'</ol>';
+  if(DF.d[q])return li(DF.d[q]);const r=DF.r[q];if(r){const[b,note]=r.split('|');return `<p class="via">${esc(q.toUpperCase())}: ${esc(note)}</p>`+(DF.d[b]?`<p class="note" style="margin:6px 0 2px">${esc(b.toUpperCase())}</p>`+li(DF.d[b]):'')}
+  return '<p class="note">No definition available for this word.</p>'}
+function lower(a,x){let l=0,r=a.length;while(l<r){const m=(l+r)>>1;a[m]<x?l=m+1:r=m}return l}
+function chips(arr,max,label){if(!arr.length)return '';return `<span class="mono more">${label} · ${arr.length>max?'first '+max+' of '+arr.length:arr.length}</span>`+arr.slice(0,max).map(w=>`<button type="button" data-w="${w}">${w.toUpperCase()}</button>`).join('')}
+function dsearch(){const el=$('dq');if(!el)return;const q=el.value.toLowerCase().replace(/[^a-z?]/g,'').slice(0,15);if(el.value.toLowerCase()!==q)el.value=q.toUpperCase();
+  if(!q){$('dres').innerHTML='';$('ddef').innerHTML='';$('dlist').innerHTML='';return}if(!WL)return loadWords(dsearch);
+  if(q.includes('?')){const re=new RegExp('^'+q.replace(/\?/g,'[a-z]')+'$'),m=WL.filter(w=>w.length==q.length&&re.test(w));$('ddef').innerHTML='';$('dres').innerHTML=`<span class="verdict">${m.length?m.length+' match'+(m.length==1?'':'es'):'No matches'}</span>`;$('dlist').innerHTML=chips(m,120,'Matching words');return}
+  const ok=WS.has(q),pts=[...q.toUpperCase()].reduce((a,c)=>a+LV[c],0);$('ddef').innerHTML=ok?defHTML(q):'';
+  $('dres').innerHTML=`<span class="verdict ${ok?'ok':'no'}">${q.toUpperCase()} ${ok?'is a valid word':'is not in the list'}</span>${ok?`<span class="pts">${pts} pts before bonuses</span>`:''}`;
+  const i=lower(WL,q),st=[];for(let j=i;j<WL.length&&WL[j].startsWith(q)&&st.length<500;j++)if(WL[j]!==q)st.push(WL[j]);$('dlist').innerHTML=q.length>1?chips(st,60,'Starting with '+q.toUpperCase()):''}
+function openWords(){const w=sheet(`<form id="dictForm" autocomplete="off" role="search"><input type="search" id="dq" placeholder="Type a word" aria-label="Word to check" autocapitalize="characters" spellcheck="false" enterkeyhint="search"></form>
+  <p class="note" style="margin:8px 6px 0">Use ? for an unknown letter, like Q?</p><div id="dres" aria-live="polite"></div><div id="ddef"></div><div id="dlist"></div>
+  <p class="note" id="dsrc" style="margin-top:16px;font-size:12px">Uses the ENABLE word list (about 168,000 words, free to share), plus newer two-letter words like QI, ZA and OK. It is close to the official North American list but not identical. Definitions come from <a href="https://en-word.net/" target="_blank" rel="noopener">Open English WordNet</a> (CC BY 4.0).</p>`,{title:'📖 Word check'});
+  w.querySelector('#dq').addEventListener('input',dsearch);w.querySelector('#dictForm').addEventListener('submit',e=>{e.preventDefault();$('dq').blur()});
+  w.addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(b){$('dq').value=b.dataset.w.toUpperCase();dsearch();w.querySelector('.dlg').scrollTop=0}});
+  setTimeout(()=>$('dq')?.focus(),60);loadWords(dsearch)}
+
+/* rules, about, backup */
+function openRules(){sheet(`<div class="rules"><p class="lead">Make words on the board like a crossword. Most points wins.</p>
+  <h3>On your turn</h3><ul><li><b>Play a word</b>, then draw back up to 7 tiles.</li><li><b>Swap tiles</b> (only if the bag has 7 or more). You score 0.</li><li><b>Pass</b>. You score 0.</li></ul>
+  <h3>Placing a word</h3><ul><li>Tiles go in one straight line and must connect to tiles already on the board.</li><li>The first word covers the centre star, which counts as a double word.</li><li>Every new word you make must be a real word. No names or abbreviations.</li></ul>
+  <h3>Scoring</h3><ul><li>Add the tile numbers. Blanks are 0 but can be any letter.</li><li><span class="sq dl">DL</span> doubles a letter, <span class="sq tl">TL</span> triples it. <span class="sq dw">DW</span> doubles the word, <span class="sq tw">TW</span> triples it.</li><li>Bonus squares count only on the turn a tile lands on them.</li><li><b>Bingo:</b> use all 7 tiles for an extra 50. Tap +50.</li></ul>
+  <h3>Challenges and the end</h3><ul><li>Challenge a word before the next turn, using Check word. If it's not valid, the player scores 0 (fix it in History).</li><li>The game ends when the bag is empty and someone plays their last tile, or when everyone passes twice. Tap ⋯ then End game and the app does the rack maths.</li></ul>
+  <h3>Tile values</h3><div>${[['1','A E I L N O R S T U'],['2','D G'],['3','B C M P'],['4','F H V W Y'],['5','K'],['8','J X'],['10','Q Z'],['0','Blank (2 in the bag)']].map(([a,b])=>`<div class="vrow"><b>${a}</b><span>${b}</span></div>`).join('')}</div></div>`,{title:'How to play and score'})}
+function openAbout(){sheet(`<div class="about"><p><b>${APP} ${VERSION}</b>. A score keeper for Scrabble nights with friends.</p>
+  <p><b>Privacy.</b> No account, no ads and no tracking. Your games and players stay on your phone. If you choose <b>Share live</b> or <b>Join a friend's game</b>, the game's player names and scores go through a free public relay server (HiveMQ or EMQX) under a random 6-letter code, so friends with the code can see them. Nothing else is sent.</p>
+  <p><b>Credits.</b> Word list: ENABLE (public domain). Definitions: Open English WordNet (CC BY 4.0). Fonts: Manrope and JetBrains Mono (SIL Open Font License).</p>
+  <p class="note">Scrabble® is a trademark of Hasbro, Inc. in the US and Canada and of Mattel elsewhere. ${APP} is a private fan-made score keeper and is not affiliated with or endorsed by them.</p></div>`,{title:'About'})}
+const enc64=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+function openBackup(){const text=()=>'SSK2:'+enc64({profiles:DB.profiles,games:DB.games.map(g=>({type:'words',...g}))});
+  const w=sheet(`<p class="note">Your games live only on this phone. Copy a backup and keep it somewhere safe, like a note or an email to yourself. To restore, paste a backup and tap Restore. Restoring adds games and never deletes any. Scrabble games from a Bonus Square backup work too.</p>
+  <textarea id="bkText" rows="5" spellcheck="false" aria-label="Backup text" style="margin-top:12px">${text()}</textarea><p id="bkMsg" class="note" aria-live="polite" style="margin-top:8px">${DB.games.length} game${DB.games.length==1?'':'s'} and ${DB.profiles.length} player${DB.profiles.length==1?'':'s'} in this backup.</p>
+  <div class="acts"><button type="button" class="glass" id="bkCopy">Copy backup</button><button type="button" class="pri" id="bkRestore">Restore</button></div>`,{title:'Back up or restore'});
+  w.addEventListener('click',async e=>{const t=w.querySelector('#bkText'),m=w.querySelector('#bkMsg');
+    if(e.target.closest('#bkCopy')){t.value=text();try{await navigator.clipboard.writeText(t.value);m.textContent='Copied. Paste it somewhere safe.'}catch(_){t.focus();t.select();m.textContent=document.execCommand('copy')?'Copied. Paste it somewhere safe.':'Select the text above and copy it.'}}
+    if(e.target.closest('#bkRestore')){try{const raw=t.value.trim(),d=JSON.parse(decodeURIComponent(escape(atob(raw.replace(/^SSK[12]:/,''))))),n={add:0,upd:0,skip:0};
+      const games=Array.isArray(d)?d:d.games||[],ids={};// ids maps a backup's player to the same-named player already here
+      (d.profiles||[]).forEach(p=>{if(!p||!p.id||prof(p.id))return;const same=DB.profiles.find(x=>x.name.toLowerCase()==String(p.name).toLowerCase());if(same)ids[p.id]=same.id;else DB.profiles.push(p)});
+      games.forEach(g=>{if(g&&g.S&&Array.isArray(g.S.pids))g.S.pids=g.S.pids.map(id=>ids[id]||id);const r=importGame(g);if(r)n[r]++});
+      save();m.textContent=`Restored ${n.add} new game${n.add==1?'':'s'}${n.upd?', updated '+n.upd:''}${n.skip?`. Left out ${n.skip} that ${n.skip==1?"isn't":"aren't"} Scrabble`:''}.`;refreshBehind()}catch(_){m.textContent='That text is not a valid backup.'}}})}
+/* ---------- online play ---------- */
+function publishState(){if(NET.role!='host'||!NET.mq)return;const g=DB.games.find(x=>x.id==NET.rg.id);if(!g)return;
+  const cols=g.S.pids.map((id,i)=>pcol(g,i)),ems=g.S.pids.map(id=>(prof(id)||{}).e||'');
+  NET.mq.pub(ROOM.topic(NET.code,'state'),{v:1,at:now(),mode:NET.mode,g:{id:g.id,start:g.start,upd:g.upd,S:{...g.S,cols,ems}}},true)}
+function startHost(m){const g=G;if(!g||g.remote)return;stopNet();NET.role='host';NET.code=ROOM.makeCode();NET.mode=m;NET.rg={id:g.id};NET.saved=false;
+  NET.seen=new Set();NET.mq=ROOM.open(NET.code,(topic,msg)=>{if(!msg||!topic.endsWith('/act'))return;if(msg.aid){if(NET.seen.has(msg.aid))return;NET.seen.add(msg.aid)}const gg=DB.games.find(x=>x.id==NET.rg.id);if(!gg||NET.mode!='enter')return;hostApply(gg,msg)},
+    on=>{NET.on=on;if(on){NET.mq.sub(ROOM.topic(NET.code,'act'));publishState()}if(view=='game')renderGame()});render()}
+function stopNet(){if(NET.mq){if(NET.role=='host')NET.mq.pub(ROOM.topic(NET.code,'state'),null,true);const m=NET.mq;setTimeout(()=>m.close(),150)}
+  NET.role=null;NET.mq=null;NET.code=null;NET.on=false;NET.rg=null;NET.me=-1}
+function stopHost(){stopNet();if(view=='game'||view=='home')render()}
+function netInfoHTML(){if(!NET.mq||!NET.mq.info)return '';return `<div class="glass" style="padding:10px 14px;margin-top:12px"><span class="mono">Connection</span>${NET.mq.info().map(x=>`<div class="row" style="justify-content:space-between;font-size:13px;margin-top:6px"><span>${esc(x.name)} relay</span><span style="color:${x.open?'var(--good)':'var(--mute)'}">${x.open?'Connected':x.err?esc(x.err):'Connecting…'}</span></div>`).join('')}${!NET.on&&NET.mq.info().every(x=>x.err)?'<p class="note" style="margin-top:8px">Check this phone has internet. Some school or work Wi-Fi blocks these relays, so try mobile data.</p>':''}</div>`}
+function joinLink(){return (location.protocol=='file:'?WEB_URL:location.origin+location.pathname)+'#join='+NET.code}
+function openHost(){const hosting=NET.role=='host'&&NET.rg&&NET.rg.id==G.id;
+  const w=sheet('',{title:'🔗 Share live'});const draw=()=>{const h=NET.role=='host'&&NET.rg&&NET.rg.id==G.id;
+    w.querySelector('.body').innerHTML=h?`<p class="note">Friends open the link, or tap <b>Join a friend's game</b> in ${APP} and type this code. No sign-up needed.</p><div class="code">${esc(NET.code)}</div>
+      <p class="note" style="text-align:center;margin-bottom:12px">${NET.on?'<span class="live-dot"></span>Live now':'Connecting…'}</p>
+      <span class="mono lbl">What friends can do</span><span class="seg" id="hm"><button type="button" data-hm="watch" aria-pressed="${NET.mode=='watch'}">Watch the scores</button><button type="button" data-hm="enter" aria-pressed="${NET.mode=='enter'}">Enter their own scores</button></span>
+      <div class="two" style="margin-top:16px"><button type="button" class="glass big" id="hShare">Send invite</button><button type="button" class="glass big" id="hCopy">Copy code</button></div>
+      ${netInfoHTML()}<button type="button" class="link" id="hStop" style="margin:14px auto 0;display:block;color:var(--bad)">Stop sharing</button>`
+    :`<p class="note">Show this game's scoreboard live on your friends' phones, iPhone or Android, from a link or a code. Your phone stays the scoreboard, so keep ${APP} open while you play.</p>
+      <span class="mono lbl">What friends can do</span><span class="seg" id="hm"><button type="button" data-hm="watch" aria-pressed="${NET.mode!='enter'}">Watch the scores</button><button type="button" data-hm="enter" aria-pressed="${NET.mode=='enter'}">Enter their own scores</button></span>
+      <p class="note" style="margin-top:12px">Player names and scores go through a free public relay under a random code. Anyone with the code can see them.</p>
+      <button type="button" class="big pri" id="hStart" style="margin-top:16px">Start sharing</button>`};
+  if(!hosting)NET.mode='watch';draw();let lastI='';const iv=setInterval(()=>{if(!w.isConnected)return clearInterval(iv);const k=NET.on+JSON.stringify(NET.mq&&NET.mq.info?NET.mq.info():'');if(NET.role=='host'&&k!==lastI){lastI=k;draw()}},1000);
+  w.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.hm){NET.mode=b.dataset.hm;if(NET.role=='host')publishState();draw()}
+    else if(b.id=='hStart'){startHost(NET.mode);draw()}
+    else if(b.id=='hStop'){stopHost();closeTop();toast('Stopped sharing')}
+    else if(b.id=='hCopy'){try{await navigator.clipboard.writeText(NET.code);toast('Code copied')}catch(_){toast('Code: '+NET.code)}}
+    else if(b.id=='hShare'){const t='Join my '+APP+' game to see the live scores. Code: '+NET.code+'\nIn the Android app: tap Join a game and type the code.\nAny other phone: '+joinLink();
+      if(window.Android?.share)window.Android.share(t);else if(navigator.share)navigator.share({text:t}).catch(()=>{});else{try{await navigator.clipboard.writeText(t);toast('Invite copied')}catch(_){}}}})}
+function openJoin(code){const w=sheet(`<p class="note">Type the 6-letter code from the phone keeping score.</p><input type="text" class="codein" id="jc" maxlength="6" value="${esc(code||'')}" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Game code" style="margin-top:12px">
+  <button type="button" class="big pri" id="jGo" style="margin-top:14px">Join</button><p class="note" style="margin-top:12px">You'll see the live scores and can use Word check. If the host lets everyone enter scores, you pick which player you are.</p>`,{title:"🔗 Join a friend's game"});
+  const i=w.querySelector('#jc');i.addEventListener('input',()=>{i.value=ROOM.clean(i.value)});i.addEventListener('keydown',e=>{if(e.key=='Enter')w.querySelector('#jGo').click()});
+  w.addEventListener('click',e=>{if(!e.target.closest('#jGo'))return;const c=ROOM.clean(i.value);if(c.length!=6){toast('Codes have 6 letters');return}closeTop();join(c)});if(!code)setTimeout(()=>i.focus(),80)}
+function join(code){stopNet();NET.lastAt=0;NET.role='guest';NET.code=code;NET.rg=null;NET.saved=false;NET.me=-1;let first=true;
+  toast('Connecting…');
+  NET.mq=ROOM.open(code,(topic,msg)=>{if(!topic.endsWith('/state'))return;
+      if(!msg||!msg.g){if(NET.rg){toast('The host stopped sharing');NET.rg.ended=true}return}
+      if(msg.at&&NET.lastAt&&msg.at<NET.lastAt)return;if(msg.at&&msg.at===NET.lastAt&&NET.rg)return;NET.lastAt=msg.at||0;const g={...msg.g,remote:true};const pm=NET.mode;NET.mode=msg.mode||'watch';const askClaim=!first&&pm!='enter'&&NET.mode=='enter'&&NET.me<0&&!g.S.end;const prevEnd=NET.rg&&NET.rg.S&&NET.rg.S.end;NET.rg=g;
+      if(view=='game'&&G&&G.remote&&g.S.end&&!prevEnd)setTimeout(()=>{const r=ranking(g);confetti([pcol(g,r.w[0]),'#fff','#ffc93d']);sfx.win()},200);
+      if(g.S.end&&!NET.saved){NET.saved=true;const copy=JSON.parse(JSON.stringify(msg.g));copy.id='r-'+copy.id;delete copy.remote;copy.S.pids=copy.S.players.map(n=>profileFor(n).id);delete copy.S.cols;delete copy.S.ems;importGame(copy);save()}
+      G=g;if(first){first=false;view='game';closeSheets();show('game');if(NET.mode=='enter')setTimeout(openClaim,400)}else if(view=='game')renderGame();else if(view=='home')renderHome();if(askClaim){toast('The host lets everyone enter scores');setTimeout(openClaim,300)}},
+    on=>{NET.on=on;if(on){NET.mq.sub(ROOM.topic(code,'state'))}if(view=='game')renderGame()});
+  setTimeout(()=>{if(NET.role=='guest'&&NET.code==code&&!NET.rg){if(NET.on)toast('No game found with that code. Check it, and that the host tapped Start sharing.');else{toast('Could not reach the live relays. Check your internet.','Details',openJoinInfo)}}},9000)}
+function openClaim(){if(!G||!G.remote)return;const w=sheet(`<p class="note" style="margin-bottom:12px">Pick yourself so you can enter your own scores, or just watch.</p><div class="menu">${G.S.players.map((n,i)=>`<button type="button" data-me="${i}"><span class="row">${gAv(G,i,'sm')}${esc(n)}</span><small>${NET.me==i?'you':''}</small></button>`).join('')}<button type="button" data-me="-1">Just watch</button></div>`,{title:'Which player are you?'});
+  w.addEventListener('click',e=>{const b=e.target.closest('[data-me]');if(!b)return;NET.me=+b.dataset.me;closeTop();renderGame()})}
+function openJoinInfo(){const w=sheet(`<div class="code">${esc(NET.code)}</div><p class="note" style="text-align:center">${NET.on?'<span class="live-dot"></span>Connected':'Reconnecting…'} · ${NET.mode=='enter'?'everyone enters scores':'watching'}</p>${netInfoHTML()}<div class="menu" style="margin-top:14px">${NET.mode=='enter'?'<button type="button" id="jiMe">Change which player I am</button>':''}<button type="button" id="jiW">Word check</button><button type="button" id="jiL" style="color:var(--bad)">Leave live game</button></div>`,{title:'Live game'});
+  w.addEventListener('click',e=>{const id=(e.target.closest('button')||{}).id;if(id=='jiMe'){closeTop();openClaim()}else if(id=='jiW'){closeTop();openWords()}else if(id=='jiL'){closeTop();leaveRemote()}})}
+function leaveRemote(){stopNet();G=null;closeSheets();show('home');toast('Left the live game')}
+
+/* ---------- back button and boot ---------- */
+window.backPress=()=>{if($('sheets').children.length){closeTop();return 1}
+  if(view=='game'&&G&&!G.S.end&&mode!='turn'){mode='turn';draft='';renderGame();return 1}
+  if(view!='home'){show('home');return 1}return 0};
+addEventListener('keydown',e=>{if(e.key=='Escape')window.backPress()});
+function boot(){applyLook();load();
+  const cur=DB.games.find(g=>g.id==DB.curId&&!g.S.end);if(cur)G=cur;
+  const m=/[#&]join=([A-Za-z0-9]{6})/.exec(location.hash||'');
+  show(cur?'game':'home');
+  if(m){history.replaceState?.(null,'',location.pathname+location.search);openJoin(ROOM.clean(m[1]))}
+  if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}
+window.RU={get DB(){return DB},get G(){return G},openGame,NET,set,key,act,show,openSetup,openTool,openHost,join,startHost,newGame,ranking,totals};
+boot();
+})();
