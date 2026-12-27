@@ -2,7 +2,7 @@
    To rename the app, change APP here, the two names in index.html, manifest.webmanifest and android strings.xml. */
 (function(){
 'use strict';
-const APP='Scrabbler',VERSION='2.1';
+const APP='Scrabbler',VERSION='2.2';
 const WEB_URL='https://scrabbler-app.vercel.app/',OLD_HOST='rack-up-friends.vercel.app';  // used in invites sent from the Android app
 const MIN_PLAYERS=2,MAX_PLAYERS=4;
 const $=id=>document.getElementById(id);
@@ -70,7 +70,7 @@ const isLight=()=>set.mode=='light'||(set.mode=='auto'&&!!window.matchMedia&&mat
 function applyLook(){const light=isLight(),t=THEMES[set.theme]||THEMES.classic,bg=light?t[3]:t[1],own=set.accent=='custom',css=(k,v)=>v?R.style.setProperty(k,v):R.style.removeProperty(k);
   R.dataset.mode=light?'light':'dark';R.dataset.acc=set.accent;R.dataset.glow=set.glow?'on':'off';LOOK_KEYS.forEach(k=>R.dataset[k]=set[k]);
   const tl=ART.pick(ART.tiles,set.tile);css('--tf',tl[3]);css('--te',tl[4]);css('--ti',tl[5]);
-  css('--bg',bg);css('--page',t[4]&&pageOf(t,light));R.dataset.bg=t[4]?'grad':'flat';css('--bg2',light?'#ffffff':t[2]);
+  css('--bg',bg);css('--page',t[4]&&pageOf(t,light));css('--end',t[4]&&t[light?5:4].at(-1));R.dataset.bg=t[4]?'grad':'flat';css('--bg2',light?'#ffffff':t[2]);
   css('--acc',own&&`hsl(${+set.hue} ${light?'65% 36%':'72% 68%'})`);css('--acc2',own&&`hsl(${+set.hue} ${light?'60% 62%':'80% 84%'})`);css('--accInk',own&&(light?'#fff':'#0d0d10'));
   document.querySelector('meta[name=theme-color]')?.setAttribute('content',bg);
   try{localStorage.setItem('ru-look',JSON.stringify({css:R.style.cssText,data:{...R.dataset}}))}catch(_){}// index.html uses this to paint the right look at once

@@ -1,11 +1,11 @@
 {
- "code": 14,
- "name": "2.1",
- "size": 3481373,
- "sha256": "dc998d820be212fe4e34edecd3e1197e47d8ccb8b59d07a2516140f3121b9ab2",
+ "code": 15,
+ "name": "2.2",
+ "size": 3481753,
+ "sha256": "0fdcf225ea718eab727b13d119af74651276118308ce3ec2f9418b10db050218",
  "notes": [
-  "A new default look: soft gradient backgrounds with see-through tiles",
-  "Three gradients to pick from: Dusk, Lagoon and Orchid",
-  "The old look is still there, as Classic, in Settings under Looks and colours"
+  "Softer see-through tiles with a faint edge on the gradient looks",
+  "A simpler bottom bar with no box around it",
+  "New in 2.1: gradient backgrounds. Change them in Settings under Looks and colours"
  ]
 }
