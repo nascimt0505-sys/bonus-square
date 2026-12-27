@@ -52,6 +52,8 @@ The app only shows the ways to sign in that are set up. Redeploy after changing 
 
 Put a `keystore.properties` file (never committed) in `android/`, raise the version, then run `./release.sh "What changed"`. It builds the APK, copies it to the three download names friends have links to, and writes `web/version.json`.
 
+`web/get.html` (at `/get`) is the page that **Share Scrabbler** in Settings sends people to: the download on Android, the Home Screen steps on iPhone, a code to scan on a computer. `web/get-qr.png` holds that address, so make a new one if the address ever changes.
+
 **Check for updates** in the app's Settings reads `version.json` from scrabbler-app.vercel.app, so friends can update as soon as `web/` is published. Every release needs a higher `versionCode` and the same signing key.
 
 Scrabble is a trademark of Hasbro, Inc. in the US and Canada and of Mattel elsewhere. This app is not affiliated with them.

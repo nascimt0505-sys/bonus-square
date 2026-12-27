@@ -2,7 +2,7 @@
    To rename the app, change APP here, the two names in index.html, manifest.webmanifest and android strings.xml. */
 (function(){
 'use strict';
-const APP='Scrabbler',VERSION='3.6';
+const APP='Scrabbler',VERSION='3.7';
 const WEB_URL='https://scrabbler-app.vercel.app/',OLD_HOST='rack-up-friends.vercel.app';  // used in invites sent from the Android app
 const MIN_PLAYERS=2,MAX_PLAYERS=4;
 const $=id=>document.getElementById(id);
@@ -422,7 +422,7 @@ function renderSettings(still){const pg=SETPAGES[setPage];
     `<div class="glass set pages">${Object.entries(SETPAGES).map(([k,[t,ic,sum]])=>`<button type="button" class="sr" data-page="${k}"><i>${ico(ic)}</i><span>${t}<small>${sum()}</small></span><span class="go">›</span></button>`).join('')}</div>`,
     window.Android?.checkUpdate?ssec('Updates')+`<div class="glass set">${golink('sUpdate','Check for updates',AVAIL&&!AVAIL.web?`<span style="color:var(--acc)">Version ${esc(AVAIL.name)} is ready</span>`:`You have version ${VERSION}`)}${srow('Tell me about updates','When you open the app',tg('alerts','Tell me about updates'))}</div>`:'',
     ssec('Games and help'),
-    `<div class="glass set">${golink('sJoin',"Join a friend's game",'Watch live scores with a code')}${golink('sBackup','Back up or restore','Move games to a new phone')}${golink('sRules','How to play and score')}${golink('sAbout','About and privacy')}${golink('sReset','Reset settings')}</div>`,
+    `<div class="glass set">${golink('sShare',`Share ${APP}`,'For Android, iPhone and computers')}${golink('sJoin',"Join a friend's game",'Watch live scores with a code')}${golink('sBackup','Back up or restore','Move games to a new phone')}${golink('sRules','How to play and score')}${golink('sAbout','About and privacy')}${golink('sReset','Reset settings')}</div>`,
     `<p class="fine">${APP} ${VERSION} · made for friends</p>`];
   $('vSettings').innerHTML=`<div class="stagger${still===true?' still':''}">`+parts.filter(Boolean).map(stag).join('')+`</div>`+(setPage=='keys'?keysPreview():'');
   R.toggleAttribute('data-keyset',setPage=='keys');if(setPage=='keys'&&!KB.kh){const e=$('s-kh');if(e)e.value=autoKey()}}
@@ -430,7 +430,7 @@ let setFrom='';// where Settings was opened from, when that was an open puzzle
 function openSettingsAt(k,row=''){closeSheets();const from=view;show('settings');setFrom=from=='puzzles'?from:'';goSetPage(k);if(row){openRow=row;renderSettings(true);document.querySelector('.fold.open')?.scrollIntoView({block:'center'})}}
 function goSetPage(k){if(!k&&setFrom){const v=setFrom;setFrom='';return show(v)}if(k)setTop=scrollY;setPage=k;tryText='';openRow=lookTab='';render(true);scrollTo?.(0,k?0:setTop)}
 $('vSettings').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,k=b.closest('[data-opt]')?.dataset.opt;
-  const open={sJoin:openJoin,sBackup:openBackup,sRules:openRules,sAbout:openAbout,sUpdate:()=>openUpdate(),sAcct:()=>window.ACCT.open()}[b.id];if(open)return open()
+  const open={sShare:openShare,sJoin:openJoin,sBackup:openBackup,sRules:openRules,sAbout:openAbout,sUpdate:()=>openUpdate(),sAcct:()=>window.ACCT.open()}[b.id];if(open)return open()
   if(d.page)return goSetPage(d.page);if(b.id=='sBack')return goSetPage('');
   if(d.fold){openRow=openRow==d.fold?'':d.fold;return renderSettings(true)}
   if(d.ltab){lookTab=d.ltab;return renderSettings(true)}
@@ -916,6 +916,14 @@ function openHost(){const hosting=NET.role=='host'&&NET.rg&&NET.rg.id==G.id;
     else if(b.id=='hCopy'){try{await navigator.clipboard.writeText(NET.code);toast('Code copied')}catch(_){toast('Code: '+NET.code)}}
     else if(b.id=='hShare'){const t='Join my '+APP+' game to see the live scores. Code: '+NET.code+'\nIn the Android app: tap Join a game and type the code.\nAny other phone: '+joinLink();
       if(window.Android?.share)window.Android.share(t);else if(navigator.share)navigator.share({text:t}).catch(()=>{});else{try{await navigator.clipboard.writeText(t);toast('Invite copied')}catch(_){}}}})}
+// Sends friends to get.html, which offers the Android download or the iPhone Home Screen steps.
+const GET_URL=WEB_URL+'get';
+function openShare(){const w=sheet(`<div class="getapp"><img src="get-qr.png" width="190" height="190" alt="A code that opens the download page"><p class="note">A friend next to you can scan this with their camera.</p>
+  <button type="button" class="big pri" id="shSend">Send the link</button><a class="big glass" id="shOpen" href="${GET_URL}" target="_blank" rel="noopener">Open the page</a></div>`,{title:`Share ${APP}`});
+  w.addEventListener('click',async e=>{if(!e.target.closest('#shSend'))return;const t=`Get ${APP}: a board game, daily puzzles and a Scrabble score keeper, free for Android and iPhone.\n${GET_URL}`;
+    if(window.Android?.share)return window.Android.share(t);
+    if(navigator.share)try{return await navigator.share({text:t})}catch(x){if(x&&x.name=='AbortError')return}
+    try{await navigator.clipboard.writeText(t);toast('Link copied')}catch(_){oops('Could not copy. The link is '+GET_URL)}})}
 function openJoin(code){const w=sheet(`<p class="note">Type the 6-letter code from the phone keeping score.</p><input type="text" class="codein" id="jc" maxlength="6" value="${esc(code||'')}" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Game code" style="margin-top:12px">
   <button type="button" class="big pri" id="jGo" style="margin-top:14px">Join</button><p class="note" style="margin-top:12px">You'll see the live scores and can use Word check. If the host lets everyone enter scores, you pick which player you are.</p>`,{title:"🔗 Join a friend's game"});
   const i=w.querySelector('#jc');i.addEventListener('input',()=>{i.value=ROOM.clean(i.value)});i.addEventListener('keydown',e=>{if(e.key=='Enter')w.querySelector('#jGo').click()});
