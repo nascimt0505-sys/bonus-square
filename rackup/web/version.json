@@ -1,10 +1,13 @@
 {
- "code": 10,
- "name": "1.7",
- "size": 3460823,
- "sha256": "076f989e0c6020be20acee5621765685b6f9559796de7d4e9a2f6aea774a073a",
+ "code": 11,
+ "name": "1.8",
+ "size": 3462579,
+ "sha256": "7e9aab90c1ce85b0448a39715280914987e72f77c7f8ef4d7a430e846c755bb6",
  "notes": [
-  "Optional account: sign in with your email to keep your games, players and settings on every phone",
-  "Pick a username"
+  "The last turns sit above the keypad, tap one to fix it",
+  "Scores fly into the card",
+  "The Add button takes the player's colour",
+  "Race bars for your open game on Home",
+  "Joined-up lists"
  ]
 }

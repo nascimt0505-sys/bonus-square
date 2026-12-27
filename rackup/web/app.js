@@ -2,7 +2,7 @@
    To rename the app, change APP here, the two names in index.html, manifest.webmanifest and android strings.xml. */
 (function(){
 'use strict';
-const APP='Scrabbler',VERSION='1.7';
+const APP='Scrabbler',VERSION='1.8';
 const WEB_URL='https://scrabbler-app.vercel.app/',OLD_HOST='rack-up-friends.vercel.app';  // used in invites sent from the Android app
 const MIN_PLAYERS=2,MAX_PLAYERS=4;
 const $=id=>document.getElementById(id);
@@ -192,7 +192,8 @@ const stag=(html,i)=>/^<\w+[^>]*?\sstyle="/.test(html)?html.replace(/^(<\w+[^>]*
 
 /* home */
 function greeting(){const h=new Date().getHours();return h<5?'Late night game?':h<12?'Good morning':h<18?'Good afternoon':'Good evening'}
-const scoresHTML=(g,t)=>`<div class="scores">${g.S.players.map((n,k)=>`<span>${esc(n)}<b class="num">${t[k]}</b></span>`).join('')}</div>`;
+// An open game as a race: one bar per player, leader first, each as long as their share of the leader's score.
+function raceHTML(g){const r=ranking(g);return `<div class="race">${r.o.map(i=>`<span class="lane" style="--c:${pcol(g,i)};--w:${r.best>0?Math.max(0,r.t[i]/r.best*100).toFixed(1):0}%">${gAv(g,i,'sm')}<span class="who">${esc(g.S.players[i])}</span><span class="track"><i></i></span><b class="num">${r.t[i]}</b></span>`).join('')}</div>`}
 function renderHome(){
   const gs=DB.games.slice().sort((a,b)=>b.upd-a.upd),cur=DB.games.find(g=>g.id==DB.curId&&!g.S.end);let o='',i=0;
   const d=new Date().toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
@@ -200,8 +201,8 @@ function renderHome(){
   o+=updateBanner(()=>i++);
   if(location.hostname==OLD_HOST)o+=stag(`<div class="glass moved"><b>${APP} has a new address</b><p class="note">Take your saved games with you to <span style="white-space:nowrap">${new URL(WEB_URL).host}</span>. They stay here too.</p><button type="button" class="big pri" id="moveBtn">Move my games</button></div>`,i++);
   if(NET.role=='guest'&&NET.rg){const g=NET.rg;
-    o+=stag(`<button type="button" class="cont" id="contLive"><div class="row"><span class="mono"><span class="live-dot"></span>Live · ${esc(NET.code)}</span></div><b>${g.S.end?'Game over':'Watching '+esc(g.S.players.join(', '))}</b>${scoresHTML(g,totals(g))}</button>`,i++)}
-  if(cur)o+=stag(`<button type="button" class="cont" data-open="${cur.id}"><div class="row"><span class="mono">${NET.role=='host'&&NET.rg&&NET.rg.id==cur.id?'<span class="live-dot"></span>Live · ':''}Continue</span><span class="mono">${roundLabel(cur)}</span></div><b>${esc(cur.S.players[cur.S.cur])}'s turn</b>${scoresHTML(cur,totals(cur))}</button>`,i++);
+    o+=stag(`<button type="button" class="cont" id="contLive"><div class="row"><span class="mono"><span class="live-dot"></span>Live · ${esc(NET.code)}</span></div><b>${g.S.end?'Game over':'Watching '+esc(g.S.players.join(', '))}</b>${raceHTML(g)}</button>`,i++)}
+  if(cur)o+=stag(`<button type="button" class="cont" data-open="${cur.id}"><div class="row"><span class="mono">${NET.role=='host'&&NET.rg&&NET.rg.id==cur.id?'<span class="live-dot"></span>Live · ':''}Continue</span><span class="mono">${roundLabel(cur)}</span></div><b>${esc(cur.S.players[cur.S.cur])}'s turn</b>${raceHTML(cur)}</button>`,i++);
   o+=stag(`<button type="button" class="big ${cur?'glass':'pri'} start" data-new>New game</button>`,i++);
   o+=stag(`<div class="tools">${[['words','book','Word check'],['pick','pick',"Who's first"]].map(([k,ic,l])=>`<button type="button" class="tool" data-tool="${k}">${ico(ic)}<span>${l}</span></button>`).join('')}<button type="button" class="tool" id="joinBtn">${ico('link')}<span>Join a game</span></button></div>`,i++);
   const lb=leaderboard();
@@ -381,9 +382,11 @@ document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement
 const crowned=r=>set.crown&&G.S.turns.length>=G.S.players.length&&r.w.length<G.S.players.length?r.w:[];
 const CROWN='<i class="crown" aria-hidden="true"><svg viewBox="0 0 24 18"><path d="M2.5 4.5l5 4L12 2l4.5 6.5 5-4L19.5 16h-15z"/></svg></i>';
 let LAST=null;// the turn and leader last drawn, so only real changes are animated
-function crownSpot(){const c=document.querySelector('#cards .crown');if(!c)return null;let x=0,y=0,e=c;while(e&&e.id!='cards'){x+=e.offsetLeft;y+=e.offsetTop;e=e.offsetParent}return {x,y}}
-function animateChanges(lead,from){const old=LAST,card=i=>document.querySelector(`#cards [data-p="${i}"]`),cur=mode=='turn'?G.S.cur:old&&old.id==G.id?old.p:G.S.cur;
-  LAST={id:G.id,p:cur,lead:lead.join()};if(!old||old.id!=G.id||!motionOK())return;
+function spot(el,root){if(!el)return null;let x=0,y=0,e=el;while(e&&e!==root){x+=e.offsetLeft;y+=e.offsetTop;e=e.offsetParent}return {x,y,w:el.offsetWidth,h:el.offsetHeight}}// where el sits inside root, before any animation
+const crownSpot=()=>spot(document.querySelector('#cards .crown'),$('cards'));
+function animateChanges(lead,from,typed){const old=LAST,turns=G.S.turns,card=i=>document.querySelector(`#cards [data-p="${i}"]`),cur=mode=='turn'?G.S.cur:old&&old.id==G.id?old.p:G.S.cur;
+  LAST={id:G.id,p:cur,lead:lead.join(),n:turns.length};if(!old||old.id!=G.id||!motionOK())return;
+  if(turns.length==old.n+1){document.querySelector('.lt button,.lt span')?.classList.add('new');flyScore(turns[turns.length-1],typed)}
   if(old.p!=cur){card(cur)?.classList.add('lit');card(old.p)?.classList.add('dim');document.querySelector('.entry span')?.classList.add('next')}
   if(!lead.length||old.lead==LAST.lead)return;
   const real=card(lead[0]).querySelector('.crown'),to=crownSpot();
@@ -392,6 +395,18 @@ function animateChanges(lead,from){const old=LAST,card=i=>document.querySelector
   const fly=real.cloneNode(true),dx=from.x-to.x,dy=from.y-to.y;fly.classList.add('fly');fly.style.left=to.x+'px';fly.style.top=to.y+'px';$('cards').appendChild(fly);real.style.visibility='hidden';
   const turn=' rotate(-14deg)';
   fly.animate([{transform:`translate(${dx}px,${dy}px)`+turn},{transform:`translate(${dx/2}px,${dy/2-30}px) scale(1.7) rotate(8deg)`,offset:.5},{transform:'translate(0,0)'+turn}],{duration:700,easing:'cubic-bezier(.4,0,.3,1)'}).finished.catch(()=>{}).then(()=>{fly.remove();real.style.visibility=''})}
+// The points just added float up from the keypad (or from below the card, when a friend sent them) and land on the player's score.
+function flyScore(x,from){const box=document.querySelector('.gw'),to=spot(document.querySelector(`#cards [data-p="${x.p}"] .sc`),box);if(!x.s||!to||!box.animate)return;
+  const f=document.createElement('span'),n=document.createRange();f.className='num fly-pts';f.textContent='+'+x.s;f.style.setProperty('--pc',pcol(G,x.p));f.setAttribute('aria-hidden','true');box.appendChild(f);
+  const sc=document.querySelector(`#cards [data-p="${x.p}"] .sc`),w=f.offsetWidth,h=f.offsetHeight;
+  // the number may be narrower than its box, so aim at the text itself
+  n.selectNodeContents(sc);const box2=sc.getBoundingClientRect(),txt=n.getBoundingClientRect(),k=box2.width?to.w/box2.width:1,tx=to.x+(txt.left-box2.left+txt.width/2)*k-w/2,ty=to.y+to.h/2-h/2;
+  const sx=from?from.x+from.w-w:tx,sy=from?from.y+from.h/2-h/2:ty+90;
+  f.animate([{transform:`translate(${sx}px,${sy}px)`,opacity:from?1:0},{transform:`translate(${sx+(tx-sx)*.55}px,${sy+(ty-sy)*.7}px) scale(1.15)`,opacity:1,offset:.6},{transform:`translate(${tx}px,${ty}px) scale(.7)`,opacity:0}],{duration:560,easing:'cubic-bezier(.35,0,.25,1)',fill:'both'}).finished.catch(()=>{}).then(()=>f.remove());
+  sc.animate([{transform:'none'},{transform:'scale(1.09)'},{transform:'none'}],{duration:300,delay:430,easing:'ease-out'})}
+// The newest turns, just above the keypad. Tapping one opens it for fixing.
+function lastTurnsHTML(){const t=G.S.turns,ed=canEdit(),tag=ed?'button':'span';if(!t.length)return '';
+  return `<div class="lt">${t.slice(-6).map((x,k,a)=>{const i=t.length-a.length+k,v=x.kind=='pass'?'Pass':'+'+x.s+(x.bingo?' ★':'');return `<${tag}${ed?` type="button" data-fix="${i}" aria-label="Fix ${esc(G.S.players[x.p])}'s turn, ${v}"`:''}>${gAv(G,x.p,'sm')}${v}</${tag}>`}).reverse().join('')}</div>`}
 function cardSub(i){if(mode=='rack')return i==rackI?'Counting tiles':racks[i]!=null?'Rack −'+racks[i]:'';
   const l=G.S.turns.filter(x=>x.p==i).pop();if(!l)return 'No turns yet';
   return l.kind=='pass'?'Passed':'Last +'+l.s+(l.bingo?' ★':'')}
@@ -402,13 +417,14 @@ function renderGame(){const box=$('vGame');
   const title=S.end?'Game over':mode=='rack'?'End of game':mode=='edit'?'Fix a turn':roundLabel(G)+(wide?' · '+esc(S.players[S.cur])+"'s turn":'');
   let o=`<div class="gtop"><button type="button" class="ib" id="gBack" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span class="ttl"><span>${title}</span></span>`;
   if(canEdit())o+=`<button type="button" class="ib" id="gUndo" aria-label="Undo"${(S.turns.length||S.end)&&mode=='turn'?'':' disabled'}><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>`;
-  if(wide&&canEnter()&&mode=='turn')o+=`<button type="button" class="ib${pad?'':' pri'}" id="gPad">${pad?'Hide keypad':'Enter score'}</button>`;
+  if(wide&&canEnter()&&mode=='turn')o+=`<button type="button" class="ib${pad?'':' pri mine'}" style="--pc:${pcol(G,p)};--on:${inkOn(pcol(G,p))}" id="gPad">${pad?'Hide keypad':'Enter score'}</button>`;
   if(SIDE&&wide)o+=`<button type="button" class="ib" id="gUp" aria-label="Turn back upright"><svg viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="18" rx="2"/><path d="M4 9v6M20 9v6"/></svg></button>`;
   o+=`<button type="button" class="ib" id="gWords">Check word</button><button type="button" class="ib" id="gMenu" aria-label="More options"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></div><div class="gw${pad?' keyed':''}">`;
   const live=(NET.role=='host'&&NET.rg&&NET.rg.id==G.id)||G.remote;
   if(live)o+=`<button type="button" class="glass netbar" id="gNet"><span><span class="live-dot"${NET.on?'':' style="background:var(--bad)"'}></span>${G.remote?(NET.mode=='enter'&&NET.me>=0?'Live · you are '+esc(S.players[NET.me]):'Watching live'):(NET.mode=='enter'?'Live · everyone enters scores':'Live · friends are watching')}</span><span class="mono">${NET.on?esc(NET.code):'Reconnecting…'}</span></button>`;
+  document.body.style.setProperty('--turn',pcol(G,S.end?r.w[0]:p));// the glow behind the game follows the player
   if(S.end){LAST=null;box.innerHTML=o+summaryHTML()+'</div>';countUp(box);if(canEdit())showPhoto(G);return}
-  const lead=crowned(r),spot=crownSpot(),ch=Math.max(2,...r.t.map(v=>String(v).length));
+  const lead=crowned(r),crownAt=crownSpot(),typed=spot($('eVal'),box.querySelector('.gw')),ch=Math.max(2,...r.t.map(v=>String(v).length));
   o+=`<div class="cards" id="cards" data-n="${S.players.length}" style="--ch:${ch}">`+S.players.map((nm,i)=>{const on=i==p;
     const tag=!on?'':mode=='turn'?(tx?`<span class="tag${tx.late?' late':''}" id="tmr">${tx.t}</span>`:'<span class="tag">Up</span>'):`<span class="tag">${mode=='edit'?'Fixing':'Counting'}</span>`;
     return `<button type="button" class="pcard${on?' on':''}" data-p="${i}" style="--pc:${pcol(G,i)}" aria-label="${esc(nm)}, ${r.t[i]}${lead.includes(i)?', in the lead':''}"><span class="top">${lead.includes(i)?`<span class="avw">${gAv(G,i,'sm')}${CROWN}</span>`:gAv(G,i,'sm')}<span class="nm">${esc(nm)}</span>${tag}</span><span class="num sc" data-cv="${r.t[i]}" data-ck="${G.id}:${i}">${r.t[i]}</span><span class="sub">${cardSub(i)}</span></button>`}).join('')+`</div>`;
@@ -416,8 +432,11 @@ function renderGame(){const box=$('vGame');
   else if(pad){const lab=mode=='turn'?S.players[p]:mode=='edit'?'Turn '+(editI+1)+', '+S.players[p]:'Tiles left, '+S.players[p];
     const sub=mode=='turn'?(draft?(bingo?'Includes the 50 bingo bonus':'Tap Add to save'):'Type their score'):mode=='edit'?'Type the right score':'Add up their rack. 0 if they went out';
     const v=draft?(mode=='rack'?'−':'+')+draft+(bingo?'★':''):'0';
-    o+=`<div class="pad"><div class="entry"><span><b>${esc(lab)}</b><small>${esc(sub)}</small></span><span class="num v" id="eVal">${v}</span></div><div class="keys" id="keys">${keysHTML()}</div></div>`}
-  box.innerHTML=o+'</div>';countUp(box);animateChanges(lead,spot)}
+    const pc=pcol(G,p);
+    o+=`<div class="pad" style="--pc:${pc};--on:${inkOn(pc)}">${mode=='turn'&&!wide?lastTurnsHTML():''}<div class="entry${draft?' typed':''}"><span><b>${esc(lab)}</b><small>${esc(sub)}</small></span><span class="num v" id="eVal">${v}</span></div><div class="keys" id="keys">${keysHTML()}</div></div>`}
+  box.innerHTML=o+'</div>';
+  const lt=box.querySelector('.lt'),doc=document.scrollingElement;if(lt&&doc.scrollHeight>doc.clientHeight+1)lt.remove();// a full screen has no room to spare
+  countUp(box);animateChanges(lead,crownAt,typed)}
 function summaryHTML(){const S=G.S,r=ranking(G),wi=r.w[0];let o='<div class="sum stagger">';
   const names=r.w.map(i=>esc(S.players[i])).join(' & '),next=r.o[r.w.length];
   o+=stag(`<div class="win" style="--pc:${pcol(G,wi)}"><span class="mono">${r.w.length>1?"It's a tie":'Winner'}</span>${gAv(G,wi,'lg')}<b>${names}${r.w.length>1||next===undefined?'':' wins by '+(r.best-r.t[next])}</b>${columnsHTML(r)}</div>`,0);
@@ -489,6 +508,7 @@ function editTurn(i){closeSheets();mode='edit';editI=i;delArm=false;const s=G.S.
 $('vGame').addEventListener('click',e=>{if(!G&&e.target.closest('[data-tabgo2]'))return openSetup();
   const k=e.target.closest('[data-k]');if(k&&!k.disabled)return key(k.dataset.k);
   const t=e.target.closest('[data-tool]');if(t)return openTool(t.dataset.tool);
+  const f=e.target.closest('[data-fix]');if(f)return editTurn(+f.dataset.fix);
   const c=e.target.closest('.pcard');if(c){if(canEdit()&&!G.S.end&&mode=='turn'){const p=+c.dataset.p;if(G.S.cur!=p){G.S.cur=p;resetTimer();draft='';bingo=false;after();return}}
     if(WIDE&&canEnter()&&mode=='turn'&&!padOpen&&+c.dataset.p==G.S.cur){padOpen=true;renderGame()}return}
   const id=(e.target.closest('button')||{}).id;
