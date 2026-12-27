@@ -1,10 +1,12 @@
 {
- "code": 8,
- "name": "1.5",
- "size": 3447904,
- "sha256": "d762e8bad0d27059c5b5f6529d8637286bd24401a42c8309aebe1aec3d7f782d",
+ "code": 9,
+ "name": "1.6",
+ "size": 3451848,
+ "sha256": "755b8ef3906f7e3630c11da6fdb4aa8b04753d5324b273e055897c9199d58002",
  "notes": [
-  "Score columns on the winner screen",
-  "Vibration and new sounds across the app, each with its own switch in Settings"
+  "Cards light up when the turn changes",
+  "A crown on the leader",
+  "Sideways scoreboard with giant scores, in the game menu",
+  "Shorter, tidier Settings"
  ]
 }

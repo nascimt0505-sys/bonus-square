@@ -2,7 +2,7 @@
    To rename the app, change APP here, the two names in index.html, manifest.webmanifest and android strings.xml. */
 (function(){
 'use strict';
-const APP='Scrabbler',VERSION='1.5';
+const APP='Scrabbler',VERSION='1.6';
 const WEB_URL='https://scrabbler-app.vercel.app/',OLD_HOST='rack-up-friends.vercel.app';  // used in invites sent from the Android app
 const MIN_PLAYERS=2,MAX_PLAYERS=4;
 const $=id=>document.getElementById(id);
@@ -16,7 +16,12 @@ const IC={
   pick:'<path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="3"/>',
   book:'<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5"/>',
   photo:'<path d="M4 8h3l1.5-2.5h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/>',
-  link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'};
+  link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  look:'<path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 2-2 0-1.5-1-1.7-1-2.8 0-.9.7-1.7 1.7-1.7H17a4 4 0 0 0 4-4C21 6.2 17 3 12 3z"/><circle cx="8" cy="10" r=".8"/><circle cx="12.5" cy="7.5" r=".8"/><circle cx="16.5" cy="10" r=".8"/>',
+  type:'<path d="M4 18L9 6l5 12M5.7 14h6.6"/><path d="M20 18v-6M20 15a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z"/>',
+  screen:'<rect x="6" y="3" width="12" height="18" rx="2.5"/><path d="M9 7h6M9 14h.01M12 14h.01M15 14h.01M9 17h.01M12 17h.01M15 17h.01"/>',
+  house:'<path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="8.5"/>',
+  sound:'<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>'};
 const ico=k=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
 const PAL=['#ff7a3d','#5ab8ff','#b6f36b','#ff5c8a','#ffc93d','#a98bff','#4de0c2','#ff9f6b','#7ef0ff','#f5a3ff','#f04f4f','#3fbf6b','#6f8cff','#c96be0','#e2c9a0','#9fb0c3'];
 const EMOJI=['','🦊','🐼','🐯','🦁','🐸','🐙','🦄','🐝','🐳','🦉','🐢','🐧','🐨','🦖','🐶','🐱','🐰','🌵','🍀','🌻','🔥','⭐','🌙','🎲','👑','🚀','🎸','🍕','🍩','☕','⚡','💎','🧠','👻','🤖'];
@@ -36,7 +41,7 @@ const LOOKS=[
 
 /* ---------- settings ---------- */
 const SKEY='ru-set',DBKEY='ru-v1';
-const DEF={mode:'dark',theme:'classic',accent:'sage',hue:200,font:'modern',numw:'light',corner:'soft',card:'line',size:'m',confetti:true,board:true,alerts:true,bingo:true,racks:true,glow:true,motion:'full',lay:'tiles',kp:'m',hand:'right',ko:'phone',timer:0,sound:true,buzz:true,wake:true};
+const DEF={mode:'dark',theme:'classic',accent:'sage',hue:200,font:'modern',numw:'light',corner:'soft',card:'line',size:'m',confetti:true,board:true,crown:true,alerts:true,bingo:true,racks:true,glow:true,motion:'full',lay:'tiles',kp:'m',hand:'right',ko:'phone',timer:0,sound:true,buzz:true,wake:true};
 let set={...DEF};
 try{Object.assign(set,JSON.parse(localStorage.getItem(SKEY)||'{}'))}catch(e){}
 if(set.lay!=='tiles'&&set.lay!=='list'&&set.lay!=='focus')set.lay='tiles';
@@ -174,7 +179,7 @@ setInterval(()=>{if(view!='game'||!G||G.S.end||mode!='turn')return;const e=$('tm
   if(x.late&&!tBuzzed){tBuzzed=true;feel('time');toast("Time's up for "+G.S.players[G.S.cur])}},500);
 
 /* ---------- views ---------- */
-function show(v){view=v;R.dataset.screen=v=='game'?'game':'main';
+function show(v){view=v;setPage='';if(v!='game')turnPhone(false);R.dataset.screen=v=='game'?'game':'main';
   ['home','stats','players','settings','game'].forEach(k=>{const el=$('v'+k[0].toUpperCase()+k.slice(1));el.hidden=k!=v});
   document.querySelectorAll('#tabs [data-tab]').forEach(b=>b.dataset.tab==v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   wake(v=='game'&&!!G&&!G.S.end);render(true);if(v=='game')scrollTo?.(0,0)}
@@ -260,46 +265,61 @@ const tg=(k,label)=>`<button type="button" class="tg" role="switch" data-sw="${k
 const swatch=(attr,v,on,style,label)=>`<button type="button" ${attr}="${v}" aria-pressed="${on}" style="${style}" aria-label="${label}"></button>`;
 function previewHTML(){const card=(n,v,sub,c,on)=>`<div class="pcard${on?' on':''}" style="--pc:${c}"><span class="top">${avHTML(n,c,'','sm')}<span class="nm">${n}</span>${on?'<span class="tag">Up</span>':''}</span><span class="num sc">${v}</span><span class="sub">${sub}</span></div>`;
   return `<div class="preview" aria-hidden="true"><div class="cards">${card('Ana',214,'Last +36',PAL[1],true)}${card('Ben',187,'Last +22',PAL[0],false)}</div></div>`}
-function renderSettings(still){const light=isLight(),look=LOOKS.findIndex(([,o])=>Object.keys(o).every(k=>set[k]==o[k]));
-  $('vSettings').innerHTML=`<div class="stagger${still===true?' still':''}">`+[
-  `<header class="hero"><div class="mono">Make it yours</div><h1>Settings</h1></header>`,
-  `<div class="looks">${previewHTML()}
-    <div class="sec"><span class="mono">Looks</span></div>
+// Settings is a short list of pages. setPage is the page on screen, or '' for the list.
+let setPage='',setTop=0;
+const SETPAGES={
+  looks:['Looks and colours','look',()=>{const l=LOOKS.find(([,o])=>Object.keys(o).every(k=>set[k]==o[k]));return (l?l[0]:'Your own mix')+' · '+{dark:'Dark',light:'Light',auto:'Auto'}[set.mode]}],
+  style:['Text and cards','type',()=>FONTS.find(f=>f[0]==set.font)[1]+' font · '+{m:'Normal',l:'Large',xl:'Extra large'}[set.size]+' text'],
+  screen:['Screen layout','screen',()=>({tiles:'Tiles',list:'List',focus:'Focus'})[set.lay]+' · '+{s:'Small',m:'Medium',l:'Large'}[set.kp]+' keypad'],
+  rules:['House rules','house',()=>(set.timer?set.timer/60+' min timer':'No timer')+' · '+(set.racks?'Leftover tiles counted':'Leftover tiles skipped')],
+  feel:['Sound and motion','sound',()=>'Sounds '+(set.sound?'on':'off')+(canBuzz()?' · Vibration '+(set.buzz?'on':'off'):'')]};
+const srow=(label,note,control)=>`<div class="sr"><span>${label}${note?`<small>${note}</small>`:''}</span>${control}</div>`;
+const scol=(label,note,control)=>`<div class="sr col"><span>${label}${note?`<small>${note}</small>`:''}</span>${control}</div>`;
+const ssec=t=>`<div class="sec"><span class="mono">${t}</span></div>`;
+const PAGEHTML={
+  looks:()=>{const light=isLight(),look=LOOKS.findIndex(([,o])=>Object.keys(o).every(k=>set[k]==o[k]));return [`<div class="looks">${previewHTML()}
+    ${ssec('One-tap looks')}
     <div class="lookg">${LOOKS.map(([n,o],k)=>{const t=THEMES[o.theme],a=ACCENTS.find(x=>x[0]==o.accent);return `<button type="button" data-look="${k}" aria-pressed="${k==look}"><span style="background:${light?t[3]:t[1]}"><i style="background:${a[1]}"></i><i style="background:${light?'#fff':t[2]}"></i></span>${n}</button>`}).join('')}</div>
-    <div class="sec"><span class="mono">Colours</span></div>
-    <div class="glass set"><div class="sr col"><span>Appearance</span>${seg('mode',[['dark','Dark'],['light','Light'],['auto','Auto']])}</div>
-      <div class="sr col"><span>Background<small>${THEMES[set.theme][0]}</small></span><span class="accs bgs">${Object.entries(THEMES).map(([k,t])=>swatch('data-theme-k',k,set.theme==k,`background:${light?t[3]:t[1]}`,t[0])).join('')}</span></div>
+    ${ssec('Colours')}
+    <div class="glass set">${scol('Appearance','',seg('mode',[['dark','Dark'],['light','Light'],['auto','Auto']]))}
+      ${scol('Background',THEMES[set.theme][0],`<span class="accs bgs">${Object.entries(THEMES).map(([k,t])=>swatch('data-theme-k',k,set.theme==k,`background:${light?t[3]:t[1]}`,t[0])).join('')}</span>`)}
       <div class="sr col"><span>Accent colour</span><span class="accs">${ACCENTS.map(([k,a])=>swatch('data-acc',k,set.accent==k,`--a1:${a}`,k)).join('')}</span>
         <label class="hue"><small>Or slide to any colour</small><input type="range" id="hue" min="0" max="359" value="${+set.hue}" aria-label="Accent colour"${set.accent=='custom'?' class="on"':''}></label></div>
-      <div class="sr"><span>Background glow</span>${tg('glow','Background glow')}</div></div>
-    <div class="sec"><span class="mono">Style</span></div>
-    <div class="glass set"><div class="sr col"><span>Font</span>${seg('font',FONTS)}</div>
-      <div class="sr col"><span>Score numbers</span>${seg('numw',[['light','Thin'],['bold','Bold']])}</div>
-      <div class="sr col"><span>Text size</span>${seg('size',[['m','Normal'],['l','Large'],['xl','Extra large']])}</div>
-      <div class="sr col"><span>Corners</span>${seg('corner',[['square','Square'],['soft','Soft'],['round','Round']])}</div>
-      <div class="sr col"><span>Current player's card</span>${seg('card',[['line','Outline'],['fill','Filled']])}</div></div></div>`,
-  `<div class="sec"><span class="mono">Game screen</span></div>`,
-  `<div class="glass set"><div class="sr col"><span>Player layout</span>${seg('lay',[['tiles','Tiles'],['list','List'],['focus','Focus']])}</div>
-    <div class="sr col"><span>Keypad size</span>${seg('kp',[['s','Small'],['m','Medium'],['l','Large']])}</div>
-    <div class="sr col"><span>Add button side<small>Left suits left-handed play</small></span>${seg('hand',[['right','Right'],['left','Left']])}</div>
-    <div class="sr col"><span>Key order</span>${seg('ko',[['phone','1 2 3 on top'],['calc','7 8 9 on top']])}</div></div>`,
-  `<div class="sec"><span class="mono">House rules</span></div>`,
-  `<div class="glass set"><div class="sr col"><span>Turn timer<small>Counts down each turn and buzzes at zero</small></span>${seg('timer',[[0,'Off'],[60,'1 min'],[120,'2 min'],[180,'3 min'],[300,'5 min']])}</div>
-    <div class="sr"><span>+50 bingo key<small>Off swaps it for a Clear key</small></span>${tg('bingo','Bingo key')}</div>
-    <div class="sr"><span>Count leftover tiles<small>Asks for each rack when a game ends</small></span>${tg('racks','Count leftover tiles')}</div></div>`,
-  `<div class="sec"><span class="mono">Extras</span></div>`,
-  `<div class="glass set"><div class="sr"><span>Sounds<small>Notes for keys, scores and the winner</small></span>${tg('sound','Sounds')}</div><div class="sr"><span>Vibration<small>${canBuzz()?'A small bump with every tap':'Not available in this browser'}</small></span>${canBuzz()?tg('buzz','Vibration'):''}</div><div class="sr"><span>Keep screen on<small>During a game</small></span>${tg('wake','Keep screen on')}</div>
-    <div class="sr"><span>Confetti for the winner</span>${tg('confetti','Confetti')}</div><div class="sr"><span>Leaderboard on Home</span>${tg('board','Leaderboard on Home')}</div>
-    <div class="sr col"><span>Animations</span>${seg('motion',[['full','Full'],['reduced','Reduced']])}</div></div>`,
-  `<div class="sec"><span class="mono">More</span></div>`,
-  `<div class="glass set">${window.Android?.checkUpdate?`<button type="button" class="sr" id="sUpdate"><span>Check for updates<small>${AVAIL&&!AVAIL.web?`<span style="color:var(--acc)">Version ${esc(AVAIL.name)} is ready</span>`:`You have version ${VERSION}`}</small></span><span class="go">›</span></button><div class="sr"><span>Tell me about updates<small>Looks for a new version when you open the app</small></span>${tg('alerts','Tell me about updates')}</div>`:''}<button type="button" class="sr" id="sJoin"><span>Join a friend's game<small>Watch live scores with a code</small></span><span class="go">›</span></button>
-    <button type="button" class="sr" id="sBackup"><span>Back up or restore<small>Move games to a new phone</small></span><span class="go">›</span></button>
-    <button type="button" class="sr" id="sRules"><span>How to play and score</span><span class="go">›</span></button>
-    <button type="button" class="sr" id="sAbout"><span>About and privacy</span><span class="go">›</span></button>
-    <button type="button" class="sr" id="sReset"><span>Reset settings</span><span class="go">›</span></button></div>`,
-  `<p class="fine">${APP} ${VERSION} · made for friends</p>`].map(stag).join('')+`</div>`}
+      ${srow('Background glow','',tg('glow','Background glow'))}</div></div>`]},
+  style:()=>[`<div class="looks">${previewHTML()}
+    <div class="glass set" style="margin-top:14px">${scol('Font','',seg('font',FONTS))}
+      ${scol('Score numbers','',seg('numw',[['light','Thin'],['bold','Bold']]))}
+      ${scol('Text size','',seg('size',[['m','Normal'],['l','Large'],['xl','Extra large']]))}
+      ${scol('Corners','',seg('corner',[['square','Square'],['soft','Soft'],['round','Round']]))}
+      ${scol("Current player's card",'',seg('card',[['line','Outline'],['fill','Filled']]))}</div></div>`],
+  screen:()=>[ssec('In a game'),`<div class="glass set">${scol('Player layout','',seg('lay',[['tiles','Tiles'],['list','List'],['focus','Focus']]))}
+      ${srow('Crown on the leader','Shows from round 2',tg('crown','Crown on the leader'))}
+      ${srow('Keep screen on','During a game',tg('wake','Keep screen on'))}</div>`,
+    ssec('Keypad'),`<div class="glass set">${scol('Keypad size','',seg('kp',[['s','Small'],['m','Medium'],['l','Large']]))}
+      ${scol('Add button side','Left suits left-handed play',seg('hand',[['right','Right'],['left','Left']]))}
+      ${scol('Key order','',seg('ko',[['phone','1 2 3 on top'],['calc','7 8 9 on top']]))}</div>`,
+    ssec('Home'),`<div class="glass set">${srow('Leaderboard on Home','',tg('board','Leaderboard on Home'))}</div>`],
+  rules:()=>[`<div class="glass set" style="margin-top:18px">${scol('Turn timer','Counts down each turn and buzzes at zero',seg('timer',[[0,'Off'],[60,'1 min'],[120,'2 min'],[180,'3 min'],[300,'5 min']]))}
+      ${srow('+50 bingo key','Off swaps it for a Clear key',tg('bingo','Bingo key'))}
+      ${srow('Count leftover tiles','Asks for each rack when a game ends',tg('racks','Count leftover tiles'))}</div>`],
+  feel:()=>[`<div class="glass set" style="margin-top:18px">${srow('Sounds','Notes for keys, scores and the winner',tg('sound','Sounds'))}
+      ${srow('Vibration',canBuzz()?'A small bump with every tap':'Not available in this browser',canBuzz()?tg('buzz','Vibration'):'')}
+      ${scol('Animations','',seg('motion',[['full','Full'],['reduced','Reduced']]))}
+      ${srow('Confetti for the winner','',tg('confetti','Confetti'))}</div>`]};
+const golink=(id,label,note)=>`<button type="button" class="sr" id="${id}"><span>${label}${note?`<small>${note}</small>`:''}</span><span class="go">›</span></button>`;
+function renderSettings(still){const pg=SETPAGES[setPage];
+  const parts=pg?[`<header class="hero sub"><button type="button" class="ib" id="sBack" aria-label="Back to Settings"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1>${pg[0]}</h1></header>`,...PAGEHTML[setPage]()]:[
+    `<header class="hero"><div class="mono">Make it yours</div><h1>Settings</h1></header>`,
+    `<div class="glass set pages">${Object.entries(SETPAGES).map(([k,[t,ic,sum]])=>`<button type="button" class="sr" data-page="${k}"><i>${ico(ic)}</i><span>${t}<small>${sum()}</small></span><span class="go">›</span></button>`).join('')}</div>`,
+    window.Android?.checkUpdate?ssec('Updates')+`<div class="glass set">${golink('sUpdate','Check for updates',AVAIL&&!AVAIL.web?`<span style="color:var(--acc)">Version ${esc(AVAIL.name)} is ready</span>`:`You have version ${VERSION}`)}${srow('Tell me about updates','Looks for a new version when you open the app',tg('alerts','Tell me about updates'))}</div>`:'',
+    ssec('Games and help'),
+    `<div class="glass set">${golink('sJoin',"Join a friend's game",'Watch live scores with a code')}${golink('sBackup','Back up or restore','Move games to a new phone')}${golink('sRules','How to play and score')}${golink('sAbout','About and privacy')}${golink('sReset','Reset settings')}</div>`,
+    `<p class="fine">${APP} ${VERSION} · made for friends</p>`];
+  $('vSettings').innerHTML=`<div class="stagger${still===true?' still':''}">`+parts.filter(Boolean).map(stag).join('')+`</div>`}
+function goSetPage(k){if(k)setTop=scrollY;setPage=k;render(true);scrollTo?.(0,k?0:setTop)}
 $('vSettings').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,k=b.closest('[data-opt]')?.dataset.opt;
   const open={sJoin:openJoin,sBackup:openBackup,sRules:openRules,sAbout:openAbout,sUpdate:()=>openUpdate()}[b.id];if(open)return open()
+  if(d.page)return goSetPage(d.page);if(b.id=='sBack')return goSetPage('');
   if(k){set[k]=k=='timer'?+d.v:d.v;if(k=='timer')resetTimer()}
   else if(d.look)Object.assign(set,LOOKS[+d.look][1]);else if(d.themeK)set.theme=d.themeK;else if(d.acc)set.accent=d.acc;
   else if(d.sw){set[d.sw]=!set[d.sw];feel(set[d.sw]?'on':'off')}
@@ -340,28 +360,62 @@ function keysHTML(){const S=G.S;let ord=set.ko=='calc'?['7','8','9','4','5','6',
   else{go=k('go',draft?'Add '+draft:'Add','go pri',draft?'':' disabled');sp=set.bingo?k('b50','+50','fn acc',' aria-label="Add 50 bingo bonus"'):k('clr','Clear','fn',draft?'':' disabled');
     last=del+k('pass','Pass','fn')+k('hist','History','fn',S.turns.length?'':' disabled')}
   return d(0)+d(1)+d(2)+go+d(3)+d(4)+d(5)+d(6)+d(7)+d(8)+sp+last}
+/* Sideways scoreboard. WIDE is a phone lying on its side: scores fill the screen and the keypad opens only when needed.
+   SIDE is true while the app itself is holding the screen sideways (Game menu), whatever the phone's rotation lock says. */
+let WIDE=false,SIDE=false,padOpen=false;
+const wideMq=window.matchMedia?.('(orientation:landscape) and (min-width:540px) and (max-height:520px)');
+const landMq=window.matchMedia?.('(orientation:landscape) and (min-width:540px)');
+function checkWide(){WIDE=!!(wideMq?.matches||(SIDE&&landMq?.matches));R.toggleAttribute('data-wide',WIDE);if(view=='game')renderGame()}
+wideMq?.addEventListener?.('change',checkWide);landMq?.addEventListener?.('change',checkWide);
+const canTurn=()=>!!window.Android?.sideways||matchMedia('(pointer:coarse)').matches;
+async function turnPhone(on){if(on==SIDE)return;SIDE=on;
+  if(window.Android?.sideways){window.Android.sideways(on);checkWide();return}
+  if(!on){try{screen.orientation?.unlock?.();if(document.fullscreenElement)await document.exitFullscreen()}catch(_){}return}
+  try{await R.requestFullscreen();await screen.orientation.lock('landscape');checkWide()}// only some browsers allow this
+  catch(_){SIDE=false;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});if(!WIDE)toast('Turn your phone on its side. Rotation lock has to be off.')}}
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&SIDE&&!window.Android?.sideways){SIDE=false;checkWide()}});
+
+/* The leader wears a crown once everyone has had a turn, unless all players are level. */
+const crowned=r=>set.crown&&G.S.turns.length>=G.S.players.length&&r.w.length<G.S.players.length?r.w:[];
+const CROWN='<i class="crown" aria-hidden="true"><svg viewBox="0 0 24 18"><path d="M2.5 4.5l5 4L12 2l4.5 6.5 5-4L19.5 16h-15z"/></svg></i>';
+let LAST=null;// the turn and leader last drawn, so only real changes are animated
+function crownSpot(){const c=document.querySelector('#cards .crown');if(!c)return null;let x=0,y=0,e=c;while(e&&e.id!='cards'){x+=e.offsetLeft;y+=e.offsetTop;e=e.offsetParent}return {x,y}}
+function animateChanges(lead,from){const old=LAST,card=i=>document.querySelector(`#cards [data-p="${i}"]`),cur=mode=='turn'?G.S.cur:old&&old.id==G.id?old.p:G.S.cur;
+  LAST={id:G.id,p:cur,lead:lead.join()};if(!old||old.id!=G.id||!motionOK())return;
+  if(old.p!=cur){card(cur)?.classList.add('lit');card(old.p)?.classList.add('dim');document.querySelector('.entry span')?.classList.add('next')}
+  if(!lead.length||old.lead==LAST.lead)return;
+  const real=card(lead[0]).querySelector('.crown'),to=crownSpot();
+  if(lead.length>1||!from||old.lead.includes(',')||!real.animate){lead.filter(i=>!old.lead.split(',').includes(String(i))).forEach(i=>card(i).querySelector('.crown').classList.add('pop'));return}
+  // one leader to another: the crown hops across
+  const fly=real.cloneNode(true),dx=from.x-to.x,dy=from.y-to.y;fly.classList.add('fly');fly.style.left=to.x+'px';fly.style.top=to.y+'px';$('cards').appendChild(fly);real.style.visibility='hidden';
+  const turn=' rotate(-14deg)';
+  fly.animate([{transform:`translate(${dx}px,${dy}px)`+turn},{transform:`translate(${dx/2}px,${dy/2-30}px) scale(1.7) rotate(8deg)`,offset:.5},{transform:'translate(0,0)'+turn}],{duration:700,easing:'cubic-bezier(.4,0,.3,1)'}).finished.catch(()=>{}).then(()=>{fly.remove();real.style.visibility=''})}
 function cardSub(i){if(mode=='rack')return i==rackI?'Counting tiles':racks[i]!=null?'Rack −'+racks[i]:'';
   const l=G.S.turns.filter(x=>x.p==i).pop();if(!l)return 'No turns yet';
   return l.kind=='pass'?'Passed':'Last +'+l.s+(l.bingo?' ★':'')}
 function renderGame(){const box=$('vGame');
   if(!G){box.innerHTML=`<div class="view"><div class="glass empty" style="margin-top:40px"><b>No game open</b><button type="button" class="big pri" style="margin-top:14px" data-tabgo2="new">New game</button></div></div>`;return}
-  const S=G.S,r=ranking(G),p=S.end?-1:heroP(),tx=mode=='turn'&&!S.end?timerText():null;
-  const title=S.end?'Game over':mode=='rack'?'End of game':mode=='edit'?'Fix a turn':roundLabel(G);
+  if(G.S.end&&SIDE)turnPhone(false);// the winner screen is an upright one
+  const S=G.S,r=ranking(G),p=S.end?-1:heroP(),wide=WIDE&&!S.end,pad=!S.end&&canEnter()&&(!wide||padOpen||mode!='turn'),tx=mode=='turn'&&!S.end?timerText():null;
+  const title=S.end?'Game over':mode=='rack'?'End of game':mode=='edit'?'Fix a turn':roundLabel(G)+(wide?' · '+esc(S.players[S.cur])+"'s turn":'');
   let o=`<div class="gtop"><button type="button" class="ib" id="gBack" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span class="ttl"><span>${title}</span></span>`;
   if(canEdit())o+=`<button type="button" class="ib" id="gUndo" aria-label="Undo"${(S.turns.length||S.end)&&mode=='turn'?'':' disabled'}><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>`;
-  o+=`<button type="button" class="ib" id="gWords">Check word</button><button type="button" class="ib" id="gMenu" aria-label="More options"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></div><div class="gw">`;
+  if(wide&&canEnter()&&mode=='turn')o+=`<button type="button" class="ib${pad?'':' pri'}" id="gPad">${pad?'Hide keypad':'Enter score'}</button>`;
+  if(SIDE&&wide)o+=`<button type="button" class="ib" id="gUp" aria-label="Turn back upright"><svg viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="18" rx="2"/><path d="M4 9v6M20 9v6"/></svg></button>`;
+  o+=`<button type="button" class="ib" id="gWords">Check word</button><button type="button" class="ib" id="gMenu" aria-label="More options"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></div><div class="gw${pad?' keyed':''}">`;
   const live=(NET.role=='host'&&NET.rg&&NET.rg.id==G.id)||G.remote;
   if(live)o+=`<button type="button" class="glass netbar" id="gNet"><span><span class="live-dot"${NET.on?'':' style="background:var(--bad)"'}></span>${G.remote?(NET.mode=='enter'&&NET.me>=0?'Live · you are '+esc(S.players[NET.me]):'Watching live'):(NET.mode=='enter'?'Live · everyone enters scores':'Live · friends are watching')}</span><span class="mono">${NET.on?esc(NET.code):'Reconnecting…'}</span></button>`;
-  if(S.end){box.innerHTML=o+summaryHTML()+'</div>';countUp(box);if(canEdit())showPhoto(G);return}
-  o+=`<div class="cards" id="cards">`+S.players.map((nm,i)=>{const on=i==p;
+  if(S.end){LAST=null;box.innerHTML=o+summaryHTML()+'</div>';countUp(box);if(canEdit())showPhoto(G);return}
+  const lead=crowned(r),spot=crownSpot(),ch=Math.max(2,...r.t.map(v=>String(v).length));
+  o+=`<div class="cards" id="cards" data-n="${S.players.length}" style="--ch:${ch}">`+S.players.map((nm,i)=>{const on=i==p;
     const tag=!on?'':mode=='turn'?(tx?`<span class="tag${tx.late?' late':''}" id="tmr">${tx.t}</span>`:'<span class="tag">Up</span>'):`<span class="tag">${mode=='edit'?'Fixing':'Counting'}</span>`;
-    return `<button type="button" class="pcard${on?' on':''}" data-p="${i}" style="--pc:${pcol(G,i)}" aria-label="${esc(nm)}, ${r.t[i]}"><span class="top">${gAv(G,i,'sm')}<span class="nm">${esc(nm)}</span>${tag}</span><span class="num sc" data-cv="${r.t[i]}" data-ck="${G.id}:${i}">${r.t[i]}</span><span class="sub">${cardSub(i)}</span></button>`}).join('')+`</div>`;
-  if(!canEnter())o+=`<div class="glass locked"><b>${NET.mode=='enter'&&NET.me>=0?'Waiting for '+esc(S.players[S.cur]):'Watching live'}</b><p class="note">Scores update by themselves${NET.mode=='enter'?' and your keypad opens on your turn':''}.</p><div class="two" style="margin-top:14px"><button type="button" class="glass" data-tool="words">Word check</button><button type="button" class="glass" id="gLeave">Leave game</button></div>${NET.mode=='enter'&&NET.me<0?'<button type="button" class="big pri" id="gClaim" style="margin-top:10px">Enter my own scores</button>':''}</div>`;
-  else{const lab=mode=='turn'?S.players[p]:mode=='edit'?'Turn '+(editI+1)+', '+S.players[p]:'Tiles left, '+S.players[p];
+    return `<button type="button" class="pcard${on?' on':''}" data-p="${i}" style="--pc:${pcol(G,i)}" aria-label="${esc(nm)}, ${r.t[i]}${lead.includes(i)?', in the lead':''}"><span class="top">${lead.includes(i)?`<span class="avw">${gAv(G,i,'sm')}${CROWN}</span>`:gAv(G,i,'sm')}<span class="nm">${esc(nm)}</span>${tag}</span><span class="num sc" data-cv="${r.t[i]}" data-ck="${G.id}:${i}">${r.t[i]}</span><span class="sub">${cardSub(i)}</span></button>`}).join('')+`</div>`;
+  if(!canEnter())o+=wide?'':`<div class="glass locked"><b>${NET.mode=='enter'&&NET.me>=0?'Waiting for '+esc(S.players[S.cur]):'Watching live'}</b><p class="note">Scores update by themselves${NET.mode=='enter'?' and your keypad opens on your turn':''}.</p><div class="two" style="margin-top:14px"><button type="button" class="glass" data-tool="words">Word check</button><button type="button" class="glass" id="gLeave">Leave game</button></div>${NET.mode=='enter'&&NET.me<0?'<button type="button" class="big pri" id="gClaim" style="margin-top:10px">Enter my own scores</button>':''}</div>`;
+  else if(pad){const lab=mode=='turn'?S.players[p]:mode=='edit'?'Turn '+(editI+1)+', '+S.players[p]:'Tiles left, '+S.players[p];
     const sub=mode=='turn'?(draft?(bingo?'Includes the 50 bingo bonus':'Tap Add to save'):'Type their score'):mode=='edit'?'Type the right score':'Add up their rack. 0 if they went out';
     const v=draft?(mode=='rack'?'−':'+')+draft+(bingo?'★':''):'0';
     o+=`<div class="pad"><div class="entry"><span><b>${esc(lab)}</b><small>${esc(sub)}</small></span><span class="num v" id="eVal">${v}</span></div><div class="keys" id="keys">${keysHTML()}</div></div>`}
-  box.innerHTML=o+'</div>';countUp(box)}
+  box.innerHTML=o+'</div>';countUp(box);animateChanges(lead,spot)}
 function summaryHTML(){const S=G.S,r=ranking(G),wi=r.w[0];let o='<div class="sum stagger">';
   const names=r.w.map(i=>esc(S.players[i])).join(' & '),next=r.o[r.w.length];
   o+=stag(`<div class="win" style="--pc:${pcol(G,wi)}"><span class="mono">${r.w.length>1?"It's a tie":'Winner'}</span>${gAv(G,wi,'lg')}<b>${names}${r.w.length>1||next===undefined?'':' wins by '+(r.best-r.t[next])}</b>${columnsHTML(r)}</div>`,0);
@@ -408,15 +462,15 @@ function hostApply(g,a){if(a.a!='turn')return;
     if(a.by!==a.p||a.p!==g.S.cur||!Number.isInteger(a.s)||a.s<0||a.s>9999)return;a.kind=a.kind=='pass'?'pass':'play';feel('turn')}
   applyTurn(g,a.p,a.s,a.kind,a.bingo);if(g===G&&mode=='turn'){draft='';bingo=false}after()}
 function key(k){if(!G||G.S.end||!canEnter())return;const S=G.S,max=mode=='rack'?3:4;if(/^\d$/.test(k))feel('key',+k);else if(k=='del'||k=='clr')feel('del');
-  if(/^\d$/.test(k)){if(draft.length<max)draft=draft=='0'?k:draft+k}
+  if(/^\d$/.test(k)){padOpen=true;if(draft.length<max)draft=draft=='0'?k:draft+k}
   else if(k=='del'){draft=draft.slice(0,-1);if(!draft)bingo=false}
   else if(k=='clr'){draft='';bingo=false}
   else if(k=='b50'){if(mode!='turn')return;const v=parseInt(draft,10)||0;draft=String(bingo?v-50:v+50);bingo=!bingo;feel(bingo?'on':'off');if(draft=='0')draft=''}
   else if(k=='go'){
-    if(mode=='turn'){if(!draft)return;const s=parseInt(draft,10),bg=bingo&&s>=50;feel(bg?'bingo':s>=40?'big':'add');draft='';bingo=false;return act({a:'turn',p:S.cur,s,kind:'play',bingo:bg})}
+    if(mode=='turn'){if(!draft)return;const s=parseInt(draft,10),bg=bingo&&s>=50;feel(bg?'bingo':s>=40?'big':'add');draft='';bingo=false;padOpen=false;return act({a:'turn',p:S.cur,s,kind:'play',bingo:bg})}
     if(mode=='edit'){const x=S.turns[editI];x.s=parseInt(draft,10)||0;x.kind=x.s?'play':'pass';if(x.s<50)delete x.bingo;mode='turn';draft='';after();feel('add');toast('Turn '+(editI+1)+' updated');return}
     racks[rackI]=parseInt(draft,10)||0;if(rackI==S.players.length-1)return finishRacks();rackI++;draft=racks[rackI]?String(racks[rackI]):''}
-  else if(k=='pass'){feel('pass');draft='';bingo=false;return act({a:'turn',p:S.cur,s:0,kind:'pass'})}
+  else if(k=='pass'){feel('pass');draft='';bingo=false;padOpen=false;return act({a:'turn',p:S.cur,s:0,kind:'pass'})}
   else if(k=='hist')return openHist();
   else if(k=='cancel'){mode='turn';draft=''}
   else if(k=='back'){racks[rackI]=parseInt(draft,10)||0;if(rackI>0)rackI--;draft=String(racks[rackI]||'')}
@@ -433,10 +487,13 @@ function editTurn(i){closeSheets();mode='edit';editI=i;delArm=false;const s=G.S.
 $('vGame').addEventListener('click',e=>{if(!G&&e.target.closest('[data-tabgo2]'))return openSetup();
   const k=e.target.closest('[data-k]');if(k&&!k.disabled)return key(k.dataset.k);
   const t=e.target.closest('[data-tool]');if(t)return openTool(t.dataset.tool);
-  const c=e.target.closest('.pcard');if(c){if(canEdit()&&!G.S.end&&mode=='turn'){const p=+c.dataset.p;if(G.S.cur!=p){G.S.cur=p;resetTimer();draft='';bingo=false;after()}}return}
+  const c=e.target.closest('.pcard');if(c){if(canEdit()&&!G.S.end&&mode=='turn'){const p=+c.dataset.p;if(G.S.cur!=p){G.S.cur=p;resetTimer();draft='';bingo=false;after();return}}
+    if(WIDE&&canEnter()&&mode=='turn'&&!padOpen&&+c.dataset.p==G.S.cur){padOpen=true;renderGame()}return}
   const id=(e.target.closest('button')||{}).id;
   if(id=='gBack')return leaveGameView();
   if(id=='gUndo')return undo();
+  if(id=='gPad'){padOpen=!padOpen;return renderGame()}
+  if(id=='gUp')return turnPhone(false);
   if(id=='gWords')return openWords();
   if(id=='gMenu')return openMenu();
   if(id=='gNet')return G.remote?openJoinInfo():openHost();
@@ -448,7 +505,7 @@ $('vGame').addEventListener('click',e=>{if(!G&&e.target.closest('[data-tabgo2]')
   if(id=='gClaim')return openClaim()});
 function undo(){if(!canEdit())return;const S=G.S;if(S.end){reopen(G);return}if(mode!='turn'||!S.turns.length)return;
   const x=S.turns.pop();S.cur=x.p;draft='';bingo=false;resetTimer();after();feel('undo');toast('Undid '+S.players[x.p]+"'s turn")}
-function leaveGameView(){mode='turn';draft='';show('home')}
+function leaveGameView(){padOpen=false;mode='turn';draft='';show('home')}
 document.addEventListener('keydown',e=>{if(view!='game'||!G||G.S.end||$('sheets').children.length||e.target.matches?.('input,textarea'))return;
   if(/^\d$/.test(e.key)){e.preventDefault();key(e.key)}else if(e.key=='Backspace'){e.preventDefault();key('del')}else if(e.key=='Enter'&&!e.target.closest?.('button')){e.preventDefault();key('go')}});
 /* ---------- share ---------- */
@@ -545,12 +602,13 @@ function setupClick(e){const b=e.target.closest('button');if(!b)return;
 function openMenu(){const S=G.S,ed=canEdit();
   const w=sheet(`<div class="menu">${ed&&S.turns.length?'<button type="button" id="mHist">History <small>tap a turn to fix it</small></button>':''}
     ${ed&&!S.end?`<button type="button" id="mEnd">End game <small>${set.racks?'count leftover tiles':'see the winner'}</small></button>`:''}
+    ${!S.end&&canTurn()?`<button type="button" id="mSide">${SIDE?'Turn back upright':'Sideways scoreboard <small>giant scores for the table</small>'}</button>`:''}
     <button type="button" id="mShare">Share scores <small>send the score sheet</small></button>
     ${G.remote?'<button type="button" id="mLeave">Leave live game</button>':`<button type="button" id="mOnline">${NET.role=='host'&&NET.rg&&NET.rg.id==G.id?'Live sharing <small>code '+esc(NET.code)+'</small>':'Share live <small>friends watch on their phones</small>'}</button>`}
     <button type="button" id="mRules">How to play and score</button></div>`,{title:'Game'});
   w.addEventListener('click',ev=>{const id=(ev.target.closest('button')||{}).id;if(!id)return;closeTop();
     if(id=='mHist')openHist();else if(id=='mEnd'){rackI=0;racks=S.players.map(()=>null);draft='';bingo=false;if(set.racks){mode='rack';renderGame()}else finishGame(S.players.map(()=>0))}
-    else if(id=='mShare')shareScores();else if(id=='mOnline')openHost();else if(id=='mLeave')leaveRemote();else if(id=='mRules')openRules()})}
+    else if(id=='mSide')turnPhone(!SIDE);else if(id=='mShare')shareScores();else if(id=='mOnline')openHost();else if(id=='mLeave')leaveRemote();else if(id=='mRules')openRules()})}
 function openHist(){const S=G.S,ed=canEdit()&&!S.end;
   const rows=S.turns.map((x,i)=>`<li data-h="${i}"${ed?' tabindex="0" role="button"':''}><span class="n">${i+1}</span>${gAv(G,x.p,'sm')}<span class="w">${esc(S.players[x.p])}${x.kind=='pass'?' <small>passed</small>':''}</span><span class="s">${x.kind=='pass'?'0':'+'+x.s+(x.bingo?' ★':'')}</span></li>`).reverse().join('')||'<li class="fx">No turns yet.</li>';
   const w=sheet(`<p class="note" style="margin-bottom:10px">${ed?'Tap a turn to change or delete it.':S.end&&canEdit()?'Undo the end of the game to change a turn.':'Latest turn first.'}</p><ul id="hist">${rows}</ul>`,{title:'History'});
@@ -727,9 +785,12 @@ function leaveRemote(){stopNet();G=null;closeSheets();show('home');toast('Left t
 /* ---------- back button and boot ---------- */
 window.backPress=()=>{if($('sheets').children.length){feel('close');closeTop();return 1}
   if(view=='game'&&G&&!G.S.end&&mode!='turn'){feel('close');mode='turn';draft='';renderGame();return 1}
+  if(view=='settings'&&setPage){feel('close');goSetPage('');return 1}
+  if(view=='game'&&padOpen&&WIDE){feel('close');padOpen=false;renderGame();return 1}
+  if(view=='game'&&SIDE){feel('close');turnPhone(false);return 1}
   if(view!='home'){feel('close');show('home');return 1}return 0};
 addEventListener('keydown',e=>{if(e.key=='Escape')window.backPress()});
-function boot(){applyLook();load();const hash=location.hash||'';
+function boot(){checkWide();applyLook();load();const hash=location.hash||'';
   // Someone new on the old web address goes straight to the new one; anyone with saved games gets a button on Home.
   if(location.hostname==OLD_HOST&&!DB.games.length&&!DB.profiles.length&&!matchMedia('(display-mode: standalone)').matches)return location.replace(WEB_URL+hash);
   const cur=DB.games.find(g=>g.id==DB.curId&&!g.S.end);if(cur)G=cur;

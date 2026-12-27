@@ -2,6 +2,7 @@ package app.tilenight.friends;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -134,6 +135,10 @@ public class MainActivity extends Activity {
         for (int i = 0; i < parts.length; i++) wave[i + 1] = Math.min(1000, Math.max(0, Long.parseLong(parts[i])));
         if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createWaveform(wave, -1)); else v.vibrate(wave, -1);
       } catch (RuntimeException e) { }  // never let a bump break the app
+    }
+    // The sideways scoreboard: holds the screen sideways even when the phone's rotation lock is on.
+    @JavascriptInterface public void sideways(boolean on) {
+      runOnUiThread(() -> setRequestedOrientation(on ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED));
     }
     // Lets the page turn "Keep screen on" off and on.
     @JavascriptInterface public void keepOn(boolean on) {
