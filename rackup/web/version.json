@@ -1,11 +1,10 @@
 {
- "code": 20,
- "name": "3.0",
- "size": 3533084,
- "sha256": "60f6eefa36d84848412090092dfb3294d94b88a1794e2d9026e19c87f087a5a3",
+ "code": 21,
+ "name": "3.1",
+ "size": 3594978,
+ "sha256": "c99557c5c5676495bafa796b4a201a9fcfec08deffa92c9ebf1d79bdd19a720f",
  "notes": [
-  "Play a full game in the app: against the computer (three levels) or by passing the phone",
-  "Drag tiles, pinch to zoom, swap, and see each word's score before you play it",
-  "Tap New game, then Play in the app"
+  "New on Home: six daily puzzles. Hidden Word, Petals, Sudoku, Domino Fit, Four Sides and Layers",
+  "They are free, work without internet, and the last 60 days stay open"
  ]
 }

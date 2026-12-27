@@ -11,6 +11,12 @@ The app was first called Rack Up, then Scrabbled. This folder, the storage keys 
 
 Change `APP` in `web/app.js`, plus the names in `web/index.html`, `web/manifest.webmanifest` and `android/app/src/main/res/values/strings.xml`.
 
+## Puzzles
+
+`web/puzzles.js` holds six daily games and `web/puzzles.css` their look. The date picks the puzzle, so everyone gets the same one and nothing is downloaded. Sudoku, Domino Fit and Layers are made on the phone from the date: changing their makers changes puzzles people may have half finished. The word games read `web/puzdata.js`, made by `tools/make-puzzles.mjs`. Progress is kept in `ru-puz` on the phone; it is not part of backups or accounts yet.
+
+The rules are common puzzle types, but the names, artwork and puzzles are our own. Never copy a newspaper's puzzles, names or look.
+
 ## The You page
 
 `web/engine.js` holds the board game's rules, scoring and move finder (no page code, so it runs in Node too), and `web/board.js` draws the board and takes turns. A game played in the app is an ordinary saved game with an extra part, `g.B`. The bonus square layout is our own. Games against the computer are kept but left out of stats. `web/levels.js` grades every word in `words.js` with 2 bits (0 rare, 1 known, 2 everyday, 3 never played by the computer); it has to be made again if `words.js` changes.
