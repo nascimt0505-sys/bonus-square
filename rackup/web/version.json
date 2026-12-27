@@ -1,11 +1,10 @@
 {
- "code": 16,
- "name": "2.3",
- "size": 3483913,
- "sha256": "2b4cfb7e688bfc93fcd3799722ad11ba376c9f02e785143acba1ab9dba9ad7bc",
+ "code": 17,
+ "name": "2.4",
+ "size": 3484537,
+ "sha256": "9b3e9bfb2587997009bc181fb66daa3d00ff4e3d7f9ad1fe6b9e228371fbc23b",
  "notes": [
-  "Make your own gradient: pick the top and bottom colours, or tap Surprise me",
-  "Choose how see-through tiles are, their edge and the spacing",
-  "New keypad styles, and a choice of bottom bar"
+  "Tidier settings: one line per option, and tap a line to change it",
+  "Looks are smaller and split into Gradients and Solids"
  ]
 }

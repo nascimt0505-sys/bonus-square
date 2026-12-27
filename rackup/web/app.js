@@ -2,7 +2,7 @@
    To rename the app, change APP here, the two names in index.html, manifest.webmanifest and android strings.xml. */
 (function(){
 'use strict';
-const APP='Scrabbler',VERSION='2.3';
+const APP='Scrabbler',VERSION='2.4';
 const WEB_URL='https://scrabbler-app.vercel.app/',OLD_HOST='rack-up-friends.vercel.app';  // used in invites sent from the Android app
 const MIN_PLAYERS=2,MAX_PLAYERS=4;
 const $=id=>document.getElementById(id);
@@ -236,7 +236,7 @@ setInterval(()=>{if(view!='game'||!G||G.S.end||mode!='turn')return;const e=$('tm
   if(x.late&&!tBuzzed){tBuzzed=true;feel('time');toast("Time's up for "+G.S.players[G.S.cur])}},500);
 
 /* ---------- views ---------- */
-function show(v){view=v;setPage='';window.YOU?.reset();if(v!='game')turnPhone(false);R.dataset.screen=v=='game'?'game':'main';
+function show(v){view=v;setPage=openRow=lookTab='';window.YOU?.reset();if(v!='game')turnPhone(false);R.dataset.screen=v=='game'?'game':'main';
   ['home','stats','players','settings','game'].forEach(k=>{const el=$('v'+k[0].toUpperCase()+k.slice(1));el.hidden=k!=v});
   document.querySelectorAll('#tabs [data-tab]').forEach(b=>b.dataset.tab==v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   wake(v=='game'&&!!G&&!G.S.end);render(true);if(v=='game')scrollTo?.(0,0)}
@@ -326,65 +326,75 @@ const SETPAGES={
   rules:['House rules','house',()=>(set.timer?set.timer/60+' min timer':'No timer')+' · '+(set.racks?'Leftover tiles counted':'Leftover tiles skipped')],
   feel:['Sound and motion','sound',()=>'Sounds '+(set.sound?'on':'off')+(canBuzz()?' · Vibration '+(set.buzz?'on':'off'):'')]};
 const srow=(label,note,control)=>`<div class="sr"><span>${label}${note?`<small>${note}</small>`:''}</span>${control}</div>`;
-const scol=(label,note,control)=>`<div class="sr col"><span>${label}${note?`<small>${note}</small>`:''}</span>${control}</div>`;
+// One line per choice: the name, what it is set to, and the options underneath once it is tapped. One line is open at a time.
+let openRow='';
+const fold=(k,label,note,value,body)=>`<div class="fold${openRow==k?' open':''}"><button type="button" class="sr" data-fold="${k}" aria-expanded="${openRow==k}"><span>${label}${note?`<small>${note}</small>`:''}</span><span class="val">${value}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></button>${openRow==k?`<div class="in">${body()}</div>`:''}</div>`;
+const pickrow=(k,label,note,list)=>fold(k,label,note,(list.find(([v])=>String(v)==String(set[k]))||list[0])[1],()=>seg(k,list));
 const ssec=t=>`<div class="sec"><span class="mono">${t}</span></div>`;
+let lookTab='';// 'grad' or 'solid'; empty means the kind that is in use
 const PAGEHTML={
-  looks:()=>{const light=isLight(),look=LOOKS.findIndex(([,o])=>Object.keys(o).every(k=>set[k]==o[k]));return [`<div class="looks">${previewHTML()}
-    ${[['Gradient looks',true],['Solid looks',false]].map(([head,grad])=>`${ssec(head)}
-    <div class="lookg">${LOOKS.map(([n,o,id],k)=>{const t=THEMES[o.theme];if(!!t[4]!=grad||(!myLook([n,o,id])&&k!=look))return '';const a=ACCENTS.find(x=>x[0]==o.accent);return `<button type="button" data-look="${k}" aria-pressed="${k==look}"><span style="background:${pageOf(t,light)}"><i style="background:${a[1]}"></i><i style="background:${light?'#fff':t[4]?'rgba(255,255,255,.14)':t[2]}"></i></span>${n}</button>`}).join('')}${grad?`<button type="button" data-theme-k="own" aria-pressed="${set.theme=='own'}"><span style="background:${pageOf(THEMES.own,light)}"><i style="background:${light?'#fff':'rgba(255,255,255,.14)'}"></i></span>Your own</button>`:''}</div>${grad?ownHTML():''}`).join('')}
-    ${ssec('Colours')}
-    <div class="glass set">${scol('Appearance','',seg('mode',[['dark','Dark'],['light','Light'],['auto','Auto']]))}
-      ${scol('Background',THEMES[set.theme][0],`<span class="accs bgs">${Object.entries(THEMES).filter(([k])=>myTheme(k)).map(([k,t])=>swatch('data-theme-k',k,set.theme==k,`background:${pageOf(t,light)}`,t[0])).join('')}</span>`)}
-      <div class="sr col"><span>Accent colour</span><span class="accs">${ACCENTS.map(([k,a])=>swatch('data-acc',k,set.accent==k,`--a1:${a}`,k)).join('')}</span>
-        <label class="hue"><small>Or slide to any colour</small><input type="range" id="hue" min="0" max="359" value="${+set.hue}" aria-label="Accent colour"${set.accent=='custom'?' class="on"':''}></label></div>
+  looks:()=>{const light=isLight(),look=LOOKS.findIndex(([,o])=>Object.keys(o).every(k=>set[k]==o[k])),grad=lookTab?lookTab=='grad':!!THEMES[set.theme][4];
+    const sw=(attr,on,t,col,n)=>`<button type="button" ${attr} aria-pressed="${on}"><span style="background:${pageOf(t,light)}">${col?`<i style="background:${col}"></i>`:''}</span>${n}</button>`,acc=set.accent=='custom'?'var(--acc)':ACCENTS.find(a=>a[0]==set.accent)?.[1];
+    return [`<div class="looks">${previewHTML()}
+    <div class="segrow">${seg('mode',[['dark','Dark'],['light','Light'],['auto','Auto']])}</div>
+    <div class="sec two-tabs" role="group" aria-label="Kind of look"><button type="button" data-ltab="grad" aria-pressed="${grad}">Gradients</button><button type="button" data-ltab="solid" aria-pressed="${!grad}">Solids</button></div>
+    <div class="lookg">${LOOKS.map(([n,o,id],k)=>{const t=THEMES[o.theme];return !!t[4]!=grad||(!myLook([n,o,id])&&k!=look)?'':sw(`data-look="${k}"`,k==look,t,ACCENTS.find(x=>x[0]==o.accent)[1],n)}).join('')}${grad?sw('data-theme-k="own"',set.theme=='own',THEMES.own,'','Your own'):''}</div>
+    ${grad&&set.theme=='own'?ownHTML():''}
+    ${ssec('Adjust')}
+    <div class="glass set">${fold('acc','Accent colour','',`<i class="dot" style="background:${acc}"></i>`,()=>`<span class="accs">${ACCENTS.map(([k,a])=>swatch('data-acc',k,set.accent==k,`--a1:${a}`,k)).join('')}</span>
+        <label class="hue"><small>Or slide to any colour</small><input type="range" id="hue" min="0" max="359" value="${+set.hue}" aria-label="Accent colour"${set.accent=='custom'?' class="on"':''}></label>`)}
+      ${fold('theme','Background','',THEMES[set.theme][0],()=>`<span class="accs bgs">${Object.entries(THEMES).filter(([k])=>myTheme(k)).map(([k,t])=>swatch('data-theme-k',k,set.theme==k,`background:${pageOf(t,light)}`,t[0])).join('')}</span>`)}
+      ${THEMES[set.theme][4]?srow('Flip the gradient','',tg('gflip','Flip the gradient')):''}
       ${srow('Background glow','',tg('glow','Background glow'))}</div></div>`]},
   style:()=>[`<div class="looks">${previewHTML()}
-    <div class="glass set" style="margin-top:14px">${scol('Font','',seg('font',FONTS))}
-      ${scol('Score numbers','',seg('numw',[['light','Thin'],['bold','Bold']]))}
-      ${scol('Text size','',seg('size',[['m','Normal'],['l','Large'],['xl','Extra large']]))}
-      ${scol('Corners','',seg('corner',[['square','Square'],['soft','Soft'],['round','Round']]))}
-      ${scol("Current player's card",'',seg('card',[['line','Outline'],['fill','Filled']]))}</div>
+    ${ssec('Text')}
+    <div class="glass set">${pickrow('font','Font','',FONTS)}
+      ${pickrow('size','Text size','',[['m','Normal'],['l','Large'],['xl','Extra large']])}
+      ${pickrow('numw','Score numbers','',[['light','Thin'],['bold','Bold']])}</div>
     ${ssec('Tiles')}
-    <div class="glass set">${scol('How solid','',seg('fill',[['low','See-through'],['mid','Medium'],['high','Solid']]))}
-      ${scol('Edge','',seg('edge',[['auto','Match look'],['bright','Bright'],['accent','Accent'],['none','None']]))}
-      ${scol('Spacing','',seg('space',[['low','Close'],['mid','Medium'],['high','Roomy']]))}</div></div>`],
-  screen:()=>[ssec('In a game'),`<div class="glass set">${scol('Player layout','',seg('lay',[['tiles','Tiles'],['list','List'],['focus','Focus']]))}
-      ${srow('Crown on the leader','Shows from round 2',tg('crown','Crown on the leader'))}
-      ${srow('Keep screen on','During a game',tg('wake','Keep screen on'))}</div>`,
-    ssec('Keypad'),`<div class="glass set">${scol('Key style','',seg('keys',[['tile','Tiles'],['line','Outline'],['bare','Plain'],['solid','Solid']]))}
-      ${scol('Keypad size','',seg('kp',[['s','Small'],['m','Medium'],['l','Large']]))}
-      ${scol('Add button side','Left suits left-handed play',seg('hand',[['right','Right'],['left','Left']]))}
-      ${scol('Key order','',seg('ko',[['phone','1 2 3 on top'],['calc','7 8 9 on top']]))}</div>`,
-    ssec('Home'),`<div class="glass set">${scol('Bottom bar','',seg('bar',[['auto','Match look'],['open','No box'],['box','Box']]))}
+    <div class="glass set">${pickrow('fill','See-through','',[['low','Very'],['mid','A little'],['high','Not much']])}
+      ${pickrow('edge','Edge','',[['auto','Match look'],['bright','Bright'],['accent','Accent'],['none','None']])}
+      ${pickrow('corner','Corners','',[['square','Square'],['soft','Soft'],['round','Round']])}
+      ${pickrow('space','Spacing','',[['low','Close'],['mid','Medium'],['high','Roomy']])}
+      ${pickrow('card',"Current player's card",'',[['line','Outline'],['fill','Filled']])}</div></div>`],
+  screen:()=>[ssec('In a game'),`<div class="glass set">${pickrow('lay','Player layout','',[['tiles','Tiles'],['list','List'],['focus','Focus']])}
+      ${srow('Crown on the leader','',tg('crown','Crown on the leader'))}
+      ${srow('Keep screen on','',tg('wake','Keep screen on'))}</div>`,
+    ssec('Keypad'),`<div class="glass set">${pickrow('keys','Key style','',[['tile','Tiles'],['line','Outline'],['bare','Plain'],['solid','Solid']])}
+      ${pickrow('kp','Size','',[['s','Small'],['m','Medium'],['l','Large']])}
+      ${pickrow('hand','Add button side','',[['right','Right'],['left','Left']])}
+      ${pickrow('ko','Key order','',[['phone','1 2 3 on top'],['calc','7 8 9 on top']])}</div>`,
+    ssec('Around the app'),`<div class="glass set">${pickrow('bar','Bottom bar','',[['auto','Match look'],['open','No box'],['box','Box']])}
       ${srow('Leaderboard on Home','',tg('board','Leaderboard on Home'))}</div>`],
-  rules:()=>[`<div class="glass set" style="margin-top:18px">${scol('Turn timer','Counts down each turn and buzzes at zero',seg('timer',[[0,'Off'],[60,'1 min'],[120,'2 min'],[180,'3 min'],[300,'5 min']]))}
+  rules:()=>[`<div class="glass set one">${pickrow('timer','Turn timer','Buzzes at zero',[[0,'Off'],[60,'1 min'],[120,'2 min'],[180,'3 min'],[300,'5 min']])}
       ${srow('+50 bingo key','Off swaps it for a Clear key',tg('bingo','Bingo key'))}
       ${srow('Count leftover tiles','Asks for each rack when a game ends',tg('racks','Count leftover tiles'))}</div>`],
-  feel:()=>[`<div class="glass set" style="margin-top:18px">${srow('Sounds','Notes for keys, scores and the winner',tg('sound','Sounds'))}
-      ${srow('Vibration',canBuzz()?'A small bump with every tap':'Not available in this browser',canBuzz()?tg('buzz','Vibration'):'')}
-      ${scol('Animations','',seg('motion',[['full','Full'],['reduced','Reduced']]))}
+  feel:()=>[`<div class="glass set one">${srow('Sounds','',tg('sound','Sounds'))}
+      ${srow('Vibration',canBuzz()?'':'Not available in this browser',canBuzz()?tg('buzz','Vibration'):'')}
+      ${pickrow('motion','Animations','',[['full','Full'],['reduced','Reduced']])}
       ${srow('Confetti for the winner','',tg('confetti','Confetti'))}</div>`]};
-// Shown under the gradient looks while "Your own" is on; the turn-over switch is there for every gradient.
+// The controls for "Your own", shown under the gradients while it is on.
 const hueRow=(k,label)=>`<label class="hue"><small>${label}</small><input type="range" data-hue="${k}" min="0" max="359" value="${+set[k]}" aria-label="${label}" class="on"></label>`;
-function ownHTML(){if(!THEMES[set.theme][4])return '';return `<div class="glass set" style="margin-top:12px">${set.theme=='own'?`<div class="sr col"><span>Your own gradient</span>${hueRow('g1','Top colour')}${hueRow('g2','Bottom colour')}</div>
-  ${scol('Strength','',seg('grich',[['soft','Soft'],['mid','Medium'],['rich','Rich']]))}
-  <button type="button" class="sr" id="sDice"><span>Surprise me<small>Picks two colours at random</small></span><span class="go">›</span></button>`:''}
-  ${srow('Turn the gradient over','Bottom colour goes on top',tg('gflip','Turn the gradient over'))}</div>`}
+const ownHTML=()=>`<div class="glass set own"><div class="sr col">${hueRow('g1','Top colour')}${hueRow('g2','Bottom colour')}</div>
+  ${pickrow('grich','Strength','',[['soft','Soft'],['mid','Medium'],['rich','Rich']])}
+  <button type="button" class="sr" id="sDice"><span>Surprise me</span><span class="go">›</span></button></div>`;
 const golink=(id,label,note)=>`<button type="button" class="sr" id="${id}"><span>${label}${note?`<small>${note}</small>`:''}</span><span class="go">›</span></button>`;
 function renderSettings(still){const pg=SETPAGES[setPage];
   const parts=pg?[`<header class="hero sub"><button type="button" class="ib" id="sBack" aria-label="Back to Settings"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1>${pg[0]}</h1></header>`,...PAGEHTML[setPage]()]:[
     `<header class="hero"><div class="mono">Make it yours</div><h1>Settings</h1></header>`,
     window.ACCT?.row(),
     `<div class="glass set pages">${Object.entries(SETPAGES).map(([k,[t,ic,sum]])=>`<button type="button" class="sr" data-page="${k}"><i>${ico(ic)}</i><span>${t}<small>${sum()}</small></span><span class="go">›</span></button>`).join('')}</div>`,
-    window.Android?.checkUpdate?ssec('Updates')+`<div class="glass set">${golink('sUpdate','Check for updates',AVAIL&&!AVAIL.web?`<span style="color:var(--acc)">Version ${esc(AVAIL.name)} is ready</span>`:`You have version ${VERSION}`)}${srow('Tell me about updates','Looks for a new version when you open the app',tg('alerts','Tell me about updates'))}</div>`:'',
+    window.Android?.checkUpdate?ssec('Updates')+`<div class="glass set">${golink('sUpdate','Check for updates',AVAIL&&!AVAIL.web?`<span style="color:var(--acc)">Version ${esc(AVAIL.name)} is ready</span>`:`You have version ${VERSION}`)}${srow('Tell me about updates','When you open the app',tg('alerts','Tell me about updates'))}</div>`:'',
     ssec('Games and help'),
     `<div class="glass set">${golink('sJoin',"Join a friend's game",'Watch live scores with a code')}${golink('sBackup','Back up or restore','Move games to a new phone')}${golink('sRules','How to play and score')}${golink('sAbout','About and privacy')}${golink('sReset','Reset settings')}</div>`,
     `<p class="fine">${APP} ${VERSION} · made for friends</p>`];
   $('vSettings').innerHTML=`<div class="stagger${still===true?' still':''}">`+parts.filter(Boolean).map(stag).join('')+`</div>`}
-function goSetPage(k){if(k)setTop=scrollY;setPage=k;render(true);scrollTo?.(0,k?0:setTop)}
+function goSetPage(k){if(k)setTop=scrollY;setPage=k;openRow=lookTab='';render(true);scrollTo?.(0,k?0:setTop)}
 $('vSettings').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,k=b.closest('[data-opt]')?.dataset.opt;
   const open={sJoin:openJoin,sBackup:openBackup,sRules:openRules,sAbout:openAbout,sUpdate:()=>openUpdate(),sAcct:()=>window.ACCT.open()}[b.id];if(open)return open()
   if(d.page)return goSetPage(d.page);if(b.id=='sBack')return goSetPage('');
+  if(d.fold){openRow=openRow==d.fold?'':d.fold;return renderSettings(true)}
+  if(d.ltab){lookTab=d.ltab;return renderSettings(true)}
   if(k){set[k]=k=='timer'?+d.v:d.v;if(k=='timer')resetTimer()}
   else if(d.look)Object.assign(set,LOOKS[+d.look][1]);else if(d.themeK)set.theme=d.themeK;else if(d.acc)set.accent=d.acc;
   else if(b.id=='sDice'){set.g1=Math.random()*360|0;set.g2=(set.g1+40+Math.random()*280|0)%360;feel('tick')}
