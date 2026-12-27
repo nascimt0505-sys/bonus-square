@@ -1,10 +1,10 @@
 {
- "code": 26,
- "name": "3.6",
- "size": 3641295,
- "sha256": "e5fb22d650d0f8b3b5e7ad17581aee7fb74e43640b93d7478b570baadcd5bb58",
+ "code": 28,
+ "name": "3.8",
+ "size": 3772613,
+ "sha256": "f865997e333f58afbc19dba8d00f0397852aa15472a613a745ca1e2f16674f3c",
  "notes": [
-  "Settings for every game: hard mode, mistakes, hints, colours, a clock, and which puzzles to show",
-  "Fit the keyboard to your phone: key height, raise it, one hand, gaps, letter size and order"
+  "Rare Find: seven prompts a day, and the answer nobody else would think of scores most",
+  "Close Call: name something real that matches a number, or guess the number yourself"
  ]
 }

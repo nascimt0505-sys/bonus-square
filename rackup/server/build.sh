@@ -10,6 +10,6 @@ cp "$1/web/words.js" "$fn/words.js"
 echo '{"runtime":"nodejs22.x","handler":"index.mjs","launcherType":"Nodejs","shouldAddHelpers":false,"maxDuration":30,"regions":["iad1"]}' > "$fn/.vc-config.json"
 cat > "$out/config.json" <<'J'
 {"version":3,
- "routes":[{"src":"/api(/.*)?","dest":"/api"},{"handle":"filesystem"}],
+ "routes":[{"src":"/api(/.*)?","dest":"/api"},{"src":"/get/?","dest":"/get.html"},{"handle":"filesystem"}],
  "crons":[{"path":"/api/alive","schedule":"0 9 * * *"}]}
 J

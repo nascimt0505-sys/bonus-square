@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Get Scrabbler</title>
+<meta name="description" content="A board game, daily puzzles and a Scrabble score keeper for friends. Free for Android and iPhone.">
+<meta name="robots" content="noindex">
+<meta property="og:title" content="Get Scrabbler">
+<meta property="og:description" content="A board game, daily puzzles and a Scrabble score keeper for friends. Free for Android and iPhone.">
+<meta property="og:image" content="https://scrabbler-app.vercel.app/icon-512.png">
+<meta property="og:url" content="https://scrabbler-app.vercel.app/get">
+<meta name="theme-color" content="#0b0f19">
+<!-- An iPhone adds this page to the Home Screen under this name and icon. The manifest makes the icon open the app itself. -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Scrabbler">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script>if(navigator.standalone||matchMedia('(display-mode: standalone)').matches)location.replace('./')</script>
+<style>
+@font-face{font-family:Manrope;font-weight:200 800;font-display:swap;src:url(manrope.woff2) format("woff2")}
+*{box-sizing:border-box}
+html{background:#3d2b17}
+body{margin:0;min-height:100vh;color:#f4f1ea;font:500 16px/1.5 Manrope,system-ui,sans-serif;background:linear-gradient(#0b0f19,#14161f 32%,#1f1d23 52%,#30251b 74%,#3d2b17);-webkit-text-size-adjust:100%}
+main{max-width:940px;margin:0 auto;padding:calc(36px + env(safe-area-inset-top,0px)) 20px calc(36px + env(safe-area-inset-bottom,0px));display:grid;gap:26px}
+header{display:flex;align-items:center;gap:16px}header img{width:72px;height:72px;border-radius:18px;flex:none}
+h1{font-size:30px;line-height:1.15;margin:0;letter-spacing:-.02em}header p{margin:4px 0 0;color:#bdb8b0;line-height:1.4}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:4px;border-radius:18px;background:rgba(255,255,255,.08)}
+.seg button{font:inherit;font-weight:700;min-height:46px;border:0;border-radius:14px;background:none;color:#cdc8c0;cursor:pointer}
+.seg [aria-pressed=true]{background:#f4f1ea;color:#141416}
+.card{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.09);border-radius:24px;padding:20px}
+.big{display:grid;place-items:center;min-height:58px;border-radius:18px;background:#7fcf9b;color:#0d1510;font-weight:800;font-size:18px;text-decoration:none}
+.sub{text-align:center;color:#bdb8b0;font-size:14px;margin:8px 0 0}
+ol{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:16px;counter-reset:n}.first{margin-top:0}
+li{counter-increment:n;display:grid;grid-template-columns:32px 1fr;gap:12px}li::before{content:counter(n);width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.1);font-weight:800;font-size:15px}
+li div{padding-top:3px}li small{display:block;color:#bdb8b0;font-size:14px;line-height:1.45;margin-top:2px}
+svg{width:20px;height:20px;vertical-align:-4px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.warn{background:rgba(255,201,61,.13);border-radius:16px;padding:13px 15px;margin:0 0 18px}
+.warn button{font:inherit;font-weight:700;color:#ffd97a;background:none;border:0;padding:8px 0 0;display:block;cursor:pointer}
+.web{text-align:center;margin:0}.web a,.fine a{color:#a9e2bd;font-weight:700}
+.qr{display:flex;align-items:center;gap:18px}.qr img{width:132px;height:132px;border-radius:16px;background:#fff;flex:none}.qr p{margin:0}
+.pics{display:flex;gap:12px;justify-content:center}.pics img{width:calc(33.333% - 8px);max-width:230px;height:auto;border-radius:18px;border:1px solid rgba(255,255,255,.12)}
+.fine{color:#bdb8b0;font-size:13.5px;margin:0;text-align:center}
+[hidden]{display:none!important}
+button:focus-visible,a:focus-visible{outline:3px solid #f4f1ea;outline-offset:3px}
+@media(min-width:800px){main{grid-template-columns:1fr 1fr;column-gap:44px;align-items:start}main>*{grid-column:1}.pics{grid-column:2;grid-row:1/span 6;flex-wrap:wrap}.pics img{width:calc(50% - 6px)}.pics img:last-child{display:none}}
+</style>
+</head>
+<body>
+<main>
+  <header><img src="icon-192.png" alt=""><div><h1>Scrabbler</h1><p>A board game, daily puzzles and a Scrabble score keeper for friends. Free, with no ads.</p></div></header>
+  <section class="card qr" id="qr" hidden><img src="get-qr.png" alt="A code that opens this page on your phone"><p><b>On a computer?</b><br>Scan this with your phone's camera to get the app there.</p></section>
+  <div class="seg" role="group" aria-label="Your phone"><button type="button" data-os="android">Android</button><button type="button" data-os="iphone">iPhone</button></div>
+  <section class="card" id="android">
+    <a class="big" href="Scrabbler.apk" download>Download for Android</a><p class="sub" id="ver">&nbsp;</p>
+    <ol>
+      <li><div>Open the file when it has downloaded.<small>It is in your notifications, or in the Files app under Downloads.</small></div></li>
+      <li><div>If Android asks, allow installs from your browser.<small>It asks because the app comes from here, not the Play Store. It may also offer to scan the app first.</small></div></li>
+      <li><div>Tap <b>Install</b>, then <b>Open</b>.<small>Later versions install from Settings inside the app.</small></div></li>
+    </ol>
+  </section>
+  <section class="card" id="iphone">
+    <div class="warn" id="inapp" hidden>This page is open inside another app. Open it in Safari first, or the steps below won't be there.<button type="button" data-copy>Copy the link</button></div>
+    <ol class="first">
+      <li><div id="ios1">In Safari, tap <b>Share</b> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.500M8 7l4-4 4 4M7 10.500H5.500v10h13v-10H17"/></svg><small>Don't see it? Tap the three dots next to the address first.</small></div></li>
+      <li><div>Scroll down and tap <b>Add to Home Screen</b> <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.500v7M8.500 12h7"/></svg><small>It may be under More.</small></div></li>
+      <li><div>Leave <b>Open as Web App</b> on if you see it, and tap <b>Add</b>.<small>Scrabbler then opens full screen from its own icon and keeps itself up to date.</small></div></li>
+    </ol>
+  </section>
+  <p class="web"><a href="./">Or play in your browser</a></p>
+  <div class="pics"><img src="get-board.webp" width="520" height="1040" alt="The board game against the computer"><img src="get-home.webp" width="520" height="1040" alt="The Home page with recent games and puzzles"><img src="get-puzzle.webp" width="520" height="1040" alt="A daily sudoku"></div>
+  <p class="fine">Made for friends. Not connected with the makers of Scrabble.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id),ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),droid=/Android/.test(ua);
+function pick(os){for(const k of ['android','iphone'])$(k).hidden=k!=os;document.querySelectorAll('[data-os]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.os==os))}
+pick(ios?'iphone':'android');$('qr').hidden=ios||droid;
+// Chrome and other iPhone browsers have their own Share button. Pages opened inside Instagram, Messenger and the like often have none.
+if(ios&&/CriOS|FxiOS|EdgiOS/.test(ua))$('ios1').innerHTML=$('ios1').innerHTML.replace('In Safari, tap','Tap').replace("Don't see it? Tap the three dots next to the address first.","It is by the address, or in the browser's menu.");
+else if(ios&&!/Safari\//.test(ua)||/FBAN|FBAV|Instagram|Line\//.test(ua))$('inapp').hidden=!ios;
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.os)return pick(b.dataset.os);
+  try{await navigator.clipboard.writeText(location.href);b.textContent='Copied. Now paste it in Safari'}catch(_){b.textContent=location.href}});
+fetch('version.json').then(r=>r.json()).then(v=>{$('ver').textContent=`Version ${v.name}, ${(v.size/1048576).toFixed(1)} MB`}).catch(()=>{});
+</script>
+</body>
+</html>
