@@ -1,4 +1,4 @@
-/* Puzzles: nine daily games. Everyone gets the same puzzles on the same day, worked out on the phone from the date.
+/* Puzzles: ten daily games. Everyone gets the same puzzles on the same day, worked out on the phone from the date.
    Each game in GAMES draws itself from its puzzle (never saved) and its state (saved). Loaded before app.js, which calls window.PUZ. */
 (function(){
 'use strict';
@@ -12,6 +12,12 @@ const range=n=>Array.from({length:n},(_,i)=>i),up=s=>s.toUpperCase();
 function rng(text){let a=2166136261;for(const c of text)a=Math.imul(a^c.charCodeAt(0),16777619);
   const f=()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
   f.int=n=>f()*n|0;f.pick=l=>l[f.int(l.length)];f.mix=l=>{for(let i=l.length-1;i>0;i--){const j=f.int(i+1);[l[i],l[j]]=[l[j],l[i]]}return l};return f}
+
+/* ---------- hand-made puzzles ----------
+   ADDED says from which day a list has how many entries. New ones come first, then the list goes round. Never change an old line:
+   it would move the puzzles of days that people have already played. To add puzzles, put them at the end of the list and add a line. */
+const ADDED={fours:[[0,28],[20815,56]],trails:[[0,28],[20815,56]],cross:[[0,28],[20815,56]],midi:[[20814,28]]};
+function handmade(id,n){const l=ADDED[id].filter(a=>a[0]<=n),[from,size]=l.at(-1),first=l.at(-2)?.[1]||0;return PUZHAND[id][(first+n-from)%size]}
 
 /* ---------- saved progress ---------- */
 const KEY='ru-puz';let P={v:1,s:{},lv:{}};
@@ -226,7 +232,7 @@ const layers={id:'layers',name:'Layers',sub:'Match shapes and clear the board',c
 const FC=['#4de0c2','#5ab8ff','#ffb35c','#ff8ab8'],MISS=4;
 const fours={id:'fours',name:'Fours',sub:'Sort 16 words into four groups',c:'#4de0c2',
   icon:'<rect x="4" y="4" width="7" height="7" rx="2" fill="currentColor"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2" fill="currentColor"/>',
-  make(n){const g=PUZHAND.fours[n%PUZHAND.fours.length];return {g,o:rng('fours:'+n).mix(g.flatMap(x=>x[1]))}},
+  make(n){const g=handmade('fours',n);return {g,o:rng('fours:'+n).mix(g.flatMap(x=>x[1]))}},
   start:p=>({o:p.o.slice(),f:[],s:[],t:[]}),
   miss:(p,s)=>s.t.filter(t=>!p.g.some(g=>g[1].every(w=>t.includes(w)))).length,
   html(p,s){const bars=[...s.f,...(s.done?range(4).filter(i=>!s.f.includes(i)):[])],left=s.done?[]:s.o.filter(w=>!s.f.some(i=>p.g[i][1].includes(w)));
@@ -247,7 +253,7 @@ const fours={id:'fours',name:'Fours',sub:'Sort 16 words into four groups',c:'#4d
 const NEXT=3,trailXY=i=>[(i%6+.5)*100/6,((i/6|0)+.5)*100/6],nextTo=(a,b)=>a!=b&&Math.abs(a%6-b%6)<2&&Math.abs((a/6|0)-(b/6|0))<2;
 const trails={id:'trails',name:'Word Trails',sub:'Trace hidden words on a theme',c:'#a98bff',words:true,
   icon:'<path d="M5 18L10 7l4 9 5-10"/><circle cx="5" cy="18" r="2" fill="currentColor"/><circle cx="19" cy="6" r="2" fill="currentColor"/>',
-  make(n){const [t,l,w]=PUZHAND.trails[n%PUZHAND.trails.length];return {t,l:[...l],w}},start:()=>({f:[],x:[],p:[],u:0,h:''}),
+  make(n){const [t,l,w]=handmade('trails',n);return {t,l:[...l],w}},start:()=>({f:[],x:[],p:[],u:0,h:''}),
   html(p,s){const own={};s.f.forEach(w=>{const i=p.w.findIndex(x=>x[0]==w);p.w[i][1].forEach(c=>own[c]=i?'f':'key')});if(s.done)p.w.forEach(([w,q],i)=>{if(!s.f.includes(w))q.forEach(c=>own[c]='miss')});
     const hint=s.h?p.w.find(x=>x[0]==s.h)[1]:[],line=(q,c)=>`<polyline class="${c}" points="${q.map(i=>trailXY(i).map(v=>v.toFixed(1)).join()).join(' ')}"/>`;
     return `<div class="tr-top"><span class="mono">Theme</span><b>${p.t}</b><span class="note">${s.f.length} of ${p.w.length} found</span></div>${s.done?'':`<div class="tr-in${anim=='bad'?' shake':''}" id="trIn" aria-live="polite">${s.p.map(i=>up(p.l[i])).join('')||'&nbsp;'}</div>`}
@@ -276,18 +282,17 @@ document.addEventListener('pointerdown',e=>{const b=e.target.closest?.('#tr [dat
       if(ev.type=='pointercancel')st.p=[];else trails.enter(pz,st);keep();render();anim=''};
   addEventListener('pointermove',move);addEventListener('pointerup',stop);addEventListener('pointercancel',stop)});
 
-/* ---------- Quick Cross ---------- */
+/* ---------- the crosswords: Quick Cross and Midi, Z squares wide ---------- */
 let cc=0,down=false;
-const cross={id:'cross',name:'Quick Cross',sub:'A small crossword',c:'#ff9f6b',letters:true,
-  icon:'<rect x="4" y="4" width="16" height="16" rx="2.500"/><path d="M12 4v16M4 12h16"/><path d="M4.500 12.500h7v7H6.500a2 2 0 0 1-2-2z" fill="currentColor"/>',
-  make(n){const [a,A,D]=PUZHAND.cross[n%PUZHAND.cross.length],w=[],num={};let k=0,ai=0,di=0;
-    for(let i=0;i<25;i++){if(a[i]=='#')continue;const l=i%5==0||a[i-1]=='#',t=i<5||a[i-5]=='#',run=s=>{const o=[];for(let j=i;j<25&&a[j]!='#'&&(s==5||(j/5|0)==(i/5|0));j+=s)o.push(j);return o},x=l?run(1):[],y=t?run(5):[];
+const crossword=(Z,about)=>({letters:true,...about,
+  make(n){const [a,A,D]=handmade(about.id,n),w=[],num={};let k=0,ai=0,di=0;
+    for(let i=0;i<Z*Z;i++){if(a[i]=='#')continue;const l=i%Z==0||a[i-1]=='#',t=i<Z||a[i-Z]=='#',run=s=>{const o=[];for(let j=i;j<Z*Z&&a[j]!='#'&&(s==Z||(j/Z|0)==(i/Z|0));j+=s)o.push(j);return o},x=l?run(1):[],y=t?run(Z):[];
       if(x.length>1||y.length>1)num[i]=++k;if(x.length>1)w.push({n:k,d:false,c:x,t:A[ai++]});if(y.length>1)w.push({n:k,d:true,c:y})}
     // Down clues are written column by column.
-    w.filter(x=>x.d).sort((x,y)=>x.c[0]%5-y.c[0]%5).forEach(x=>x.t=D[di++]);return {a,num,w:[...w.filter(x=>!x.d),...w.filter(x=>x.d)]}},
-  start:()=>({g:Array(25).fill(''),bad:[],u:0}),open(){cc=[...pz.a].findIndex(c=>c!='#');down=false},
+    w.filter(x=>x.d).sort((x,y)=>x.c[0]%Z-y.c[0]%Z).forEach(x=>x.t=D[di++]);return {a,num,w:[...w.filter(x=>!x.d),...w.filter(x=>x.d)]}},
+  start:()=>({g:Array(Z*Z).fill(''),bad:[],u:0}),open(){cc=[...pz.a].findIndex(c=>c!='#');down=false},
   word(p){return p.w.find(x=>x.d==down&&x.c.includes(cc))||p.w.find(x=>x.c.includes(cc))},
-  html(p,s){const w=this.word(p);return `<div class="cx">${[...p.a].map((c,i)=>c=='#'?'<span></span>':`<button type="button" data-k="@${i}" class="${s.done?'':i==cc?'psel':w.c.includes(i)?'near':''}${s.bad.includes(i)?' bad':''}${anim=='c'+i?' pop':''}" aria-label="Row ${(i/5|0)+1}, column ${i%5+1}, ${up(s.g[i])||'empty'}">${p.num[i]?`<small>${p.num[i]}</small>`:''}${up(s.g[i])}</button>`).join('')}</div>
+  html(p,s){const w=this.word(p);return `<div class="cx" style="--z:${Z}">${[...p.a].map((c,i)=>c=='#'?'<span></span>':`<button type="button" data-k="@${i}" class="${s.done?'':i==cc?'psel':w.c.includes(i)?'near':''}${s.bad.includes(i)?' bad':''}${anim=='c'+i?' pop':''}" aria-label="Row ${(i/Z|0)+1}, column ${i%Z+1}, ${up(s.g[i])||'empty'}">${p.num[i]?`<small>${p.num[i]}</small>`:''}${up(s.g[i])}</button>`).join('')}</div>
       ${s.done?'':`<div class="cx-c"><button type="button" class="ib" data-k="prev" aria-label="Previous clue">${svg(BACKI)}</button><button type="button" class="cx-t" data-k="turn"><b>${w.n} ${w.d?'down':'across'}</b><span>${K().esc(w.t)}</span></button><button type="button" class="ib" data-k="next" aria-label="Next clue">${svg('<path d="M9 5l7 7-7 7"/>')}</button></div>`}`},
   pad:()=>`<div class="row cx-f">${btn('check','Check')}${btn('show','Show a letter')}</div><div class="kb">${KB.map((r,i)=>`<div>${[...r].map(c=>btn(c,up(c),'')).join('')}${i==2?btn('del','⌫','wide',' aria-label="Delete"'):''}</div>`).join('')}</div>`,
   go(p,s,d){const w=this.word(p),i=(p.w.indexOf(w)+d+p.w.length)%p.w.length,n=p.w[i];down=n.d;cc=n.c.find(c=>!s.g[c])??n.c[0]},
@@ -299,14 +304,18 @@ const cross={id:'cross',name:'Quick Cross',sub:'A small crossword',c:'#ff9f6b',l
     else if(k=='turn'){down=!down;down=this.word(p).d;K().feel('tick')}
     else if(k=='prev'||k=='next'||k=='enter'){this.go(p,s,k=='prev'?-1:1);K().feel('tick')}
     else if(k=='del'){const w=this.word(p),i=w.c.indexOf(cc);if(!s.g[cc]&&i)cc=w.c[i-1];s.g[cc]='';s.bad=s.bad.filter(j=>j!=cc);K().feel('del')}
-    else if(k=='check'){s.bad=range(25).filter(i=>s.g[i]&&s.g[i]!=p.a[i]);return s.bad.length?nope(plural(s.bad.length,'letter')+' to fix, in red'):(K().feel('on'),say('No mistakes so far'))}
+    else if(k=='check'){s.bad=range(Z*Z).filter(i=>s.g[i]&&s.g[i]!=p.a[i]);return s.bad.length?nope(plural(s.bad.length,'letter')+' to fix, in red'):(K().feel('on'),say('No mistakes so far'))}
     else if(k=='show'){if(s.g[cc]==p.a[cc])cc=this.word(p).c.find(c=>s.g[c]!=p.a[c])??cc;if(s.g[cc]==p.a[cc])return say('This word is already right');s.u++;K().feel('on');this.put(p,s,p.a[cc])}
     else if(/^[a-z]$/.test(k)){K().feel('key',4);this.put(p,s,k)}},
-  arrow(d){const go=(d[1]!=0);if(go!=down&&pz.w.some(x=>x.d==go&&x.c.includes(cc))){down=go;return}for(let x=cc%5+d[0],y=(cc/5|0)+d[1];x>=0&&y>=0&&x<5&&y<5;x+=d[0],y+=d[1])if(pz.a[y*5+x]!='#'){cc=y*5+x;return}},
+  arrow(d){const go=(d[1]!=0);if(go!=down&&pz.w.some(x=>x.d==go&&x.c.includes(cc))){down=go;return}for(let x=cc%Z+d[0],y=(cc/Z|0)+d[1];x>=0&&y>=0&&x<Z&&y<Z;x+=d[0],y+=d[1])if(pz.a[y*Z+x]!='#'){cc=y*Z+x;return}},
   end:(p,s)=>({t:'Finished',n:`${clock(s.ms)}${s.u?`, with ${plural(s.u,'letter')} shown`:' and no help'}.`,share:`${clock(s.ms)}${s.u?`, ${plural(s.u,'letter')} shown`:''} ✏️`}),
-  help:`<p class="lead">Fill in the small crossword.</p><ul><li>Tap a square to see its clue. Tap it again, or tap the clue, to switch between across and down.</li><li>The arrows go to the next or previous clue.</li><li><b>Check</b> marks wrong letters in red. <b>Show a letter</b> fills in the square you are on.</li></ul>`};
+  help:`<p class="lead">Fill in the crossword.</p><ul><li>Tap a square to see its clue. Tap it again, or tap the clue, to switch between across and down.</li><li>The arrows go to the next or previous clue.</li><li><b>Check</b> marks wrong letters in red. <b>Show a letter</b> fills in the square you are on.</li></ul>`});
+const cross=crossword(5,{id:'cross',name:'Quick Cross',sub:'A small crossword',c:'#ff9f6b',
+  icon:'<rect x="4" y="4" width="16" height="16" rx="2.500"/><path d="M12 4v16M4 12h16"/><path d="M4.500 12.500h7v7H6.500a2 2 0 0 1-2-2z" fill="currentColor"/>'});
+const midi=crossword(9,{id:'midi',name:'Midi Cross',sub:'A longer crossword',c:'#ffd166',from:20814,
+  icon:'<rect x="3.500" y="3.500" width="17" height="17" rx="2.500"/><path d="M9.200 3.500v17M14.800 3.500v17M3.500 9.200h17M3.500 14.800h17"/><path d="M9.200 9.200h5.600v5.600H9.200zM14.800 3.500h3.200a2.500 2.500 0 0 1 2.500 2.500v3.200h-5.700zM3.500 14.800h5.700v5.700H6a2.500 2.500 0 0 1-2.500-2.500z" fill="currentColor"/>'});
 
-const GAMES=[word,fours,petals,trails,cross,sudoku,fit,sides,layers];
+const GAMES=[word,fours,petals,trails,cross,midi,sudoku,fit,sides,layers],gamesOn=n=>GAMES.filter(g=>!(g.from>n));// a game added later isn't on the days before it
 
 /* ---------- the open puzzle ---------- */
 let cur=null,day=today(),lvl=0,pz=null,st=null,seen=0,dayNow=today(),fresh=false,dragging=false;
@@ -317,7 +326,7 @@ function keep(){const t=now();if(!st.done||!st.ms)st.ms=(st.ms||0)+Math.min(t-se
 function finish(how){st.done=how;st.on=today();fresh=true;keep();
   if(how==1){const c=cur.c;K().feel('win');setTimeout(()=>K().confetti([c,'#ffffff','#ffc93d']),150)}else K().feel('undo')}
 function press(k){if(!cur)return;if(st.done&&!(cur.more&&st.done==1)&&k!='list')return;anim='';if(cur.press(k,pz,st)===false)return;keep();render();anim=''}
-function result(){const e=cur.end(pz,st),i=GAMES.indexOf(cur),next=[...GAMES.slice(i+1),...GAMES.slice(0,i)].find(g=>!best(g,day)?.done);
+function result(){const e=cur.end(pz,st),l=gamesOn(day),i=l.indexOf(cur),next=[...l.slice(i+1),...l.slice(0,i)].find(g=>!best(g,day)?.done);
   return `<div class="glass pz-end${fresh?' in':''}" role="status"><b>${e.t}</b><p class="note">${e.n}</p>${e.def?`<button type="button" class="link" data-pz="def" data-w="${e.def}">What does it mean?</button>`:''}<div class="acts">${`<button type="button" class="glass" data-pz="share">Share</button>`}${next?`<button type="button" class="pri" data-pz="go" data-id="${next.id}">Next: ${next.name}</button>`:`<button type="button" class="pri" data-pz="hub">All puzzles</button>`}</div></div>`}
 async function share(){const t=`Scrabbler ${cur.name}, ${dateOf(day)}: ${cur.end(pz,st).share}`;
   if(window.Android?.share)return window.Android.share(t);
@@ -326,10 +335,10 @@ async function share(){const t=`Scrabbler ${cur.name}, ${dateOf(day)}: ${cur.end
 
 /* ---------- screens ---------- */
 const TICK='<path d="M5 12.500l4.500 4.500L19 7.500"/>';
-const doneCount=n=>GAMES.filter(g=>best(g,n)?.done).length;
+const doneCount=n=>gamesOn(n).filter(g=>best(g,n)?.done).length;
 function hub(){const d=doneCount(day),s=streak(),t=today();
-  return [`<header class="hero pz-h"><div class="row"><div class="mono">${day==t?'Today':day==t-1?'Yesterday':'Earlier'}</div><span class="pz-d"><button type="button" class="ib" data-pz="day" data-d="-1" aria-label="Earlier day"${day<=t-BACK?' disabled':''}>${svg(BACKI)}</button><button type="button" class="ib" data-pz="day" data-d="1" aria-label="Later day"${day>=t?' disabled':''}>${svg('<path d="M9 5l7 7-7 7"/>')}</button></span></div><h1>${day==t?'Puzzles':dateOf(day)}</h1><p>${d} of ${GAMES.length} done${s?` · ${s}-day streak`:''}</p></header>`,
-    `<div class="glass pz-g">${GAMES.map(g=>{const b=best(g,day);return `<button type="button" class="pz-c" data-pz="go" data-id="${g.id}" style="--pc:${g.c}"><span class="pz-i">${svg(g.icon)}</span><span class="pz-n"><b>${g.name}</b><small>${g.sub}</small></span><span class="pz-s${b?.done==1?' ok':''}">${b?.done==1?svg(TICK)+'Done':b?.done?'Finished':b?'Continue':'Play'}</span></button>`}).join('')}</div>`,
+  return [`<header class="hero pz-h"><div class="row"><div class="mono">${day==t?'Today':day==t-1?'Yesterday':'Earlier'}</div><span class="pz-d"><button type="button" class="ib" data-pz="day" data-d="-1" aria-label="Earlier day"${day<=t-BACK?' disabled':''}>${svg(BACKI)}</button><button type="button" class="ib" data-pz="day" data-d="1" aria-label="Later day"${day>=t?' disabled':''}>${svg('<path d="M9 5l7 7-7 7"/>')}</button></span></div><h1>${day==t?'Puzzles':dateOf(day)}</h1><p>${d} of ${gamesOn(day).length} done${s?` · ${s}-day streak`:''}</p></header>`,
+    `<div class="glass pz-g">${gamesOn(day).map(g=>{const b=best(g,day);return `<button type="button" class="pz-c" data-pz="go" data-id="${g.id}" style="--pc:${g.c}"><span class="pz-i">${svg(g.icon)}</span><span class="pz-n"><b>${g.name}</b><small>${g.sub}</small></span><span class="pz-s${b?.done==1?' ok':''}">${b?.done==1?svg(TICK)+'Done':b?.done?'Finished':b?'Continue':'Play'}</span></button>`}).join('')}</div>`,
     `<p class="fine">New puzzles every day, and the last ${BACK} days stay open. They work without internet, and your friends get the same ones. These are Scrabbler's own puzzles, not from any newspaper.</p>`]}
 function playHTML(){const lv=cur.levels?`<div class="seg pz-l">${cur.levels.map((n,i)=>`<button type="button" data-pz="lv" data-l="${i}" aria-pressed="${i==lvl}">${n}${stateOf(cur,day,i)?.done==1?' ✓':''}</button>`).join('')}</div>`:'';
   return `<div class="gtop pz-t"><button type="button" class="ib" data-pz="back" aria-label="Back to puzzles">${svg(BACKI)}</button><div class="ttl">${cur.name}<small>${dateOf(day)}</small></div><button type="button" class="ib" data-pz="help" aria-label="How to play">?</button></div>
@@ -344,7 +353,7 @@ function back(){if(!cur)return false;K().feel('close');cur=null;render(true);ret
 function help(){K().sheet(`<div class="rules pz-help">${cur.help}</div>`,{title:cur.name})}
 // The card on Home.
 function card(){const t=today(),d=doneCount(t),s=streak();
-  return `<button type="button" class="glass pz-home" data-pz="open"><span class="row"><b>Puzzles</b><small>${d==GAMES.length?'All done today':d?`${d} of ${GAMES.length} done`:'New today'}${s>1?` · ${s}-day streak`:''}</small></span><span class="pz-m">${GAMES.map(g=>{const b=best(g,t);return `<i class="${b?.done?'ok':''}" style="--pc:${g.c}">${svg(b?.done?TICK:g.icon)}</i>`}).join('')}</span></button>`}
+  return `<button type="button" class="glass pz-home" data-pz="open"><span class="row"><b>Puzzles</b><small>${d==gamesOn(t).length?'All done today':d?`${d} of ${gamesOn(t).length} done`:'New today'}${s>1?` · ${s}-day streak`:''}</small></span><span class="pz-m">${gamesOn(t).map(g=>{const b=best(g,t);return `<i class="${b?.done?'ok':''}" style="--pc:${g.c}">${svg(b?.done?TICK:g.icon)}</i>`}).join('')}</span></button>`}
 
 document.addEventListener('click',e=>{const b=e.target.closest?.('#vPuzzles [data-pz],#vHome [data-pz]');
   if(b){const d=b.dataset;if(d.pz=='open'){day=today();cur=null;return window.RU.show('puzzles')}

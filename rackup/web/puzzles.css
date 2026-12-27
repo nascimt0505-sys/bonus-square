@@ -1,7 +1,7 @@
 /* Puzzles: the list, the card on Home, and one block per game. */
 .pz-home{display:block;width:100%;padding:16px 18px;margin:10px 0;text-align:left}
 .pz-home .row{justify-content:space-between}.pz-home b{font-size:17px}.pz-home small{color:var(--mute);font-size:12.5px;font-weight:600}
-.pz-m{display:grid;grid-template-columns:repeat(9,1fr);gap:5px;margin-top:12px}
+.pz-m{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-top:12px}
 .pz-m i{aspect-ratio:1;max-height:44px;width:100%;border-radius:10px;display:grid;place-items:center;color:var(--pi);background:color-mix(in srgb,var(--pc) 16%,transparent)}
 .pz-m i,.pz-i,.pz-s.ok{--pi:var(--pc)}[data-mode=light] :is(.pz-m i,.pz-i,.pz-s.ok){--pi:color-mix(in srgb,var(--pc) 45%,#141416)}
 .pz-m i.ok{background:var(--pc);color:#0d0d10}
@@ -126,10 +126,12 @@
 @media(min-height:521px){.g-trails.over-now{--res:262px}}
 
 /* Quick Cross */
-.cx{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;max-width:min(330px,calc(var(--free) - var(--res,330px)))}
+.cx{display:grid;grid-template-columns:repeat(var(--z),1fr);gap:4px;max-width:min(330px,calc(var(--free) - var(--res,330px)))}
 .cx button{position:relative;aspect-ratio:1;min-height:0;padding:0;font-size:25px;font-weight:800;border-radius:9px;background:var(--glass2)}.cx small{position:absolute;left:5px;top:3px;font-size:10.5px;line-height:1.2;color:var(--mute);font-weight:700}
 .cx .near{background:color-mix(in srgb,var(--pc) 30%,transparent)}.cx .psel{background:var(--pc);color:#201005}.cx .psel small{color:#201005}.cx .bad{color:var(--bad)}.cx .psel.bad{color:#a01010}[data-mode=light] .cx .bad{color:#c92a2a}
 .cx-c{display:flex;align-items:center;gap:8px;max-width:460px}.cx-t{flex:1;min-height:62px;text-align:center;padding:6px 10px;background:var(--glass)}.cx-t b{display:block;font-size:12px;color:var(--mute)}.cx-t span{font-size:15px;line-height:1.25;display:block}.cx-c .ib{flex:none;padding:0}
+/* nine squares wide: as big as the screen allows, tighter, with the black squares drawn */
+.g-midi .cx{gap:2px;max-width:min(440px,calc(var(--free) - var(--res,322px)))}.g-midi .cx button{font-size:clamp(15px,4.8vw,21px);border-radius:5px}.g-midi .cx>span{border-radius:5px;background:rgba(0,0,0,.6)}.g-midi .cx button:not(.near,.psel){background:color-mix(in srgb,var(--ink) 19%,transparent)}[data-mode=light] .g-midi .cx>span{background:rgba(20,20,22,.72)}[data-mode=light] .g-midi .cx button:not(.near,.psel){background:#fff}[data-mode=light] .g-midi .near{background:color-mix(in srgb,var(--pc) 55%,#fff)}.g-midi .cx small{left:2px;top:1px;font-size:8.5px}
 .cx-f{justify-content:center;gap:8px;margin-bottom:9px}.cx-f button{min-height:40px;font-size:13px}
 
 /* phone on its side: the board on the left, keys on the right */
@@ -137,5 +139,5 @@
   [data-screen=puzzle] #vPuzzles{max-width:900px}[data-screen=puzzle] #vPuzzles .gtop{max-width:none;padding-top:4px;padding-bottom:4px}
   .pz-w{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr;gap:8px 22px;--res:16px;min-height:0;height:calc(100vh/var(--z,1) - 56px - env(safe-area-inset-top,0px))}
   .pz-b{grid-row:1/-1;grid-column:1;gap:4px}.pz-l{grid-column:2;justify-self:center}.pz-p{grid-column:2;grid-row:2;align-self:center}
-  .g-petals{--res:140px}.g-trails{--res:118px}.g-cross{--res:86px}.g-fours{--res:50px}.tr-top{display:flex;gap:10px;align-items:center;justify-content:center}.tr-top b{font-size:15px}.tr button{font-size:15px}.cx-t{min-height:50px}.g-sides{--res:130px}.g-layers{--res:80px}.kb button{min-height:46px}.fb{margin:0}.fs{margin:20px}.fs button{width:34px;height:34px;margin:-17px;font-size:16px}.pt-found{min-height:34px}.pt-in{min-height:30px;font-size:22px}
+  .g-petals{--res:140px}.g-trails{--res:118px}.g-cross,.g-midi{--res:86px}.g-midi .cx button{font-size:14px}.g-midi .cx small{font-size:7px;line-height:1}.g-fours{--res:50px}.tr-top{display:flex;gap:10px;align-items:center;justify-content:center}.tr-top b{font-size:15px}.tr button{font-size:15px}.cx-t{min-height:50px}.g-sides{--res:130px}.g-layers{--res:80px}.kb button{min-height:46px}.fb{margin:0}.fs{margin:20px}.fs button{width:34px;height:34px;margin:-17px;font-size:16px}.pt-found{min-height:34px}.pt-in{min-height:30px;font-size:22px}
   .pt .petal{font-size:19px}.su button{font-size:16px}.hw{gap:4px}.hw-r{gap:4px}.hw-r span{font-size:20px;border-radius:9px}.ly{gap:4px}}

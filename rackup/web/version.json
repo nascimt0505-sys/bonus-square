@@ -1,10 +1,10 @@
 {
- "code": 23,
- "name": "3.3",
- "size": 3615451,
- "sha256": "b36ae5385152838a52cfa10c08f81027ac1aca2f2b6dc1376dcfaf01ff117ea8",
+ "code": 24,
+ "name": "3.4",
+ "size": 3631287,
+ "sha256": "8c7a93605abe959c1faf13beb7fbd0696e2db2ce8803cb022a59dcc68f5e009b",
  "notes": [
-  "Three more daily puzzles: Fours, Word Trails and Quick Cross, a small crossword",
-  "That makes nine free puzzles a day, on Home under Puzzles"
+  "A new daily puzzle: Midi Cross, a longer nine by nine crossword",
+  "Twice as many Fours, Word Trails and Quick Cross puzzles, so they take longer to come round again"
  ]
 }
