@@ -2,7 +2,7 @@
    To rename the app, change APP here, the two names in index.html, manifest.webmanifest and android strings.xml. */
 (function(){
 'use strict';
-const APP='Scrabbler',VERSION='1.6';
+const APP='Scrabbler',VERSION='1.7';
 const WEB_URL='https://scrabbler-app.vercel.app/',OLD_HOST='rack-up-friends.vercel.app';  // used in invites sent from the Android app
 const MIN_PLAYERS=2,MAX_PLAYERS=4;
 const $=id=>document.getElementById(id);
@@ -45,7 +45,7 @@ const DEF={mode:'dark',theme:'classic',accent:'sage',hue:200,font:'modern',numw:
 let set={...DEF};
 try{Object.assign(set,JSON.parse(localStorage.getItem(SKEY)||'{}'))}catch(e){}
 if(set.lay!=='tiles'&&set.lay!=='list'&&set.lay!=='focus')set.lay='tiles';
-const saveSet=()=>{try{localStorage.setItem(SKEY,JSON.stringify(set))}catch(e){}};
+const saveSet=()=>{try{localStorage.setItem(SKEY,JSON.stringify(set))}catch(e){}window.ACCT?.touch()};
 const LOOK_KEYS=['motion','lay','kp','hand','font','numw','corner','card','size'];
 const isLight=()=>set.mode=='light'||(set.mode=='auto'&&!!window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches);
 function applyLook(){const light=isLight(),t=THEMES[set.theme]||THEMES.classic,bg=light?t[3]:t[1],own=set.accent=='custom',css=(k,v)=>v?R.style.setProperty(k,v):R.style.removeProperty(k);
@@ -80,9 +80,10 @@ function restore(d){const n={add:0,upd:0,skip:0},ids={};// ids maps a backup's p
     if(same)ids[p.id]=same.id;else DB.profiles.push({id:p.id,name,c:Math.abs(int(p.c)),e:String(p.e||'').slice(0,16),created:int(p.created),...(p.me&&!DB.profiles.some(x=>x.me)?{me:true}:{})})});
   d.games.forEach(g=>{if(g&&g.S&&Array.isArray(g.S.pids))g.S.pids=g.S.pids.map(id=>ids[id]||id);const r=importGame(g);if(r)n[r]++});save();return n}
 function load(){try{const d=JSON.parse(localStorage.getItem(DBKEY));if(d&&Array.isArray(d.games)&&Array.isArray(d.profiles))DB=d}catch(e){}}
+const store=()=>{try{localStorage.setItem(DBKEY,JSON.stringify(DB));return true}catch(e){return false}};
 let saveT=0;
 function save(){if(G&&!G.remote&&G.id){const g=DB.games.find(x=>x.id==G.id);if(g)g.upd=now()}
-  try{localStorage.setItem(DBKEY,JSON.stringify(DB))}catch(e){}
+  store();window.ACCT?.touch();
   if(NET.role=='host'){clearTimeout(saveT);saveT=setTimeout(publishState,120)}}
 
 /* ---------- helpers ---------- */
@@ -310,6 +311,7 @@ const golink=(id,label,note)=>`<button type="button" class="sr" id="${id}"><span
 function renderSettings(still){const pg=SETPAGES[setPage];
   const parts=pg?[`<header class="hero sub"><button type="button" class="ib" id="sBack" aria-label="Back to Settings"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1>${pg[0]}</h1></header>`,...PAGEHTML[setPage]()]:[
     `<header class="hero"><div class="mono">Make it yours</div><h1>Settings</h1></header>`,
+    window.ACCT?.row(),
     `<div class="glass set pages">${Object.entries(SETPAGES).map(([k,[t,ic,sum]])=>`<button type="button" class="sr" data-page="${k}"><i>${ico(ic)}</i><span>${t}<small>${sum()}</small></span><span class="go">›</span></button>`).join('')}</div>`,
     window.Android?.checkUpdate?ssec('Updates')+`<div class="glass set">${golink('sUpdate','Check for updates',AVAIL&&!AVAIL.web?`<span style="color:var(--acc)">Version ${esc(AVAIL.name)} is ready</span>`:`You have version ${VERSION}`)}${srow('Tell me about updates','Looks for a new version when you open the app',tg('alerts','Tell me about updates'))}</div>`:'',
     ssec('Games and help'),
@@ -318,7 +320,7 @@ function renderSettings(still){const pg=SETPAGES[setPage];
   $('vSettings').innerHTML=`<div class="stagger${still===true?' still':''}">`+parts.filter(Boolean).map(stag).join('')+`</div>`}
 function goSetPage(k){if(k)setTop=scrollY;setPage=k;render(true);scrollTo?.(0,k?0:setTop)}
 $('vSettings').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,k=b.closest('[data-opt]')?.dataset.opt;
-  const open={sJoin:openJoin,sBackup:openBackup,sRules:openRules,sAbout:openAbout,sUpdate:()=>openUpdate()}[b.id];if(open)return open()
+  const open={sJoin:openJoin,sBackup:openBackup,sRules:openRules,sAbout:openAbout,sUpdate:()=>openUpdate(),sAcct:()=>window.ACCT.open()}[b.id];if(open)return open()
   if(d.page)return goSetPage(d.page);if(b.id=='sBack')return goSetPage('');
   if(k){set[k]=k=='timer'?+d.v:d.v;if(k=='timer')resetTimer()}
   else if(d.look)Object.assign(set,LOOKS[+d.look][1]);else if(d.themeK)set.theme=d.themeK;else if(d.acc)set.accent=d.acc;
@@ -562,7 +564,7 @@ async function rescuePhoto(){let id=null;try{id=localStorage.getItem(PHW_KEY);lo
   const raw=window.Android?.lostPhoto?.(),g=raw&&DB.games.find(x=>x.id==id);if(!g)return;
   if(G!==g||view!='game')openGame(g.id);savePhoto(g,await (await fetch('data:image/jpeg;base64,'+raw)).blob())}
 // Photos of deleted games go at the next start, so Undo can still bring one back until then.
-function sweepPhotos(){if(!DB.games.length||!window.indexedDB)return;const keep=new Set(DB.games.map(g=>g.id));
+function sweepPhotos(all){if((!all&&!DB.games.length)||!window.indexedDB)return;const keep=new Set(DB.games.map(g=>g.id));
   photoStore(false,s=>s.getAllKeys()).then(k=>{const old=k.filter(x=>!keep.has(x));if(old.length)return photoStore(true,s=>{let q;old.forEach(x=>q=s.delete(x));return q})}).catch(()=>{})}
 /* ---------- sheets ---------- */
 function sheet(html,opts){opts=opts||{};const w=document.createElement('div');w.className='over';w.setAttribute('role','dialog');w.setAttribute('aria-modal','true');
@@ -682,12 +684,14 @@ function openRules(){sheet(`<div class="rules"><p class="lead">Make words on the
   <h3>Challenges and the end</h3><ul><li>Challenge a word before the next turn, using Check word. If it's not valid, the player scores 0 (fix it in History).</li><li>The game ends when the bag is empty and someone plays their last tile, or when everyone passes twice. Tap ⋯ then End game and the app does the rack maths.</li></ul>
   <h3>Tile values</h3><div>${[['1','A E I L N O R S T U'],['2','D G'],['3','B C M P'],['4','F H V W Y'],['5','K'],['8','J X'],['10','Q Z'],['0','Blank (2 in the bag)']].map(([a,b])=>`<div class="vrow"><b>${a}</b><span>${b}</span></div>`).join('')}</div></div>`,{title:'How to play and score'})}
 function openAbout(){sheet(`<div class="about"><p><b>${APP} ${VERSION}</b>. A score keeper for Scrabble nights with friends.</p>
-  <p><b>Privacy.</b> No account, no ads and no tracking. Your games and players stay on your phone. If you choose <b>Share live</b> or <b>Join a friend's game</b>, the game's player names and scores go through a free public relay server (HiveMQ or EMQX) under a random 6-letter code, so friends with the code can see them. Board photos are never sent anywhere unless you share one. The Android app looks for updates on ${new URL(WEB_URL).host} when you open it, which you can turn off in Settings. Nothing else is sent.</p>
+  <p><b>Privacy.</b> No ads and no tracking. You don't need an account, and without one your games and players stay on your phone.</p>
+  <p>If you <b>sign in</b>, your games, player names and settings are saved online so your other phones can have them, along with your username and email address. Your password is stored scrambled, so nobody can read it. If you use Google or Discord, your name and account number there are saved instead. They are stored with Supabase, and the site runs on Vercel. Other people using the app can't see them, but whoever runs Scrabbler could. <b>Delete account</b> in Settings removes all of it at once.</p>
+  <p>If you choose <b>Share live</b> or <b>Join a friend's game</b>, the game's player names and scores go through a free public relay server (HiveMQ or EMQX) under a random 6-letter code, so friends with the code can see them. Board photos are never saved online or sent anywhere unless you share one. The Android app looks for updates on ${new URL(WEB_URL).host} when you open it, which you can turn off in Settings. Nothing else is sent.</p>
   <p><b>Credits.</b> Word list: ENABLE (public domain). Definitions: Open English WordNet (CC BY 4.0). Fonts: Manrope and JetBrains Mono (SIL Open Font License).</p>
   <p class="note">Scrabble® is a trademark of Hasbro, Inc. in the US and Canada and of Mattel elsewhere. ${APP} is an unofficial fan-made score keeper and is not affiliated with or endorsed by them.</p></div>`,{title:'About'})}
 const enc64=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o))));
 function openBackup(){const text=backupText;
-  const w=sheet(`<p class="note">Your games live only on this phone. Copy a backup and keep it somewhere safe, like a note or an email to yourself. To restore, paste a backup and tap Restore. Restoring adds games and never deletes any. Scrabble games from a Bonus Square backup work too. Board photos are not part of a backup.</p>
+  const w=sheet(`<p class="note">${window.ACCT?.me?'Your games are saved to your account. For an extra copy, make a backup':'Your games live only on this phone unless you sign in. Copy a backup'} and keep it somewhere safe, like a note or an email to yourself. To restore, paste a backup and tap Restore. Restoring adds games and never deletes any. Scrabble games from a Bonus Square backup work too. Board photos are not part of a backup.</p>
   <textarea id="bkText" rows="5" spellcheck="false" aria-label="Backup text" style="margin-top:12px">${text()}</textarea><p id="bkMsg" class="note" aria-live="polite" style="margin-top:8px">${DB.games.length} game${DB.games.length==1?'':'s'} and ${DB.profiles.length} player${DB.profiles.length==1?'':'s'} in this backup.</p>
   <div class="acts"><button type="button" class="glass" id="bkCopy">Copy backup</button><button type="button" class="pri" id="bkRestore">Restore</button></div>`,{title:'Back up or restore'});
   w.addEventListener('click',async e=>{const t=w.querySelector('#bkText'),m=w.querySelector('#bkMsg');
@@ -803,6 +807,16 @@ function boot(){checkWide();applyLook();load();const hash=location.hash||'';
   if('serviceWorker' in navigator&&location.protocol=='https:'){const sw=navigator.serviceWorker,had=!!sw.controller;let look=now();
     sw.register('sw.js').then(reg=>document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible'&&now()-look>LOOK_GAP){look=now();reg.update().catch(()=>{})}})).catch(()=>{});
     if(had)sw.addEventListener('controllerchange',()=>setAvail({web:true}))}}// a new version took over behind this page
-window.RU={get DB(){return DB},get G(){return G},openGame,NET,get set(){return set},key,act,show,openSetup,openTool,openHost,join,startHost,newGame,ranking,totals};
+/* What account.js needs. */
+const kit={$,esc,sheet,closeTop,toast,oops,feel,tidy,okId,store,golink,WEB_URL,OLD_HOST,
+  playing:id=>!!(G&&!G.remote&&G.id==id&&view=='game'&&!G.S.end)||(NET.role=='host'&&NET.rg?.id==id),
+  forget(id){DB.games=DB.games.filter(g=>g.id!=id);if(DB.curId==id)DB.curId=null;if(G&&!G.remote&&G.id==id){G=null;if(view=='game'){closeSheets();show('home')}}},
+  clear(){if(NET.role=='host')stopNet();DB={v:2,profiles:[],games:[],curId:null};if(G&&!G.remote){G=null;if(view=='game')show('home')}store();sweepPhotos(true)},
+  tidyPlayer:(p,id)=>({id,name:String(p.name||'Player').slice(0,20),c:Math.abs(int(p.c)),e:String(p.e||'').slice(0,16),created:int(p.created),...(p.me===true?{me:true}:{})}),
+  useSettings(o){Object.keys(DEF).forEach(k=>{const v=o[k];if(typeof v!=typeof DEF[k]||(typeof v=='string'&&!/^[a-z]{1,12}$/.test(v))||(k=='theme'&&!THEMES[v])||(k=='font'&&!FONTS.some(f=>f[0]==v)))return;set[k]=v});
+    try{localStorage.setItem(SKEY,JSON.stringify(set))}catch(e){}applyLook()},
+  // Redraws after games arrive from another phone. If the open game changed, drop the half-typed score, since it may belong to a turn already played.
+  refresh(ids){if(G&&!G.remote&&ids.has(G.id)&&mode!='turn'||G&&ids.has(G.id)&&draft){mode='turn';draft='';bingo=false}refreshBehind();if(NET.role=='host'&&ids.has(NET.rg?.id))publishState()}};
+window.RU={kit,get DB(){return DB},get G(){return G},openGame,NET,get set(){return set},key,act,show,openSetup,openTool,openHost,join,startHost,newGame,ranking,totals};
 boot();
 })();

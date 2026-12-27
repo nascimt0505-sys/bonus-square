@@ -8,10 +8,12 @@
   <uses-permission android:name="${applicationId}.INSTALL_STATUS_PERMISSION"/>
   <application android:label="@string/app_name" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher"
       android:theme="@style/AppTheme" android:allowBackup="true" android:dataExtractionRules="@xml/backup_rules" android:fullBackupContent="@xml/backup_rules_old" android:usesCleartextTraffic="${cleartext}" android:enableOnBackInvokedCallback="true">
-    <activity android:name=".MainActivity" android:exported="true"
+    <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop"
         android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|uiMode|smallestScreenSize|density"
         android:windowSoftInputMode="adjustResize">
       <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+      <!-- scrabbler://signin brings people back from signing in with Google or Discord in their browser. -->
+      <intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="scrabbler" android:host="signin"/></intent-filter>
     </activity>
     <!-- Hands one photo at a time to the camera app or the share sheet. -->
     <provider android:name=".PhotoProvider" android:authorities="${applicationId}.photos" android:exported="false" android:grantUriPermissions="true"/>

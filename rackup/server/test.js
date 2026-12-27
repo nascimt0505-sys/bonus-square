@@ -1,0 +1,152 @@
+// Runs the real handler against a local Postgres (TEST_DATABASE_URL) with stand-ins for the mail server, Google and Discord.
+import test, { before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import net from 'node:net';
+import crypto from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import pg from 'pg';
+
+let smtp, inbox = {}, api, fake, origin, person = {}, sql;
+const listen = f => new Promise(r => { const s = http.createServer(f).listen(0, '127.0.0.1', () => r(s)); });
+const at = s => 'http://127.0.0.1:' + s.address().port;
+const sha = s => crypto.createHash('sha256').update(s).digest('base64url');
+before(async () => {
+  fake = await listen(async (req, res) => {
+    let b = ''; for await (const c of req) b += c;
+    const out = (s, o) => { res.writeHead(s, { 'content-type': 'application/json' }); res.end(JSON.stringify(o)); };
+    if (req.url === '/token') { const f = new URLSearchParams(b); return f.get('code') === 'good' ? out(200, { access_token: 'at' }) : out(400, {}); }
+    out(200, person);
+  });
+  // Just enough of a mail server to read the codes back.
+  smtp = await new Promise(r => { const s = net.createServer(c => {
+    let data = false, msg = ''; c.write('220 test\r\n');
+    c.on('data', d => { for (const l of d.toString().split('\r\n')) {
+      if (data) { if (l === '.') { data = false; inbox[/^To: (.+)$/m.exec(msg)[1]] = /code is (\d{6})/.exec(msg)[1]; msg = ''; c.write('250 ok\r\n'); } else msg += l + '\n'; }
+      else if (/^DATA/.test(l)) { data = true; c.write('354 go\r\n'); } else if (l) c.write('250 ok\r\n'); } });
+    c.on('error', () => {}); }).listen(0, '127.0.0.1', () => r(s)); });
+  const f = at(fake);
+  Object.assign(process.env, { DATABASE_URL: process.env.TEST_DATABASE_URL, SMTP_URL: `smtp://127.0.0.1:${smtp.address().port}/?ignoreTLS=true`, GMAIL_USER: 'scrabbler@x.co', GOOGLE_CLIENT_ID: 'g', GOOGLE_CLIENT_SECRET: 'gs', DISCORD_CLIENT_ID: 'd', DISCORD_CLIENT_SECRET: 'ds', GOOGLE_AUTH_URL: f + '/auth', GOOGLE_TOKEN_URL: f + '/token', GOOGLE_ME_URL: f + '/me', DISCORD_AUTH_URL: f + '/auth', DISCORD_TOKEN_URL: f + '/token', DISCORD_ME_URL: f + '/me' });
+  sql = new pg.Pool({ connectionString: process.env.TEST_DATABASE_URL, max: 1 });
+  await sql.query('drop schema if exists scrabbler cascade');
+  await sql.query(readFileSync(new URL('./schema.sql', import.meta.url), 'utf8'));
+  await sql.query(readFileSync(new URL('./schema.sql', import.meta.url), 'utf8'));
+  api = await listen((await import('./index.js')).default); origin = at(api);
+});
+after(async () => { api.close(); fake.close(); smtp.close(); await sql.end(); setTimeout(() => process.exit(), 200).unref(); });
+
+const post = async (path, body, token) => { const r = await fetch(origin + '/api/' + path, { method: 'POST', headers: token ? { authorization: 'Bearer ' + token } : {}, body: JSON.stringify(body || {}) }); return { status: r.status, ...(await r.json()) }; };
+const get = path => fetch(origin + path, { redirect: 'manual' });
+const mail = async email => { assert.equal((await post('auth/email', { email })).ok, true); return (await post('auth/verify', { email, code: inbox[email] })).token; };
+async function oauth(p, who, { to = 'web', code = 'good' } = {}) {
+  person = who; const secret = crypto.randomBytes(32).toString('base64url');
+  const s = new URL((await get(`/api/auth/start/${p}?claim=${sha(secret)}&to=${to}`)).headers.get('location')), state = s.searchParams.get('state');
+  const url = `/api/auth/callback/${p}?state=${state}` + (code ? '&code=' + code : '&error=access_denied');
+  return { secret, url, back: await get(url), start: s };
+}
+const handoff = loc => /code=([\w-]+)/.exec(loc)?.[1];
+const game = (id, upd, x) => ({ k: 'g', id, upd, d: { id, upd, x } });
+
+test('email sign-in, wrong code and bad address', async () => {
+  assert.equal((await post('auth/email', { email: 'a@x.co' })).ok, true);
+  assert.equal((await post('auth/email', { email: 'nope' })).error, 'bad_email');
+  const code = inbox['a@x.co'], wrong = code === '000000' ? '000001' : '000000';
+  assert.equal((await post('auth/verify', { email: 'a@x.co', code: wrong })).error, 'bad_code');
+  const r = await post('auth/verify', { email: ' A@x.co ', code: code.slice(0, 3) + ' ' + code.slice(3) });
+  assert.equal(r.email, 'a@x.co'); assert.equal(r.token.length, 43);
+  assert.equal((await post('auth/verify', { email: 'a@x.co', code })).error, 'code_expired');
+  await post('auth/email', { email: 'a@x.co' });
+  const wrong2 = inbox['a@x.co'] === '111111' ? '222222' : '111111';
+  const many = await Promise.all(Array.from({ length: 9 }, () => post('auth/verify', { email: 'a@x.co', code: wrong2 })));
+  assert.equal(many.filter(m => m.error === 'bad_code').length, 5);
+  assert.equal((await post('auth/verify', { email: 'a@x.co', code: inbox['a@x.co'] })).error, 'code_expired');
+});
+test('Google joins the account with the same proven email; an unproven Discord email does not', async () => {
+  const t = await mail('join@x.co'); await post('sync', { items: [game('g1', 5, 'mine')] }, t);
+  const g = await oauth('google', { sub: '1', email: 'Join@x.co', email_verified: true, name: 'J' });
+  assert.ok(g.start.searchParams.get('code_challenge'));
+  const s = await post('auth/finish', { code: handoff(g.back.headers.get('location')), secret: g.secret });
+  assert.equal((await post('sync', {}, s.token)).items[0].d.x, 'mine');
+  const d = await oauth('discord', { id: '9', email: 'join@x.co', verified: false, username: 'sneaky' });
+  const e = await post('auth/finish', { code: handoff(d.back.headers.get('location')), secret: d.secret });
+  assert.equal(e.email, null); assert.equal((await post('sync', {}, e.token)).items.length, 0);
+});
+test('a stolen link is useless without the secret, and everything works once', async () => {
+  const a = await oauth('discord', { id: '10', email: 'd@x.co', verified: true, username: 'd' }), code = handoff(a.back.headers.get('location'));
+  assert.equal((await post('auth/finish', { code, secret: 'wrong' })).error, 'expired');
+  assert.ok((await post('auth/finish', { code, secret: a.secret })).token);
+  assert.equal((await post('auth/finish', { code, secret: a.secret })).error, 'expired');
+  assert.match((await get(a.url)).headers.get('location'), /error=expired/);
+});
+test('cancel, failure and the way back into the Android app', async () => {
+  assert.match((await oauth('google', {}, { code: '' })).back.headers.get('location'), /error=cancelled/);
+  assert.match((await oauth('google', {}, { code: 'bad' })).back.headers.get('location'), /error=failed/);
+  const a = await oauth('discord', { id: '11', username: 'x' }, { to: 'app' });
+  assert.match(await a.back.text(), /intent:\/\/signin\?code=[\w-]{43}#Intent;scheme=scrabbler;package=app\.tilenight\.friends;end/);
+  assert.equal((await get('/api/auth/start/myspace?claim=' + 'a'.repeat(43))).status, 503);
+  assert.equal((await get('/api/auth/start/constructor?claim=' + 'a'.repeat(43))).status, 503);
+});
+test('sync: newest wins, deletes travel, accounts stay apart', async () => {
+  const t = await mail('s@x.co'), t2 = await mail('s@x.co'), other = await mail('o@x.co');
+  let r = await post('sync', { since: 0, items: [game('a', 10, 1), { k: 'p', id: 'p1', upd: 1, d: { name: 'Al' } }] }, t);
+  assert.equal(r.items.length, 2);
+  await post('sync', { since: r.rev, items: [game('a', 9, 'old')] }, t2);
+  assert.equal((await post('sync', {}, t2)).items.find(i => i.id == 'a').d.x, 1);
+  await post('sync', { items: [{ k: 'g', id: 'a', upd: 11, del: true }] }, t2);
+  r = await post('sync', { since: r.rev }, t); assert.deepEqual(r.items, [{ k: 'g', id: 'a', upd: 11, del: true }]);
+  assert.equal((await post('sync', {}, other)).items.length, 0);
+});
+test('sync pages through a big history without gaps', async () => {
+  const t = await mail('big@x.co');
+  for (let b = 0; b < 5; b++) await post('sync', { since: 1e9, items: Array.from({ length: 190 }, (_, i) => game(`g${b}-${i}`, 1, 1)) }, t);
+  const ids = new Set(); let since = 0, r; do { r = await post('sync', { since }, t); r.items.forEach(i => ids.add(i.id)); since = r.rev; } while (r.more);
+  assert.equal(ids.size, 950);
+});
+test('two phones saving at once keep both games', async () => {
+  const t = await mail('race@x.co');
+  await Promise.all(Array.from({ length: 12 }, (_, i) => post('sync', { items: [game('r' + i, 1, i)] }, t)));
+  const r = await post('sync', {}, t); assert.equal(r.items.length, 12); assert.equal(r.rev, 12);
+});
+test('bad input and future clocks', async () => {
+  const t = await mail('bad@x.co');
+  assert.equal((await post('sync', {}, 'x'.repeat(43))).status, 401); assert.equal((await post('sync', {})).status, 401);
+  for (const i of [{ k: 'z', id: 'a', upd: 1, d: {} }, { k: 'g', id: '<b>', upd: 1, d: {} }, { k: 'g', id: 'a', upd: 'x', d: {} }]) assert.equal((await post('sync', { items: [i] }, t)).status, 400);
+  assert.equal((await post('sync', { items: [game('a', 1, 'y'.repeat(50000))] }, t)).status, 413);
+  await post('sync', { items: [game('f', 9e15, 1)] }, t); assert.ok((await post('sync', {}, t)).items[0].upd < Date.now() + 4e5);
+  assert.equal((await post('nothing')).status, 404);
+});
+test('too many codes to one address', async () => {
+  let last; for (let i = 0; i < 6; i++) last = await post('auth/email', { email: 'flood@x.co' }); assert.equal(last.error, 'too_many');
+});
+test('password accounts: sign up, sign in by email or username, and clashes', async () => {
+  const up = (email, username, password = 'hunter22x') => post('auth/signup', { email, username, password });
+  const a = await up('Pw@x.co', 'Tris_1'); assert.equal(a.token.length, 43); assert.equal(a.email, 'pw@x.co'); assert.equal(a.username, 'Tris_1');
+  await post('sync', { items: [game('a', 1, 1)] }, a.token);
+  for (const login of ['PW@x.co', 'tris_1']) { const r = await post('auth/password', { login, password: 'hunter22x' }), s = await post('sync', {}, r.token); assert.equal(s.items.length, 1); assert.equal(s.username, 'Tris_1'); }
+  assert.equal((await post('auth/password', { login: 'pw@x.co', password: 'hunter22y' })).error, 'bad_login');
+  assert.equal((await post('auth/password', { login: 'nobody', password: 'hunter22x' })).error, 'bad_login');
+  assert.equal((await up('pw@x.co', 'other')).error, 'email_taken'); assert.equal((await up('pw2@x.co', 'TRIS_1')).error, 'username_taken');
+  assert.equal((await up('pw2@x.co', 'a b')).error, 'bad_username'); assert.equal((await up('pw2@x.co', 'okay', 'short')).error, 'bad_password');
+  const b = await up('pw2@x.co', 'second');
+  assert.equal((await post('username', { username: 'tris_1' }, b.token)).error, 'username_taken');
+  assert.equal((await post('username', { username: 'third' }, b.token)).username, 'third'); assert.equal((await post('sync', {}, b.token)).username, 'third');
+  assert.equal((await sql.query(`select count(*)::int as n from scrabbler.identities where secret like '%hunter%'`)).rows[0].n, 0);
+  await mail('proven@x.co'); assert.equal((await up('proven@x.co', 'squatter')).error, 'email_taken');
+});
+test('proving an address takes over an unproven password account', async () => {
+  const a = await post('auth/signup', { email: 'own@x.co', username: 'owner', password: 'stranger1' });
+  const t = await mail('own@x.co');
+  assert.equal((await post('sync', {}, a.token)).status, 401);
+  assert.equal((await post('auth/password', { login: 'own@x.co', password: 'stranger1' })).error, 'bad_login');
+  assert.equal((await post('sync', {}, t)).username, 'owner');
+});
+test('guessing a password is cut off', async () => {
+  let last; for (let i = 0; i < 11; i++) last = await post('auth/password', { login: 'pw@x.co', password: 'guess' + i }); assert.equal(last.error, 'too_many');
+});
+test('sign out and delete account', async () => {
+  const t = await mail('del@x.co'), t2 = await mail('del@x.co'); await post('sync', { items: [game('a', 1, 1)] }, t);
+  await post('signout', {}, t); assert.equal((await post('sync', {}, t)).status, 401);
+  await post('delete-account', {}, t2); assert.equal((await post('sync', {}, t2)).status, 401);
+  assert.equal((await sql.query(`select (select count(*) from users where email='del@x.co')::int + (select count(*) from items where data->>'x'='1' and id='a' and user_id not in (select id from users))::int as n`)).rows[0].n, 0);
+  assert.equal((await post('sync', {}, await mail('del@x.co'))).items.length, 0);
+});

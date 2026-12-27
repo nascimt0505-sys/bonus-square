@@ -11,6 +11,25 @@ The app was first called Rack Up, then Scrabbled. This folder, the storage keys 
 
 Change `APP` in `web/app.js`, plus the names in `web/index.html`, `web/manifest.webmanifest` and `android/app/src/main/res/values/strings.xml`.
 
+## Accounts
+
+Signing in is optional. `web/account.js` is the app's side, and `server/` is the server, which runs as one Vercel function at `/api/` with a Supabase database.
+
+- `server/schema.sql` makes the tables, in a schema called `scrabbler` that Supabase's public API does not serve. The server logs in as `scrabbler_api`, a database user that can only reach that schema.
+- `server/build.sh` packs `web/` and the server for Vercel. It also sets three daily visits to `/api/alive`, because Supabase pauses a free database after about a week without use.
+- `cd server && npm install && TEST_DATABASE_URL=postgres://… npm test` runs the tests. They erase the `scrabbler` schema, so never point them at the real database.
+
+Settings live in the Vercel project's environment variables, never in this repo:
+
+| Name | For |
+| --- | --- |
+| `DATABASE_URL` | everything |
+| `GMAIL_USER`, `GMAIL_APP_PASSWORD` | email codes and forgotten passwords (optional) |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Continue with Google (optional) |
+| `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | Continue with Discord (optional) |
+
+The app only shows the ways to sign in that are set up. Redeploy after changing one.
+
 ## Build the Android app
 
 Put a `keystore.properties` file (never committed) in `android/`, raise the version, then run `./release.sh "What changed"`. It builds the APK, copies it to the three download names friends have links to, and writes `web/version.json`.

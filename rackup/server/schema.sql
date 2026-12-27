@@ -1,0 +1,63 @@
+-- Scrabbler accounts and saved games. Safe to run again.
+-- They sit in their own schema, which Supabase's public web API does not serve. Only the server's
+-- database login (scrabbler_api, see README.md) can reach them.
+create schema if not exists scrabbler;
+set search_path = scrabbler;
+create table if not exists users (
+  id uuid primary key default gen_random_uuid(),
+  email text unique,               -- only ever an address the person proved they own
+  name text not null default '',   -- from Google or Discord
+  username text,                   -- picked by the person
+  rev bigint not null default 0,   -- goes up with every change to this person's items
+  created timestamptz not null default now()
+);
+create unique index if not exists users_username on users (lower(username));
+-- How a person signs in. One account can have several.
+create table if not exists identities (
+  provider text not null,          -- password, email, google or discord
+  subject text not null,           -- the provider's own id for the person, or their email address
+  secret text,                     -- the scrambled password (scrypt), for password only
+  user_id uuid not null references users on delete cascade,
+  primary key (provider, subject)
+);
+create index if not exists identities_user on identities (user_id);
+create table if not exists sessions (
+  token_hash text primary key,     -- the token itself is only on the person's phone
+  user_id uuid not null references users on delete cascade,
+  expires timestamptz not null
+);
+create index if not exists sessions_user on sessions (user_id);
+-- A Google or Discord sign-in that is under way. Lives for ten minutes.
+create table if not exists flows (
+  state text primary key,
+  provider text not null,
+  verifier text not null,
+  claim text not null,             -- hash of a secret that only the phone that started has
+  target text not null,            -- web or app
+  code_hash text unique,
+  user_id uuid references users on delete cascade,
+  expires timestamptz not null
+);
+create table if not exists items (
+  user_id uuid not null references users on delete cascade,
+  kind text not null,              -- g game, p player, s settings
+  id text not null,
+  upd bigint not null,             -- when it last changed on a phone, in ms
+  rev bigint not null,
+  deleted boolean not null default false,
+  data jsonb,
+  primary key (user_id, kind, id)
+);
+create index if not exists items_rev on items (user_id, rev);
+create table if not exists hits (
+  key text primary key,
+  n int not null,
+  expires timestamptz not null
+);
+-- The latest email code for an address. Lives for ten minutes.
+create table if not exists codes (
+  email text primary key,
+  code_hash text not null,
+  tries int not null,
+  expires timestamptz not null
+);

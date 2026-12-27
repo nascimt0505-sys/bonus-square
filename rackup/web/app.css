@@ -257,7 +257,7 @@ button:disabled{opacity:.35;cursor:default;transform:none}
 .dhead h2{font-size:22px;font-weight:700;letter-spacing:-.02em;margin:0}
 .x{min-width:40px;min-height:40px;padding:0;border-radius:20px;border:1px solid var(--edge);font-size:15px}
 .acts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:18px}
-input[type=text],input[type=search],textarea{width:100%;min-height:52px;border-radius:16px;border:1px solid var(--edge2);background:var(--glass);padding:0 16px;font-size:16px;font-weight:600}
+input[type=text],input[type=search],input[type=email],input[type=password],textarea{width:100%;min-height:52px;border-radius:16px;border:1px solid var(--edge2);background:var(--glass);padding:0 16px;font-size:16px;font-weight:600}
 input:focus,textarea:focus{border-color:var(--acc);outline:none}
 textarea{padding:12px;font:12px/1.4 var(--mono);min-height:110px}
 .menu{display:grid;gap:8px}
@@ -390,7 +390,7 @@ button:active{transform:scale(.98)}
 /* ---------- customization ---------- */
 :root{--sheet:color-mix(in srgb,var(--bg2) 94%,transparent);--r2:14px}
 [data-corner=square]{--r:6px;--r2:5px}[data-corner=round]{--r:28px;--r2:24px}
-button,.big,.keys button,.ib,.seg button,.menu button,.selp,.pick div,input[type=text],textarea,#hist li,.chips3 div,.snack,.win{border-radius:var(--r2)}
+button,.big,.keys button,.ib,.seg button,.menu button,.selp,.pick div,input[type=text],input[type=email],input[type=password],textarea,#hist li,.chips3 div,.snack,.win{border-radius:var(--r2)}
 .accs button,.swatches button,.tabs button,.x{border-radius:50px}
 [data-corner=square] .tabs,[data-corner=square] .tabs button,[data-corner=square] .x{border-radius:8px}
 [data-font=round] body{font-family:"Baloo 2",Manrope,system-ui,sans-serif}
@@ -507,3 +507,4 @@ button,.big,.keys button,.ib,.seg button,.menu button,.selp,.pick div,input[type
 [data-wide] .gw:not(.keyed) #cards[data-n="4"] .nm{flex:1 1 60%}
 [data-wide] #keys .fn,[data-wide] #keys .go{font-size:13px}[data-wide][data-font=mono] #keys .fn,[data-wide][data-font=mono] #keys .go{font-size:11px;letter-spacing:-.05em}
 [data-lay=list] .pcard{gap:12px}
+.fld{display:block}.fld .lbl{display:block}

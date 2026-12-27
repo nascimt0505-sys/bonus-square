@@ -29,9 +29,11 @@ public class MainActivity extends Activity {
   private FrameLayout root;
   private Updater updater;
   private Photos photos;
+  private volatile String signIn = "";  // what came back from a browser sign-in, until the page takes it
 
   @Override protected void onCreate(Bundle b) {
     super.onCreate(b);
+    if (b == null) keepSignIn(getIntent());
     web = new WebView(this);
     web.setBackgroundColor(Color.parseColor("#08080A"));
     WebSettings s = web.getSettings();
@@ -79,6 +81,15 @@ public class MainActivity extends Activity {
     web.loadUrl("file:///android_asset/index.html");
   }
 
+  // Runs before onResume, which tells the page to look.
+  @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); keepSignIn(i); }
+
+  // The code in the link only works together with a secret the page kept, so a made-up link does nothing.
+  private void keepSignIn(Intent i) {
+    Uri u = i == null ? null : i.getData();
+    if (u != null && "scrabbler".equals(u.getScheme()) && u.getEncodedQuery() != null) signIn = u.getEncodedQuery();
+  }
+
   @Override protected void onDestroy() { updater.close(); super.onDestroy(); }
 
   @SuppressWarnings("deprecation")
@@ -101,6 +112,7 @@ public class MainActivity extends Activity {
   @Override public void onBackPressed() { handleBack(); }
 
   class Bridge {
+    @JavascriptInterface public String signInResult() { String s = signIn; signIn = ""; return s; }
     // In-app updates. Answers come back through window.onAppUpdate.
     @JavascriptInterface public void checkUpdate() { updater.check(); }
     @JavascriptInterface public void installUpdate() { updater.install(); }

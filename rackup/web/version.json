@@ -1,12 +1,10 @@
 {
- "code": 9,
- "name": "1.6",
- "size": 3451848,
- "sha256": "755b8ef3906f7e3630c11da6fdb4aa8b04753d5324b273e055897c9199d58002",
+ "code": 10,
+ "name": "1.7",
+ "size": 3460823,
+ "sha256": "076f989e0c6020be20acee5621765685b6f9559796de7d4e9a2f6aea774a073a",
  "notes": [
-  "Cards light up when the turn changes",
-  "A crown on the leader",
-  "Sideways scoreboard with giant scores, in the game menu",
-  "Shorter, tidier Settings"
+  "Optional account: sign in with your email to keep your games, players and settings on every phone",
+  "Pick a username"
  ]
 }

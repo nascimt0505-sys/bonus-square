@@ -1,0 +1,284 @@
+/* Scrabbler's server: sign-in, and saving games to an account. The app works without it.
+   Settings come from the environment, never from this public repo. See README.md. */
+import crypto from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import pg from 'pg';
+import nodemailer from 'nodemailer';
+import { attachDatabasePool } from '@vercel/functions';
+
+const env = process.env;
+const BASE = env.PUBLIC_URL || 'https://scrabbler-app.vercel.app';
+const APP_ID = 'app.tilenight.friends';
+const YEAR = 365 * 864e5, TEN_MIN = 6e5;
+const MAX_ITEMS = 6000, MAX_BATCH = 200, MAX_ITEM_BYTES = 40000, MAX_BODY = 4e6;
+
+let pool;
+const db = () => {
+  if (!pool) { pool = new pg.Pool({ connectionString: env.DATABASE_URL, ...(/\.supabase\.com[:/]/.test(env.DATABASE_URL) ? { ssl: { ca: readFileSync(new URL('./supabase-ca.crt', import.meta.url), 'utf8') } } : {}), max: 3, idleTimeoutMillis: 5000 }); pool.on('error', () => {}); attachDatabasePool(pool); }
+  return pool;
+};
+const q = async (sql, args) => (await db().query(sql, args)).rows;
+async function tx(fn) {
+  const c = await db().connect();
+  try { await c.query('begin'); const r = await fn(async (s, a) => (await c.query(s, a)).rows); await c.query('commit'); return r; }
+  catch (e) { await c.query('rollback').catch(() => {}); throw e; }
+  finally { c.release(); }
+}
+
+const secret = () => crypto.randomBytes(32).toString('base64url');
+const hash = s => crypto.createHash('sha256').update(s).digest('base64url');
+const inMs = ms => new Date(Date.now() + ms);
+class Fail extends Error { constructor(status, code) { super(code); this.status = status; this.code = code; } }
+const need = (ok, code = 'bad_request', status = 400) => { if (!ok) throw new Fail(status, code); };
+
+// Counts tries against a limit, so nobody can flood inboxes or guess codes.
+async function limit(key, max, seconds) {
+  const [r] = await q(`insert into hits as h (key,n,expires) values ($1,1,$2) on conflict (key) do update
+    set n=case when h.expires<now() then 1 else h.n+1 end, expires=case when h.expires<now() then excluded.expires else h.expires end returning n`, [hash(key), inMs(seconds * 1000)]);
+  need(r.n <= max, 'too_many', 429);
+}
+const sweep = () => q(`with a as (delete from flows where expires<now()), b as (delete from hits where expires<now()), c as (delete from codes where expires<now()) delete from sessions where expires<now()`);
+
+/* ---------- people ---------- */
+// Finds or makes the account for a sign-in. The email must already be proven, because it joins sign-ins together.
+function account(provider, subject, email, name) {
+  return tx(async t => {
+    await t('select pg_advisory_xact_lock(hashtextextended($1,0))', [email || provider + ':' + subject]);
+    let [u] = await t('select user_id as id from identities where provider=$1 and subject=$2', [provider, subject]);
+    if (u) return u.id;
+    if (email) [u] = await t('select id from users where email=$1', [email]);
+    if (!u && email) {
+      // Someone made a password account with this address but never proved it was theirs. Whoever proves it gets the
+      // account, and the old password and sign-ins stop working, in case a stranger made it. It also covers a forgotten password.
+      [u] = await t(`delete from identities where provider='password' and subject=$1 returning user_id as id`, [email]);
+      if (u) { await t('delete from sessions where user_id=$1', [u.id]); await t('update users set email=$2 where id=$1', [u.id, email]); }
+    }
+    if (!u) [u] = await t('insert into users (email,name) values ($1,$2) returning id', [email, String(name || '').slice(0, 60)]);
+    await t('insert into identities (provider,subject,user_id) values ($1,$2,$3)', [provider, subject, u.id]);
+    return u.id;
+  });
+}
+const PROFILE = `select coalesce(u.email,(select subject from identities where user_id=u.id and provider='password')) as email,u.name,u.username from users u where u.id=$1`;
+async function session(userId) {
+  const token = secret();
+  await q('insert into sessions (token_hash,user_id,expires) values ($1,$2,$3)', [hash(token), userId, inMs(YEAR)]);
+  const [u] = await q(PROFILE, [userId]);
+  return { token, ...u };
+}
+
+/* ---------- passwords and usernames ---------- */
+const scrypt = (pw, salt) => new Promise((ok, no) => crypto.scrypt(pw.normalize('NFKC'), salt, 32, { N: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 }, (e, k) => e ? no(e) : ok(k)));
+const scramble = async pw => { const salt = crypto.randomBytes(16); return salt.toString('base64url') + '.' + (await scrypt(pw, salt)).toString('base64url'); };
+const NOBODY = 'AAAAAAAAAAAAAAAAAAAAAA.' + 'A'.repeat(43);
+async function matches(pw, stored) { const [salt, k] = stored.split('.'); return crypto.timingSafeEqual(await scrypt(pw, Buffer.from(salt, 'base64url')), Buffer.from(k, 'base64url')); }
+const cleanName = v => { const n = String(v || '').trim(); need(/^[A-Za-z0-9_.]{3,20}$/.test(n), 'bad_username'); return n; };
+const taken = e => { if (e.code === '23505') throw new Fail(409, e.constraint === 'users_username' ? 'username_taken' : 'email_taken'); throw e; };
+async function signUp(req, body) {
+  const email = cleanEmail(body.email), username = cleanName(body.username), pw = String(body.password || '');
+  need(pw.length >= 8 && pw.length <= 200, 'bad_password');
+  await limit('up:' + ip(req), 20, 3600); await limit('up-all', 500, 86400);
+  sweep().catch(() => {});
+  const secretText = await scramble(pw);
+  const id = await tx(async t => {
+    await t('select pg_advisory_xact_lock(hashtextextended($1,0))', [email]);
+    need(!(await t('select 1 from users where email=$1', [email])).length, 'email_taken', 409);
+    // The address goes with the password, not in users.email, until the person proves it is theirs.
+    const [u] = await t('insert into users (username) values ($1) returning id', [username]);
+    await t(`insert into identities (provider,subject,user_id,secret) values ('password',$1,$2,$3)`, [email, u.id, secretText]);
+    return u.id;
+  }).catch(taken);
+  return session(id);
+}
+async function signIn(req, body) {
+  const login = String(body.login || '').trim().toLowerCase(), pw = String(body.password || '');
+  need(login && login.length < 200 && pw.length <= 200, 'bad_login');
+  await limit('in:' + ip(req), 60, 3600); await limit('in:' + ip(req) + ':' + login, 10, 900); await limit('in-to:' + login, 60, 3600);
+  const [i] = await q(`select i.user_id,i.secret from identities i join users u on u.id=i.user_id where i.provider='password' and (i.subject=$1 or lower(u.username)=$1)`, [login]);
+  // Checks a made-up password for unknown names, so the time taken gives nothing away.
+  need(await matches(pw, i ? i.secret : NOBODY) && i, 'bad_login');
+  return session(i.user_id);
+}
+async function setName(user, body) {
+  await limit('name:' + user.id, 20, 3600);
+  const [u] = await q('update users set username=$2 where id=$1 returning username', [user.id, cleanName(body.username)]).catch(taken);
+  return u;
+}
+async function whoIs(req) {
+  const m = /^Bearer ([\w-]{43})$/.exec(req.headers.authorization || '');
+  need(m, 'signed_out', 401);
+  const [s] = await q('select user_id,expires from sessions where token_hash=$1 and expires>now()', [hash(m[1])]);
+  need(s, 'signed_out', 401);
+  if (s.expires - Date.now() < YEAR / 2) await q('update sessions set expires=$2 where token_hash=$1', [hash(m[1]), inMs(YEAR)]);
+  return { id: s.user_id, tokenHash: hash(m[1]) };
+}
+
+/* ---------- email codes, sent from Scrabbler's own Gmail account ---------- */
+const CODE_TRIES = 5;
+const canMail = () => !!(env.SMTP_URL || (env.GMAIL_USER && env.GMAIL_APP_PASSWORD));
+let mailer;
+const mail = () => mailer ||= nodemailer.createTransport(env.SMTP_URL || { service: 'gmail', auth: { user: env.GMAIL_USER, pass: env.GMAIL_APP_PASSWORD.replace(/\s/g, '') }, connectionTimeout: 15000, socketTimeout: 20000 });
+const cleanEmail = v => { const e = String(v || '').trim().toLowerCase(); need(e.length < 200 && /^[^\s@<>,;:"()[\]\\]+@[a-z0-9.-]+\.[a-z0-9-]{2,}$/.test(e), 'bad_email'); return e; };
+async function emailStart(req, body) {
+  need(canMail(), 'not_ready', 503);
+  const email = cleanEmail(body.email);
+  await limit('ip:' + ip(req), 20, 3600); await limit('send:' + email, 5, 3600); await limit('send-all', 300, 86400);
+  sweep().catch(() => {});
+  const code = String(crypto.randomInt(1e6)).padStart(6, '0');
+  await q('insert into codes (email,code_hash,tries,expires) values ($1,$2,0,$3) on conflict (email) do update set code_hash=excluded.code_hash,tries=0,expires=excluded.expires', [email, hash(email + code), inMs(TEN_MIN)]);
+  try {
+    await mail().sendMail({ from: { name: 'Scrabbler', address: env.GMAIL_USER }, to: email, subject: `${code} is your Scrabbler code`,
+      text: `Your Scrabbler sign-in code is ${code}\n\nType it into the app within 10 minutes. If you didn't ask for it, you can ignore this email. Nobody can sign in without the code, so don't share it.\n` });
+  } catch (e) { console.error('email send', e.code, e.responseCode); throw new Fail(502, 'email_failed'); }
+  return { ok: true };
+}
+async function emailVerify(req, body) {
+  const email = cleanEmail(body.email), code = String(body.code || '').replace(/\D/g, '');
+  need(code.length === 6, 'bad_code');
+  await limit('try-ip:' + ip(req), 40, 3600); await limit('try:' + email, 20, 3600);
+  // Every try is counted before it is checked, so tries sent at the same time can't get around the limit.
+  const [c] = await q('update codes set tries=tries+1 where email=$1 and expires>now() returning code_hash,tries', [email]);
+  need(c && c.tries <= CODE_TRIES, 'code_expired');
+  need(crypto.timingSafeEqual(Buffer.from(c.code_hash), Buffer.from(hash(email + code))), 'bad_code');
+  need((await q('delete from codes where email=$1 and code_hash=$2 returning 1', [email, c.code_hash])).length, 'code_expired');
+  return session(await account('email', email, email, ''));
+}
+
+/* ---------- Google and Discord ---------- */
+const PROVIDERS = {
+  google: { id: () => env.GOOGLE_CLIENT_ID, secret: () => env.GOOGLE_CLIENT_SECRET, scope: 'openid email profile', pkce: true,
+    auth: env.GOOGLE_AUTH_URL || 'https://accounts.google.com/o/oauth2/v2/auth', token: env.GOOGLE_TOKEN_URL || 'https://oauth2.googleapis.com/token', me: env.GOOGLE_ME_URL || 'https://openidconnect.googleapis.com/v1/userinfo',
+    person: d => ({ subject: d.sub, email: d.email_verified === true ? d.email : null, name: d.name }) },
+  discord: { id: () => env.DISCORD_CLIENT_ID, secret: () => env.DISCORD_CLIENT_SECRET, scope: 'identify email',
+    auth: env.DISCORD_AUTH_URL || 'https://discord.com/oauth2/authorize', token: env.DISCORD_TOKEN_URL || 'https://discord.com/api/oauth2/token', me: env.DISCORD_ME_URL || 'https://discord.com/api/users/@me',
+    person: d => ({ subject: d.id, email: d.verified === true ? d.email : null, name: d.global_name || d.username }) },
+};
+const provider = name => { const p = Object.hasOwn(PROVIDERS, name) && PROVIDERS[name]; need(p && p.id() && p.secret(), 'not_ready', 503); return p; };
+const redirectUri = name => `${BASE}/api/auth/callback/${name}`;
+
+async function oauthStart(req, name, url) {
+  const p = provider(name), claim = url.searchParams.get('claim') || '';
+  need(/^[\w-]{43}$/.test(claim));
+  await limit('oauth:' + ip(req), 40, 3600); sweep().catch(() => {});
+  const state = secret(), verifier = secret();
+  await q('insert into flows (state,provider,verifier,claim,target,expires) values ($1,$2,$3,$4,$5,$6)', [state, name, verifier, claim, url.searchParams.get('to') === 'app' ? 'app' : 'web', inMs(TEN_MIN)]);
+  const to = new URL(p.auth);
+  Object.entries({ client_id: p.id(), redirect_uri: redirectUri(name), response_type: 'code', scope: p.scope, state, ...(p.pkce ? { code_challenge: hash(verifier), code_challenge_method: 'S256', prompt: 'select_account' } : {}) }).forEach(([k, v]) => to.searchParams.set(k, v));
+  return { redirect: to.href };
+}
+async function oauthBack(name, url) {
+  const p = provider(name), code = url.searchParams.get('code');
+  // Using the row up here means a sign-in link works once.
+  const [f] = await q(`update flows set verifier='' where state=$1 and provider=$2 and verifier<>'' and expires>now() returning target, (select verifier from flows where state=$1) as verifier`, [url.searchParams.get('state') || '', name]);
+  if (!f) return { page: backPage('web', 'error=expired') };
+  if (!code) return { page: backPage(f.target, 'error=cancelled') };
+  try {
+    const form = new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: redirectUri(name), client_id: p.id(), client_secret: p.secret(), ...(p.pkce ? { code_verifier: f.verifier } : {}) });
+    const t = await fetch(p.token, { method: 'POST', body: form, signal: AbortSignal.timeout(15000) });
+    if (!t.ok) throw new Error('token ' + t.status + ' ' + (await t.text()).slice(0, 200));
+    const me = await fetch(p.me, { headers: { authorization: 'Bearer ' + (await t.json()).access_token }, signal: AbortSignal.timeout(15000) });
+    if (!me.ok) throw new Error('me ' + me.status);
+    const who = p.person(await me.json());
+    if (!who.subject) throw new Error('no id');
+    const user = await account(name, String(who.subject), who.email ? who.email.toLowerCase() : null, who.name), handoff = secret();
+    await q('update flows set code_hash=$2,user_id=$3 where state=$1', [url.searchParams.get('state'), hash(handoff), user]);
+    return { page: backPage(f.target, 'code=' + handoff) };
+  } catch (e) { console.error(name, e.message); return { page: backPage(f.target, 'error=failed') }; }
+}
+// Sends the browser back. The code in the link is useless without the secret kept by the phone that started.
+function backPage(target, result) {
+  const href = target === 'app' ? `intent://signin?${result}#Intent;scheme=scrabbler;package=${APP_ID};end` : `${BASE}/#signin?${result}`;
+  if (target !== 'app') return { redirect: href };
+  return { html: `<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Scrabbler</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-content:center;gap:20px;text-align:center;padding:24px;background:#08080a;color:#f4f4f5;font:17px/1.5 system-ui}a{background:#7fcf9b;color:#0d0d10;padding:16px 28px;border-radius:16px;font-weight:700;text-decoration:none}</style>
+<p>${result.startsWith('code=') ? 'Almost done.' : 'You are not signed in yet.'}</p><a id="go" href="${href}">Return to Scrabbler</a><script>location.href=document.getElementById('go').href</script></html>` };
+}
+async function oauthFinish(req, body) {
+  await limit('fin:' + ip(req), 60, 3600);
+  const [f] = await q('delete from flows where code_hash=$1 and claim=$2 and expires>now() returning user_id', [hash(String(body.code || '')), hash(String(body.secret || ''))]);
+  need(f && f.user_id, 'expired');
+  return session(f.user_id);
+}
+
+/* ---------- saved games ---------- */
+const okId = v => typeof v === 'string' && /^[\w-]{1,60}$/.test(v);
+async function sync(user, body) {
+  const since = Number.isSafeInteger(body.since) && body.since >= 0 ? body.since : 0, items = body.items || [];
+  need(Array.isArray(items) && items.length <= MAX_BATCH, 'too_big', 413);
+  await limit('sync:' + user.id, 1200, 3600);
+  const latest = Date.now() + 3e5, seen = new Set();  // a phone with a fast clock can't win for ever
+  const list = items.map(x => {
+    need(x && ['g', 'p', 's'].includes(x.k) && okId(x.id) && Number.isSafeInteger(x.upd) && x.upd >= 0 && !seen.has(x.k + x.id));
+    seen.add(x.k + x.id);
+    const data = x.del ? null : JSON.stringify(x.d);
+    need(x.del || (x.d && typeof x.d === 'object' && !Array.isArray(x.d) && Buffer.byteLength(data) <= MAX_ITEM_BYTES), 'too_big', 413);
+    return { k: x.k, id: x.id, upd: Math.min(x.upd, latest), del: !!x.del, d: x.del ? null : x.d };
+  });
+  return tx(async t => {
+    // Locking the person's row keeps two of their phones from saving at the same moment.
+    const [u] = await t('select rev from users where id=$1 for update', [user.id]);
+    need(u, 'signed_out', 401);
+    let rev = Number(u.rev);
+    if (list.length) {
+      const [{ n }] = await t('select count(*)::int as n from items where user_id=$1', [user.id]);
+      need(n + list.length <= MAX_ITEMS, 'full', 413);
+      rev++;
+      await t(`insert into items as i (user_id,kind,id,upd,rev,deleted,data)
+        select $1,x.k,x.id,x.upd,$2,x.del,nullif(x.d,'null'::jsonb) from jsonb_to_recordset($3::jsonb) as x(k text,id text,upd bigint,del boolean,d jsonb)
+        on conflict (user_id,kind,id) do update set upd=excluded.upd,rev=excluded.rev,deleted=excluded.deleted,data=excluded.data where excluded.upd>i.upd`, [user.id, rev, JSON.stringify(list)]);
+      await t('update users set rev=$2 where id=$1', [user.id, rev]);
+    }
+    // One page at a time, never splitting a save, so nothing is missed.
+    const rows = await t('select kind as k,id,upd,rev,deleted as del,data as d from items where user_id=$1 and rev>$2 order by rev limit 401', [user.id, since]);
+    let more = rows.length > 400, out = rows;
+    if (more) { const last = rows[400].rev; out = rows.filter(r => r.rev !== last); if (!out.length) { out = rows; more = true; } }
+    const [who] = await t(PROFILE, [user.id]);
+    return { rev: more ? Number(out[out.length - 1].rev) : rev, more, ...who, items: out.map(r => ({ k: r.k, id: r.id, upd: Number(r.upd), ...(r.del ? { del: true } : { d: r.d }) })) };
+  });
+}
+async function deleteAccount(user) {
+  const [u] = await q('delete from users where id=$1 returning email', [user.id]);
+  if (u?.email) await q('delete from codes where email=$1', [u.email]);
+  return { ok: true };
+}
+
+/* ---------- web server ---------- */
+const ip = req => String(req.headers['x-real-ip'] || req.socket?.remoteAddress || '');
+async function readBody(req) {
+  const parts = []; let n = 0;
+  for await (const c of req) { n += c.length; need(n <= MAX_BODY, 'too_big', 413); parts.push(c); }
+  try { const b = JSON.parse(Buffer.concat(parts).toString() || '{}'); need(b && typeof b === 'object' && !Array.isArray(b)); return b; } catch (e) { throw e instanceof Fail ? e : new Fail(400, 'bad_request'); }
+}
+async function route(req) {
+  const url = new URL(req.url, BASE), path = url.pathname.replace(/^\/api\/?/, '').split('/'), at = req.method + ' ' + path.join('/');
+  if (path.join('/') === 'status') { const on = p => !!(env.DATABASE_URL && p.id() && p.secret()); return { password: !!env.DATABASE_URL, email: !!(env.DATABASE_URL && canMail()), google: on(PROVIDERS.google), discord: on(PROVIDERS.discord) }; }
+  need(env.DATABASE_URL, 'not_ready', 503);
+  // Runs a few times a day (see build.sh), because Supabase pauses a free database that nobody uses for a week.
+  if (at === 'GET alive') { await sweep(); return { ok: true }; }
+  if (at === 'POST auth/signup') return signUp(req, await readBody(req));
+  if (at === 'POST auth/password') return signIn(req, await readBody(req));
+  if (at === 'POST auth/email') return emailStart(req, await readBody(req));
+  if (at === 'POST auth/verify') return emailVerify(req, await readBody(req));
+  if (at === 'POST auth/finish') return oauthFinish(req, await readBody(req));
+  if (req.method === 'GET' && path[0] === 'auth' && path[1] === 'start' && path.length === 3) return oauthStart(req, path[2], url);
+  if (req.method === 'GET' && path[0] === 'auth' && path[1] === 'callback' && path.length === 3) return (await oauthBack(path[2], url)).page;
+  if (at === 'POST sync') { const u = await whoIs(req); return sync(u, await readBody(req)); }
+  if (at === 'POST username') { const u = await whoIs(req); return setName(u, await readBody(req)); }
+  if (at === 'POST signout') { const u = await whoIs(req); await q('delete from sessions where token_hash=$1', [u.tokenHash]); return { ok: true }; }
+  if (at === 'POST delete-account') return deleteAccount(await whoIs(req));
+  throw new Fail(404, 'not_found');
+}
+export default async function handler(req, res) {
+  // The Android app calls from a file:// page. Sign-in uses a token in a header, never cookies, so any origin is fine.
+  const h = { 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff', 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': 'GET, POST', 'access-control-max-age': '86400' };
+  const send = (status, body, extra) => { res.writeHead(status, { ...h, ...extra }); res.end(body); };
+  if (req.method === 'OPTIONS') return send(204);
+  try {
+    const r = await route(req);
+    if (r.redirect) return send(302, '', { location: r.redirect });
+    if (r.html) return send(200, r.html, { 'content-type': 'text/html; charset=utf-8', 'x-frame-options': 'DENY' });
+    send(200, JSON.stringify(r), { 'content-type': 'application/json' });
+  } catch (e) {
+    if (!(e instanceof Fail)) console.error(e);
+    send(e.status || 500, JSON.stringify({ error: e.code && e instanceof Fail ? e.code : 'server' }), { 'content-type': 'application/json' });
+  }
+}
