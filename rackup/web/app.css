@@ -597,14 +597,14 @@ div.pc.ask{cursor:default;grid-template-columns:44px minmax(0,1fr) auto;padding:
 .empty .big{max-width:340px;margin-left:auto;margin-right:auto}
 
 /* ---------- gradient backgrounds: a still gradient behind everything, with flat see-through tiles ---------- */
-[data-bg=grad]{--rim:rgba(255,255,255,.15);--glass:rgba(255,255,255,.052);--glass2:rgba(255,255,255,.1);--joined:rgba(255,255,255,.052);--edge:rgba(255,255,255,.04);--edge2:rgba(255,255,255,.09);--mute:rgba(246,243,239,.62)}
+[data-bg=grad]{--rim:rgba(255,255,255,.15);--glass:rgba(255,255,255,.052);--glass2:rgba(255,255,255,.1);--joined:rgba(255,255,255,.052);--edge:rgba(255,255,255,.04);--edge2:rgba(255,255,255,.09);--mute:rgba(246,243,239,.68)}
 [data-mode=light][data-bg=grad]{--rim:#fff;--glass:rgba(255,255,255,.62);--glass2:rgba(20,20,22,.06);--joined:rgba(255,255,255,.62);--edge:rgba(255,255,255,.7);--edge2:rgba(20,20,22,.07);--mute:rgba(20,20,22,.62)}
 [data-bg=grad] body::after{content:"";position:fixed;left:0;right:0;top:0;height:100vh;height:100lvh;z-index:-1;pointer-events:none;background:var(--page)}
 [data-bg=grad]:not([data-screen=game]) body::before{opacity:.22}
 /* the hairline on a tile is brightest on its left and fades out to the right */
 :where([data-bg=grad] .glass){position:relative}
-[data-bg=grad] :is(.glass,.pcard:not(.on),.win){border-color:transparent;background-clip:padding-box}
-[data-bg=grad] :is(.glass:not(.gi),.pcard:not(.on))::before{content:"";position:absolute;inset:0;padding:1px;border-radius:inherit;pointer-events:none;background:linear-gradient(90deg,var(--rim),transparent 60%);
+[data-bg=grad] :is(.glass:not([aria-pressed=true]),.pcard:not(.on)){border-color:transparent;background-clip:padding-box}
+[data-bg=grad] :is(.glass:not(.gi,[aria-pressed=true]),.pcard:not(.on))::before{content:"";position:absolute;inset:0;padding:1px;border-radius:inherit;pointer-events:none;background:linear-gradient(90deg,var(--rim),transparent 60%);
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
 [data-bg=grad] :is(.ib,.keys button,.lookg button:not([aria-pressed=true])){border-color:transparent}
 /* the tab bar has no box: icons sit on the page, which fades out what scrolls behind them */

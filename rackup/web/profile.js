@@ -56,7 +56,7 @@ const COLL={
   confetti:{t:'Confetti',sub:'For the winner of a game',list:()=>A.confetti,art:x=>confettiArt(x[0]),key:'conf',after(){if(!set().confetti)toast('Confetti is switched off in Settings');K.confetti(['#ff7a3d','#7fcf9b','#5ab8ff','#ffc93d','#ff5c8a'])}},
   crowns:{t:'Crowns',sub:'For the leader during a game',list:()=>A.crowns,art:x=>`<span class="cw">${A.crown(x[0])}</span>`,key:'crownk'},
   sounds:{t:'Sounds',sub:'Tap one to hear it',list:()=>A.sounds,art:x=>soundArt(x[0]),key:'pack',after(){if(!set().sound)toast('Sounds are switched off in Settings');feel('win')}}};
-const lookOf=x=>x[0][0]=='l'&&/^l\d$/.test(x[0])?K.LOOKS[+x[0][1]]:K.LOOKS.find(l=>l[2]==x[0]);
+const lookOf=x=>x[0][0]=='l'&&/^l\d+$/.test(x[0])?K.LOOKS[+x[0].slice(1)]:K.LOOKS.find(l=>l[2]==x[0]);
 const chosen=c=>c.key?A.pick(c.list(),set()[c.key])[0]:c.on();
 function confettiArt(id){const C=id=='gold'?['#ffd35e','#ffe9a8','#e0a92e']:['#ff7a3d','#5fc08a','#5ab8ff','#ffc93d','#ff5c8a','#a98bff'],P=[[11,11,24],[25,6,-18],[38,13,40],[16,24,-35],[32,25,12],[8,35,8],[24,38,-20],[40,36,-28]];
   const one=(c,i)=>id=='dots'?`<circle r="3.600" fill="${c}"/>`:id=='stars'?`<path d="M0-5.500l1.600 3.300 3.700.5-2.700 2.600.6 3.600L0 2.800l-3.200 1.700.6-3.600-2.700-2.600 3.700-.5z" fill="${c}"/>`:id=='ribbon'?`<path d="M-6 0C-3-5 3 5 6 0" fill="none" stroke="${c}" stroke-width="2.600" stroke-linecap="round"/>`:id=='tiles'?`<rect x="-5" y="-5" width="10" height="10" rx="2.500" fill="#f4e6c8"/><text y="3" text-anchor="middle" font-size="8" font-weight="800" fill="#173a29">${'AESTRINO'[i]}</text>`:`<rect x="-4.500" y="-2.500" width="9" height="5" rx="1.500" fill="${c}"/>`;

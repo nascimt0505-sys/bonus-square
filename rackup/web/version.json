@@ -1,11 +1,11 @@
 {
  "code": 15,
  "name": "2.2",
- "size": 3481753,
- "sha256": "0fdcf225ea718eab727b13d119af74651276118308ce3ec2f9418b10db050218",
+ "size": 3482229,
+ "sha256": "3357058c76be3a04a17a5d21984b52ffba56e0db4192ba76325666c34a74cc54",
  "notes": [
-  "Softer see-through tiles with a faint edge on the gradient looks",
-  "A simpler bottom bar with no box around it",
-  "New in 2.1: gradient backgrounds. Change them in Settings under Looks and colours"
+  "Nine gradient looks: Dusk, Lagoon, Orchid, Aurora, Tide, Nebula, Sunset, Ember and Mist",
+  "Softer see-through tiles with a faint edge, and a bottom bar with no box",
+  "Change them in Settings under Looks and colours"
  ]
 }

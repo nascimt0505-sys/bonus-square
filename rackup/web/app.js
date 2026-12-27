@@ -28,10 +28,16 @@ const EMOJI=['','🦊','🐼','🐯','🦁','🐸','🐙','🦄','🐝','🐳','
 const ACCENTS=[['sage','#7fcf9b','#c8efd3'],['ember','#ff7a3d','#ffb35c'],['rose','#ff5c8a','#ffb08a'],['violet','#a98bff','#ffa8e6'],['sky','#5ab8ff','#a5e4ff'],['mint','#4de0c2','#b6ffd9'],['lime','#b6f36b','#e9ff8f'],['gold','#ffc93d','#fff0a0']];
 
 // each theme has a dark and a light version: [name, dark page, dark panels, light page]
-// The first three are gradients. They add the colours from top to bottom, dark then light, and get see-through tiles (data-bg in app.css).
+// The first nine are gradients. They add the colours from top to bottom, dark then light, and get see-through tiles (data-bg in app.css).
 const THEMES={dusk:['Dusk','#0b0f19','#1d1c24','#e6edf7',['#0b0f19','#14161f 32%','#1f1d23 52%','#30251b 74%','#3d2b17'],['#e6edf7','#efeef2 45%','#f8ead9']],
   lagoon:['Lagoon','#0a0d1d','#17202a','#e7e9f9',['#0a0d1d','#101a2a 34%','#132a33 60%','#17403c'],['#e7e9f9','#e4eff4 48%','#d6efe4']],
   orchid:['Orchid','#0c0e1c','#231b2a','#e8ecfa',['#0c0e1c','#1a172b 34%','#2f1d35 62%','#4a2333'],['#e8ecfa','#f1e8f5 50%','#fbe2e2']],
+  aurora:['Aurora','#071018','#12232a','#e3eef8',['#071018','#0b1c25 34%','#10302f 62%','#234430'],['#e3eef8','#e0f3ee 48%','#ecf5d8']],
+  tide:['Tide','#070c16','#101f33','#e8eaf8',['#070c16','#0b1a2e 36%','#102c49 66%','#1a4360'],['#e8eaf8','#dfeafa 48%','#d5eef6']],
+  nebula:['Nebula','#090a1a','#1e1838','#e6ebfb',['#090a1a','#171432 36%','#291b4b 66%','#402759'],['#e6ebfb','#ebe5fb 50%','#f6e2f4']],
+  sunset:['Sunset','#0f1026','#2c1e36','#e9e8fa',['#0f1026','#291b3b 36%','#482839 66%','#5b3727'],['#e9e8fa','#f8e4ee 48%','#fdebcd']],
+  ember:['Ember','#100b11','#29171b','#f1eaf1',['#100b11','#22121a 36%','#3b1c1c 66%','#55301a'],['#f1eaf1','#fae6e2 48%','#fce6c8']],
+  mist:['Mist','#0d0f12','#1f2329','#f4f5f7',['#0d0f12','#191c21 36%','#272c33 66%','#383f48'],['#f4f5f7','#e9edf1 48%','#dde4ea']],
   classic:['Classic','#08080a','#121215','#f3f1ee'],graphite:['Graphite','#17181b','#222428','#fafafb'],forest:['Forest','#0b1a13','#14271d','#e6efe6'],navy:['Navy','#0b1426','#15213a','#e5edf6'],plum:['Plum','#1a0f21','#291a32','#f7e9ee'],walnut:['Walnut','#1d130c','#2c1f15','#f2e6d0'],
   ocean:['Ocean','#06191e','#0d2830','#deeff1'],cherry:['Cherry','#1e0a0f','#30141b','#f8e5e3'],honey:['Honey','#1a1404','#2b220d','#faefcd'],midnight:['Midnight','#000000','#0e0e11','#ffffff']};// these four come with looks that are earned
 const FONTS=[['modern','Modern'],['round','Rounded'],['mono','Typewriter']];
@@ -40,6 +46,12 @@ const LOOKS=[
   ['Dusk',{theme:'dusk',accent:'sage',font:'modern',numw:'light',corner:'round',card:'line'}],
   ['Lagoon',{theme:'lagoon',accent:'mint',font:'modern',numw:'light',corner:'round',card:'line'}],
   ['Orchid',{theme:'orchid',accent:'rose',font:'modern',numw:'light',corner:'round',card:'line'}],
+  ['Aurora',{theme:'aurora',accent:'lime',font:'modern',numw:'light',corner:'round',card:'line'}],
+  ['Tide',{theme:'tide',accent:'sky',font:'modern',numw:'light',corner:'round',card:'line'}],
+  ['Nebula',{theme:'nebula',accent:'violet',font:'modern',numw:'light',corner:'round',card:'line'}],
+  ['Sunset',{theme:'sunset',accent:'gold',font:'modern',numw:'light',corner:'round',card:'line'}],
+  ['Ember',{theme:'ember',accent:'ember',font:'modern',numw:'light',corner:'round',card:'line'}],
+  ['Mist',{theme:'mist',accent:'sage',font:'modern',numw:'light',corner:'round',card:'line'}],
   ['Classic',{theme:'classic',accent:'sage',font:'modern',numw:'light',corner:'soft',card:'line'}],
   ['Board',{theme:'walnut',accent:'gold',font:'round',numw:'bold',corner:'soft',card:'fill'}],
   ['Night',{theme:'navy',accent:'sky',font:'modern',numw:'light',corner:'round',card:'line'}],
@@ -60,7 +72,7 @@ const myTheme=k=>k==set.theme||LOOKS.some(l=>l[1].theme==k&&myLook(l))||!LOOKS.s
 const SKEY='ru-set',DBKEY='ru-v1';
 const DEF={dv:2,mode:'dark',theme:'dusk',accent:'sage',hue:200,font:'modern',numw:'light',corner:'round',card:'line',size:'m',confetti:true,board:true,crown:true,alerts:true,bingo:true,racks:true,glow:true,motion:'full',lay:'tiles',kp:'m',hand:'right',ko:'phone',timer:0,sound:true,buzz:true,wake:true,tile:'maple',conf:'mix',crownk:'gold',pack:'wood'};
 // Dusk became the default in 2.1. Settings from before that have no dv: if they still had the old default look, they move to Dusk once.
-const newLook=o=>{if(!o.dv){o.dv=2;const [d,,,c]=LOOKS;if(Object.keys(c[1]).every(k=>(o[k]??c[1][k])==c[1][k]))Object.assign(o,d[1]);else o.corner??='soft',o.theme??='classic'}return o};
+const newLook=o=>{if(!o.dv){o.dv=2;const [d]=LOOKS,c=LOOKS.find(l=>l[0]=='Classic');if(Object.keys(c[1]).every(k=>(o[k]??c[1][k])==c[1][k]))Object.assign(o,d[1]);else o.corner??='soft',o.theme??='classic'}return o};
 let set={...DEF};
 try{const s=JSON.parse(localStorage.getItem(SKEY));if(s)Object.assign(set,newLook(s))}catch(e){}
 if(set.lay!=='tiles'&&set.lay!=='list'&&set.lay!=='focus')set.lay='tiles';
@@ -307,8 +319,8 @@ const scol=(label,note,control)=>`<div class="sr col"><span>${label}${note?`<sma
 const ssec=t=>`<div class="sec"><span class="mono">${t}</span></div>`;
 const PAGEHTML={
   looks:()=>{const light=isLight(),look=LOOKS.findIndex(([,o])=>Object.keys(o).every(k=>set[k]==o[k]));return [`<div class="looks">${previewHTML()}
-    ${ssec('One-tap looks')}
-    <div class="lookg">${LOOKS.map(([n,o,id],k)=>{if(!myLook([n,o,id])&&k!=look)return '';const t=THEMES[o.theme],a=ACCENTS.find(x=>x[0]==o.accent);return `<button type="button" data-look="${k}" aria-pressed="${k==look}"><span style="background:${pageOf(t,light)}"><i style="background:${a[1]}"></i><i style="background:${light?'#fff':t[4]?'rgba(255,255,255,.14)':t[2]}"></i></span>${n}</button>`}).join('')}</div>
+    ${[['Gradient looks',true],['Solid looks',false]].map(([head,grad])=>`${ssec(head)}
+    <div class="lookg">${LOOKS.map(([n,o,id],k)=>{const t=THEMES[o.theme];if(!!t[4]!=grad||(!myLook([n,o,id])&&k!=look))return '';const a=ACCENTS.find(x=>x[0]==o.accent);return `<button type="button" data-look="${k}" aria-pressed="${k==look}"><span style="background:${pageOf(t,light)}"><i style="background:${a[1]}"></i><i style="background:${light?'#fff':t[4]?'rgba(255,255,255,.14)':t[2]}"></i></span>${n}</button>`}).join('')}</div>`).join('')}
     ${ssec('Colours')}
     <div class="glass set">${scol('Appearance','',seg('mode',[['dark','Dark'],['light','Light'],['auto','Auto']]))}
       ${scol('Background',THEMES[set.theme][0],`<span class="accs bgs">${Object.entries(THEMES).filter(([k])=>myTheme(k)).map(([k,t])=>swatch('data-theme-k',k,set.theme==k,`background:${pageOf(t,light)}`,t[0])).join('')}</span>`)}
