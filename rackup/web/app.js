@@ -2,7 +2,7 @@
    To rename the app, change APP here, the two names in index.html, manifest.webmanifest and android strings.xml. */
 (function(){
 'use strict';
-const APP='Scrabbler',VERSION='1.8';
+const APP='Scrabbler',VERSION='1.9';
 const WEB_URL='https://scrabbler-app.vercel.app/',OLD_HOST='rack-up-friends.vercel.app';  // used in invites sent from the Android app
 const MIN_PLAYERS=2,MAX_PLAYERS=4;
 const $=id=>document.getElementById(id);
@@ -258,7 +258,7 @@ function renderPlayers(){const ps=DB.profiles.map(p=>({p,st:pstats(p)})).filter(
   o+=stag(`<div class="sec"><span class="mono">Profiles</span><button type="button" class="link" id="newProf">+ New player</button></div>`,i++);
   o+=ps.length?stag(`<div class="pl">${ps.map(({p,st})=>`<button type="button" class="glass pc" data-prof="${p.id}">${pAv(p)}<span><b>${esc(p.name)}${p.me?'<span class="you">YOU</span>':''}</b><small>${st.gs.length} game${st.gs.length==1?'':'s'} · ${st.w} win${st.w==1?'':'s'}${st.bs>1?' · best streak '+st.bs:''}</small></span><span class="wr"><span class="num">${st.rate}%</span><small style="display:block">win rate</small></span></button>`).join('')}</div>`,i++)
     :stag(`<div class="glass empty"><b>No players yet</b><p class="note">Players are saved when you start a game, or add one here.</p></div>`,i++);
-  o+=stag(`<p class="fine">Profiles live only on this phone. Mark one as you to see it first.</p>`,i++);
+  o+=stag(`<p class="fine">${window.ACCT?.me?'Players are saved to your account.':'Profiles live only on this phone.'} Mark one as you to see it first.</p>`,i++);
   $('vPlayers').innerHTML=`<div class="stagger">${o}</div>`}
 
 /* settings */
@@ -705,7 +705,7 @@ function openRules(){sheet(`<div class="rules"><p class="lead">Make words on the
   <h3>Tile values</h3><div>${[['1','A E I L N O R S T U'],['2','D G'],['3','B C M P'],['4','F H V W Y'],['5','K'],['8','J X'],['10','Q Z'],['0','Blank (2 in the bag)']].map(([a,b])=>`<div class="vrow"><b>${a}</b><span>${b}</span></div>`).join('')}</div></div>`,{title:'How to play and score'})}
 function openAbout(){sheet(`<div class="about"><p><b>${APP} ${VERSION}</b>. A score keeper for Scrabble nights with friends.</p>
   <p><b>Privacy.</b> No ads and no tracking. You don't need an account, and without one your games and players stay on your phone.</p>
-  <p>If you <b>sign in</b>, your games, player names and settings are saved online so your other phones can have them, along with your username and email address. Your password is stored scrambled, so nobody can read it. If you use Google or Discord, your name and account number there are saved instead. They are stored with Supabase, and the site runs on Vercel. Other people using the app can't see them, but whoever runs Scrabbler could. <b>Delete account</b> in Settings removes all of it at once.</p>
+  <p>If you <b>sign in</b>, your games, player names and settings are saved online so your other phones can have them, along with your username and email address. Your password is stored scrambled, so nobody can read it. If you use Google or Discord, your name and account number there are saved instead. They are stored with Neon, and the site runs on Vercel. Other people using the app can't see them, but whoever runs Scrabbler could. <b>Delete account</b> in Settings removes all of it at once.</p>
   <p>If you choose <b>Share live</b> or <b>Join a friend's game</b>, the game's player names and scores go through a free public relay server (HiveMQ or EMQX) under a random 6-letter code, so friends with the code can see them. Board photos are never saved online or sent anywhere unless you share one. The Android app looks for updates on ${new URL(WEB_URL).host} when you open it, which you can turn off in Settings. Nothing else is sent.</p>
   <p><b>Credits.</b> Word list: ENABLE (public domain). Definitions: Open English WordNet (CC BY 4.0). Fonts: Manrope and JetBrains Mono (SIL Open Font License).</p>
   <p class="note">Scrabble® is a trademark of Hasbro, Inc. in the US and Canada and of Mattel elsewhere. ${APP} is an unofficial fan-made score keeper and is not affiliated with or endorsed by them.</p></div>`,{title:'About'})}

@@ -1,6 +1,6 @@
 -- Scrabbler accounts and saved games. Safe to run again.
--- They sit in their own schema, which Supabase's public web API does not serve. Only the server's
--- database login (scrabbler_api, see README.md) can reach them.
+-- They sit in their own schema. The server logs in as scrabbler_api, which can only reach that schema
+-- (see README.md).
 create schema if not exists scrabbler;
 set search_path = scrabbler;
 create table if not exists users (

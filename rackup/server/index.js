@@ -1,7 +1,6 @@
 /* Scrabbler's server: sign-in, and saving games to an account. The app works without it.
    Settings come from the environment, never from this public repo. See README.md. */
 import crypto from 'node:crypto';
-import { readFileSync } from 'node:fs';
 import pg from 'pg';
 import nodemailer from 'nodemailer';
 import { attachDatabasePool } from '@vercel/functions';
@@ -14,7 +13,7 @@ const MAX_ITEMS = 6000, MAX_BATCH = 200, MAX_ITEM_BYTES = 40000, MAX_BODY = 4e6;
 
 let pool;
 const db = () => {
-  if (!pool) { pool = new pg.Pool({ connectionString: env.DATABASE_URL, ...(/\.supabase\.com[:/]/.test(env.DATABASE_URL) ? { ssl: { ca: readFileSync(new URL('./supabase-ca.crt', import.meta.url), 'utf8') } } : {}), max: 3, idleTimeoutMillis: 5000 }); pool.on('error', () => {}); attachDatabasePool(pool); }
+  if (!pool) { pool = new pg.Pool({ connectionString: env.DATABASE_URL, max: 3, idleTimeoutMillis: 5000 }); pool.on('error', () => {}); attachDatabasePool(pool); }
   return pool;
 };
 const q = async (sql, args) => (await db().query(sql, args)).rows;
@@ -252,7 +251,7 @@ async function route(req) {
   const url = new URL(req.url, BASE), path = url.pathname.replace(/^\/api\/?/, '').split('/'), at = req.method + ' ' + path.join('/');
   if (path.join('/') === 'status') { const on = p => !!(env.DATABASE_URL && p.id() && p.secret()); return { password: !!env.DATABASE_URL, email: !!(env.DATABASE_URL && canMail()), google: on(PROVIDERS.google), discord: on(PROVIDERS.discord) }; }
   need(env.DATABASE_URL, 'not_ready', 503);
-  // Runs a few times a day (see build.sh), because Supabase pauses a free database that nobody uses for a week.
+  // Runs once a day (see build.sh) to clear out expired sign-ins and codes.
   if (at === 'GET alive') { await sweep(); return { ok: true }; }
   if (at === 'POST auth/signup') return signUp(req, await readBody(req));
   if (at === 'POST auth/password') return signIn(req, await readBody(req));

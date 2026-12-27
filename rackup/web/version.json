@@ -1,13 +1,10 @@
 {
- "code": 11,
- "name": "1.8",
- "size": 3462579,
- "sha256": "7e9aab90c1ce85b0448a39715280914987e72f77c7f8ef4d7a430e846c755bb6",
+ "code": 12,
+ "name": "1.9",
+ "size": 3462599,
+ "sha256": "1d3d4cf8f39804a830a3d70e6cb439df3873542bb93bce39fdf722ac8c7fab62",
  "notes": [
-  "The last turns sit above the keypad, tap one to fix it",
-  "Scores fly into the card",
-  "The Add button takes the player's colour",
-  "Race bars for your open game on Home",
-  "Joined-up lists"
+  "Accounts now save to a new database",
+  "The Players page says when your players are saved to your account"
  ]
 }

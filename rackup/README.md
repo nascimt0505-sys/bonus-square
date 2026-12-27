@@ -13,17 +13,17 @@ Change `APP` in `web/app.js`, plus the names in `web/index.html`, `web/manifest.
 
 ## Accounts
 
-Signing in is optional. `web/account.js` is the app's side, and `server/` is the server, which runs as one Vercel function at `/api/` with a Supabase database.
+Signing in is optional. `web/account.js` is the app's side, and `server/` is the server, which runs as one Vercel function at `/api/` with a Neon Postgres database.
 
-- `server/schema.sql` makes the tables, in a schema called `scrabbler` that Supabase's public API does not serve. The server logs in as `scrabbler_api`, a database user that can only reach that schema.
-- `server/build.sh` packs `web/` and the server for Vercel. It also sets three daily visits to `/api/alive`, because Supabase pauses a free database after about a week without use.
+- `server/schema.sql` makes the tables, in a schema called `scrabbler`. The server logs in as `scrabbler_api`, a database user that can only reach that schema.
+- `server/build.sh` packs `web/` and the server for Vercel. It also sets a daily visit to `/api/alive`, which clears out expired sign-ins and codes.
 - `cd server && npm install && TEST_DATABASE_URL=postgres://… npm test` runs the tests. They erase the `scrabbler` schema, so never point them at the real database.
 
 Settings live in the Vercel project's environment variables, never in this repo:
 
 | Name | For |
 | --- | --- |
-| `DATABASE_URL` | everything |
+| `DATABASE_URL` | everything. Use Neon's pooled address, the `scrabbler_api` login and `sslmode=verify-full` |
 | `GMAIL_USER`, `GMAIL_APP_PASSWORD` | email codes and forgotten passwords (optional) |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Continue with Google (optional) |
 | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | Continue with Discord (optional) |
