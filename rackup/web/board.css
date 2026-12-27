@@ -1,11 +1,11 @@
 /* The board game: board, rack and the choices in the New game sheet. Colours and corners come from app.css. */
-.bgame{gap:8px;padding:0 8px calc(10px + env(safe-area-inset-bottom,0px));user-select:none;-webkit-user-select:none}
+.bgame{gap:8px;padding:0 8px calc(10px + var(--lift,0px) + env(safe-area-inset-bottom,0px));user-select:none;-webkit-user-select:none}
 .bps{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}.bps[data-n="3"]{grid-template-columns:repeat(3,1fr)}
 .bp1{display:flex;align-items:center;gap:8px;padding:7px 12px 7px 8px;border-radius:var(--r2);background:var(--glass);border:1px solid transparent;transition:border-color .3s,background .3s}
 .bp1.on{border-color:var(--pc);background:color-mix(in srgb,var(--pc) 13%,var(--glass))}
 .bp1 span:not(.av){flex:1;font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bp1 b{font-size:24px}
 .bps[data-n="3"] .bp1{gap:6px;padding:6px 8px}.bps[data-n="3"] .bp1 b,.bps[data-n="4"] .bp1 b{font-size:20px}
-.bwrap{--side:min(100%,calc(100vh/var(--z,1) - 306px));--side:min(100%,calc(100dvh/var(--z,1) - 306px));width:var(--side);aspect-ratio:1;margin:auto;overflow:hidden;border-radius:calc(var(--r2)*.6);background:var(--glass);container-type:inline-size;touch-action:none;flex:none;position:relative}
+.bwrap{--side:min(100%,max(230px,calc(100vh/var(--z,1) - 306px - var(--lift,0px))));--side:min(100%,max(230px,calc(100dvh/var(--z,1) - 306px - var(--lift,0px))));width:var(--side);aspect-ratio:1;margin:auto;overflow:hidden;border-radius:calc(var(--r2)*.6);background:var(--glass);container-type:inline-size;touch-action:none;flex:none;position:relative}
 .bwrap.still{margin:0;width:100%;touch-action:auto}.fin{padding:6px}
 .bd{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));grid-template-rows:repeat(15,minmax(0,1fr));width:100%;height:100%;gap:.32cqw;padding:.32cqw;transform-origin:0 0}
 .bd.soft{transition:transform .28s cubic-bezier(.2,.8,.2,1)}

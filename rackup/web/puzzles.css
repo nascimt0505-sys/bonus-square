@@ -18,12 +18,14 @@
 [data-screen=puzzle] .tabs{display:none}
 [data-screen=puzzle] .snack{bottom:auto;top:calc(8px + env(safe-area-inset-top,0px))}
 [data-screen=puzzle] #vPuzzles{padding:0;animation:none}
-.pz-w{display:flex;flex-direction:column;gap:12px;padding:0 14px calc(14px + env(safe-area-inset-bottom,0px));min-height:calc(100vh/var(--z,1) - 64px - env(safe-area-inset-top,0px));min-height:calc(100dvh/var(--z,1) - 64px - env(safe-area-inset-top,0px));
-  --free:calc(100vh/var(--z,1) - 64px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));user-select:none;-webkit-user-select:none}
+.pz-w{display:flex;flex-direction:column;gap:12px;padding:0 14px calc(14px + var(--lift) + env(safe-area-inset-bottom,0px));min-height:calc(100vh/var(--z,1) - 64px - env(safe-area-inset-top,0px));min-height:calc(100dvh/var(--z,1) - 64px - env(safe-area-inset-top,0px));
+  --room:calc(100vh/var(--z,1) - 64px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+  /* --kx is what a taller or raised keyboard takes from the board. On a very small screen the board stops shrinking and the page scrolls. */
+  --kd:calc(var(--kh) - 52px);--kx:calc(var(--kd) + var(--lift));--free:max(min(var(--room),520px),var(--room) - var(--kx));user-select:none;-webkit-user-select:none}
 .pz-b{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
 .pz-b>*{width:100%;flex-shrink:0}
 .pz-l{align-self:center}
-.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.three button{min-height:54px}
+.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.three button{min-height:54px}.pz-p .three button{min-height:calc(var(--kh) + 2px)}
 .pz-end{padding:16px 18px;margin-bottom:10px;text-align:center}.pz-end>b{font-size:22px;font-weight:800}.pz-end .note{font-size:14px;margin-top:4px}.pz-end .note b{color:var(--ink)}
 .pz-end .acts{display:grid;grid-template-columns:1fr 1.4fr;gap:8px;margin-top:12px}.pz-end .acts button{min-height:50px}
 .pz-end.in{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
@@ -41,8 +43,12 @@
 .hw-r .m1,.hk.m1{background:var(--near);color:#0b1626;border-color:transparent;border-radius:50%}.kb .m1{background:var(--near);color:#0b1626;border-radius:50px}
 .hw-r .m0,.hk.m0{color:var(--faint);border-color:transparent;background:var(--glass)}.kb .m0{opacity:.32}
 .flip span{animation:pzFlip .45s both;animation-delay:calc(var(--i)*110ms)}@keyframes pzFlip{0%{transform:rotateX(90deg);opacity:0}}
-.kb{display:grid;gap:7px}.kb>div{display:flex;gap:5px;justify-content:center}
-.kb button{flex:1 1 0;max-width:46px;padding:0;min-height:52px;font-size:17px;border-radius:10px;background:var(--glass2)}.kb .wide{flex:1.6 1 0;max-width:70px;font-size:13px}
+.g-word,.g-cross,.g-midi,.g-big{--kx:calc(var(--kd)*3 + (var(--kg) - 7px)*2 + var(--lift))}.g-fit,.g-layers{--kx:var(--lift)}
+/* the keyboard, as set up for this phone in Settings > Keyboard */
+:root{--kh:var(--khs,clamp(44px,calc(52px + (100vh/var(--z,1) - 844px)*.07),60px));--lift:var(--lifts,0px);--kg:7px;--kf:17px}
+.kb,.su-n,.su-t,.pz-p>.three{margin-left:var(--kl,0);margin-right:var(--kr,0)}
+.kb{display:grid;gap:var(--kg)}.kb>div{display:flex;gap:calc(var(--kg) - 2px);justify-content:center}
+.kb button{flex:1 1 0;max-width:46px;padding:0;min-height:var(--kh);font-size:var(--kf);border-radius:10px;background:var(--glass2)}.kb .wide{flex:1.6 1 0;max-width:70px;font-size:13px}
 
 /* Petals */
 .pt-top{align-self:start}.pt-top .row{justify-content:space-between}.pt-top b{font-size:17px}
@@ -65,7 +71,7 @@
 .su button:focus-visible{box-shadow:inset 0 0 0 2px var(--ink)}
 .su small{display:grid;grid-template-columns:repeat(3,1fr);width:92%;height:92%;font-size:clamp(7px,calc(2.3vw/var(--z,1)),10.5px);line-height:1;color:var(--mute);font-weight:600}.su small i{font-style:normal;display:grid;place-items:center}
 .su-t{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:8px}.su-t button{padding:0;font-size:14px}.su-t [aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.su-n{display:grid;grid-template-columns:repeat(9,1fr);gap:5px}.su-n button{padding:0;min-height:56px;font-size:23px;font-weight:600;line-height:1.05}.su-n small{display:block;font-size:10px;color:var(--mute);min-height:11px}
+.su-n{display:grid;grid-template-columns:repeat(9,1fr);gap:5px}.su-n button{padding:0;min-height:calc(var(--kh) + 4px);font-size:23px;font-weight:600;line-height:1.05}.su-n small{display:block;font-size:10px;color:var(--mute);min-height:11px}
 
 /* Domino Fit */
 .g-fit{--c:min(62px,calc((100vw/var(--z,1) - 40px)/6),calc((var(--free) - var(--res,340px))/6))}
@@ -136,14 +142,31 @@
 .g-big .cx-w{--w:min(560px,100vw/var(--z,1) - 12px,var(--free) - var(--res,308px));width:calc(var(--w));margin:0 calc(50% - (var(--w))/2)}.g-big .cx{gap:1px;max-width:none}.g-big .cx button{font-size:calc(var(--w)/15*.62);border-radius:3px}.g-big .cx>span{border-radius:3px;background:rgba(0,0,0,.6)}.g-big .cx small{left:1px;top:0;font-size:calc(var(--w)/15*.3);line-height:1.1}
 .g-big .cx-w.zoom{overflow:auto;height:calc(var(--w));border-radius:8px}.g-big .zoom .cx{width:175%}.g-big .zoom .cx button{font-size:calc(var(--w)/15*1.02)}.g-big .zoom .cx small{font-size:calc(var(--w)/15*.42);left:2px;top:1px}
 .g-big .cx button:not(.near,.psel){background:color-mix(in srgb,var(--ink) 19%,transparent)}[data-mode=light] .g-big .cx>span{background:rgba(20,20,22,.72)}[data-mode=light] .g-big .cx button:not(.near,.psel){background:#fff}[data-mode=light] .g-big .near{background:color-mix(in srgb,var(--pc) 45%,#fff)}
-.g-big .cx-t{min-height:50px}.g-big .cx-f{flex-wrap:nowrap;gap:6px}.g-big .cx-f button{padding:0 10px;min-height:36px;white-space:nowrap}.g-big .kb button{min-height:46px}
+.g-big .cx-t{min-height:50px}.g-big .cx-f{flex-wrap:nowrap;gap:6px}.g-big .cx-f button{padding:0 10px;min-height:36px;white-space:nowrap}.g-big .kb button{min-height:calc(var(--kh) - 6px)}
 .cx-l button{display:flex;gap:10px;width:100%;text-align:left;background:none;font-weight:500;min-height:40px;padding:4px 6px;border-radius:10px}.cx-l b{min-width:24px;color:var(--mute)}.cx-l .ok{opacity:.45}
 .cx-f{justify-content:center;gap:8px;margin-bottom:9px}.cx-f button{min-height:40px;font-size:13px}
 
+.strong{--near:#6fb7ff!important}.strong :is(.hw-r .m2,.hk.m2,.kb .m2){background:#ff8a2b;color:#1d0d00}
+.dark-dom .dom{background:#2a2b33;color:#fff}.dark-dom .hf .o{background:#fbf7ee}.dark-dom .dom .hf+.hf{border-color:#565867}
+[data-keys=line] .kb .k,[data-keys=line] .kb .wide{background:none;border:1px solid var(--edge2)}[data-keys=bare] .kb :is(.k,.wide){background:none}
+[data-keys=solid] .kb :is(.k,.wide){background:color-mix(in srgb,var(--ink) 17%,transparent)}[data-mode=light][data-keys=solid] .kb :is(.k,.wide){background:#fff}
+.pz-sets{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+
+/* the keyboard page in Settings */
+[data-keyset] .snack{bottom:auto;top:calc(8px + env(safe-area-inset-top,0px))}[data-keyset] .tabs{display:none}[data-keyset] #vSettings{display:flex;flex-direction:column;min-height:100vh;min-height:calc(100dvh/var(--z,1));padding-bottom:0}
+.kbp{position:sticky;bottom:0;z-index:5;margin:auto -18px 0;padding:0 14px calc(14px + var(--lift) + env(safe-area-inset-bottom,0px));background:var(--end,var(--bg));box-shadow:0 -14px 24px var(--end,var(--bg))}
+[data-keyset] #vSettings>.stagger{padding-bottom:34px}.try{display:grid;place-items:center;height:38px;font-size:20px;font-weight:800;letter-spacing:.06em}.try span{font-size:13px;font-weight:600;letter-spacing:0;color:var(--mute)}
+.kslide{display:grid;grid-template-columns:1fr auto;padding:12px 0 8px;font-weight:600}.kslide+.kslide{border-top:1px solid var(--edge)}.kslide output{color:var(--mute);font-variant-numeric:tabular-nums}
+.kslide input{grid-column:1/-1;-webkit-appearance:none;appearance:none;width:100%;height:34px;margin:0;background:linear-gradient(var(--edge2),var(--edge2)) center/100% 4px no-repeat}
+.kslide input::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:var(--ink)}.kslide input::-moz-range-thumb{width:26px;height:26px;border:0;border-radius:50%;background:var(--ink)}
+.gopts .sr{padding:9px 0}.gopts .sr:first-child{border-top:0}.gopts .sr.col .seg{width:auto!important}
+
 /* phone on its side: the board on the left, keys on the right */
 @media(orientation:landscape) and (max-height:520px){
+  :root{--kh:min(var(--khs,46px),50px);--lift:min(var(--lifts,0px),12px)}.pz-w.pz-w{--kx:var(--lift)}.kb,.su-n,.su-t,.pz-p>.three{margin-left:0;margin-right:0}.kbp{position:static}
   [data-screen=puzzle] #vPuzzles{max-width:900px}[data-screen=puzzle] #vPuzzles .gtop{max-width:none;padding-top:4px;padding-bottom:4px}
   .pz-w{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr;gap:8px 22px;--res:16px;min-height:0;height:calc(100vh/var(--z,1) - 56px - env(safe-area-inset-top,0px))}
   .pz-b{grid-row:1/-1;grid-column:1;gap:4px}.pz-l{grid-column:2;justify-self:center}.pz-p{grid-column:2;grid-row:2;align-self:center}
-  .g-petals{--res:140px}.g-trails{--res:118px}.g-cross,.g-midi{--res:86px}.g-big{--res:74px}.g-big .cx-w{--w:min(50vw/var(--z,1),var(--free) - var(--res))}.g-midi .cx button{font-size:14px}.g-midi .cx small{font-size:7px;line-height:1}.g-fours{--res:50px}.tr-top{display:flex;gap:10px;align-items:center;justify-content:center}.tr-top b{font-size:15px}.tr button{font-size:15px}.cx-t{min-height:50px}.g-sides{--res:130px}.g-layers{--res:80px}.kb button{min-height:46px}.fb{margin:0}.fs{margin:20px}.fs button{width:34px;height:34px;margin:-17px;font-size:16px}.pt-found{min-height:34px}.pt-in{min-height:30px;font-size:22px}
+  .g-petals{--res:140px}.g-trails{--res:118px}.g-cross,.g-midi{--res:86px}.g-big{--res:74px}.g-big .cx-w{--w:min(50vw/var(--z,1),var(--free) - var(--res))}.g-midi .cx button{font-size:14px}.g-midi .cx small{font-size:7px;line-height:1}.g-fours{--res:50px}.tr-top{display:flex;gap:10px;align-items:center;justify-content:center}.tr-top b{font-size:15px}.tr button{font-size:15px}.cx-t{min-height:50px}.g-sides{--res:130px}.g-layers{--res:80px}.fb{margin:0}.fs{margin:20px}.fs button{width:34px;height:34px;margin:-17px;font-size:16px}.pt-found{min-height:34px}.pt-in{min-height:30px;font-size:22px}
   .pt .petal{font-size:19px}.su button{font-size:16px}.hw{gap:4px}.hw-r{gap:4px}.hw-r span{font-size:20px;border-radius:9px}.ly{gap:4px}}
+[data-size=xl] .kb .wide{font-size:11.5px}

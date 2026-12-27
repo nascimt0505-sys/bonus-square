@@ -2,7 +2,7 @@
    To rename the app, change APP here, the two names in index.html, manifest.webmanifest and android strings.xml. */
 (function(){
 'use strict';
-const APP='Scrabbler',VERSION='3.5';
+const APP='Scrabbler',VERSION='3.6';
 const WEB_URL='https://scrabbler-app.vercel.app/',OLD_HOST='rack-up-friends.vercel.app';  // used in invites sent from the Android app
 const MIN_PLAYERS=2,MAX_PLAYERS=4;
 const $=id=>document.getElementById(id);
@@ -20,6 +20,8 @@ const IC={
   look:'<path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 2-2 0-1.5-1-1.7-1-2.8 0-.9.7-1.7 1.7-1.7H17a4 4 0 0 0 4-4C21 6.2 17 3 12 3z"/><circle cx="8" cy="10" r=".8"/><circle cx="12.5" cy="7.5" r=".8"/><circle cx="16.5" cy="10" r=".8"/>',
   type:'<path d="M4 18L9 6l5 12M5.7 14h6.6"/><path d="M20 18v-6M20 15a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z"/>',
   screen:'<rect x="6" y="3" width="12" height="18" rx="2.5"/><path d="M9 7h6M9 14h.01M12 14h.01M15 14h.01M9 17h.01M12 17h.01M15 17h.01"/>',
+  games:'<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
+  keys:'<rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M7 10h.01M10.300 10h.01M13.700 10h.01M17 10h.01M8.500 14.200h7"/>',
   house:'<path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="8.5"/>',
   sound:'<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>'};
 const ico=k=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
@@ -80,10 +82,17 @@ const myTheme=k=>k==set.theme||LOOKS.some(l=>l[1].theme==k&&myLook(l))||!LOOKS.s
 
 /* ---------- settings ---------- */
 const SKEY='ru-set',DBKEY='ru-v1';
-const DEF={dv:2,mode:'dark',theme:'dusk',accent:'sage',hue:200,font:'modern',numw:'light',corner:'round',card:'line',size:'m',confetti:true,board:true,crown:true,alerts:true,bingo:true,racks:true,glow:true,motion:'full',lay:'tiles',kp:'m',hand:'right',ko:'phone',timer:0,sound:true,buzz:true,wake:true,zoomin:true,sq:'soft',tile:'maple',conf:'mix',crownk:'gold',pack:'wood',g1:225,g2:320,grich:'mid',gflip:false,fill:'mid',edge:'auto',space:'mid',keys:'tile',bar:'auto'};
+const DEF={dv:2,mode:'dark',theme:'dusk',accent:'sage',hue:200,font:'modern',numw:'light',corner:'round',card:'line',size:'m',confetti:true,board:true,crown:true,alerts:true,bingo:true,racks:true,glow:true,motion:'full',lay:'tiles',kp:'m',hand:'right',ko:'phone',timer:0,sound:true,buzz:true,wake:true,zoomin:true,sq:'soft',tile:'maple',conf:'mix',crownk:'gold',pack:'wood',g1:225,g2:320,grich:'mid',gflip:false,fill:'mid',edge:'auto',space:'mid',keys:'tile',bar:'auto',bhints:3,...window.PUZ.defaults};
 // Dusk became the default in 2.1. Settings from before that have no dv: if they still had the old default look, they move to Dusk once.
 const newLook=o=>{if(!o.dv){o.dv=2;const [d]=LOOKS,c=LOOKS.find(l=>l[0]=='Classic');if(Object.keys(c[1]).every(k=>(o[k]??c[1][k])==c[1][k]))Object.assign(o,d[1]);else o.corner??='soft',o.theme??='classic'}return o};
 let set={...DEF};
+// The keyboard belongs to this phone, so it is kept apart from the settings that follow an account. kh 0 lets the screen decide the key height.
+const KBKEY='ru-kb',KBDEF={kh:0,klift:0,kw:0,kside:'mid',kgap:'mid',kfont:'m',klay:'qwerty',kent:'left',ktap:true};
+let KB={...KBDEF};
+try{const o=JSON.parse(localStorage.getItem(KBKEY));if(o)Object.keys(KBDEF).forEach(k=>{if(typeof o[k]==typeof KBDEF[k])KB[k]=o[k]})}catch(e){}
+const optOf=k=>k in KBDEF?KB[k]:set[k];
+function setOpt(k,v){const def=k in KBDEF?KBDEF:DEF;if(typeof def[k]=='number')v=+v;if(def==KBDEF)KB[k]=v;else set[k]=v}
+const saveKB=()=>{try{localStorage.setItem(KBKEY,JSON.stringify(KB))}catch(e){}};
 try{const s=JSON.parse(localStorage.getItem(SKEY));if(s)Object.assign(set,newLook(s))}catch(e){}
 if(set.lay!=='tiles'&&set.lay!=='list'&&set.lay!=='focus')set.lay='tiles';
 const saveSet=()=>{try{localStorage.setItem(SKEY,JSON.stringify(set))}catch(e){}window.ACCT?.touch()};
@@ -95,6 +104,7 @@ function applyLook(){const light=isLight(),t=THEMES[set.theme]||THEMES.classic,s
   css('--bg',bg);css('--page',t[4]&&pageOf(t,light));css('--end',end);
   R.dataset.edge=set.edge!='auto'?set.edge:st?'fade':'line';R.dataset.bar=set.bar!='auto'?set.bar:st?'open':'box';R.dataset.bg=t[4]?'grad':'flat';css('--bg2',light?'#ffffff':t[2]);
   css('--acc',own&&`hsl(${+set.hue} ${light?'65% 36%':'72% 68%'})`);css('--acc2',own&&`hsl(${+set.hue} ${light?'60% 62%':'80% 84%'})`);css('--accInk',own&&(light?'#fff':'#0d0d10'));
+  const one=KB.kside!='mid',w=one?Math.min(0,KB.kw):+KB.kw,far=46+Math.max(0,KB.kw)/2;css('--khs',KB.kh&&KB.kh+'px');css('--lifts',KB.klift&&KB.klift+'px');css('--kl',(KB.kside=='right'?far:w)+'px');css('--kr',(KB.kside=='left'?far:w)+'px');css('--kg',{low:4,mid:7,high:10}[KB.kgap]+'px');css('--kf',{s:15,m:17,l:22}[KB.kfont]+'px');
   document.querySelector('meta[name=theme-color]')?.setAttribute('content',bg);
   try{localStorage.setItem('ru-look',JSON.stringify({css:R.style.cssText,data:{...R.dataset}}))}catch(_){}// index.html uses this to paint the right look at once
   try{window.Android?.setBars?.(bg,!light);if(st)window.Android?.setPage?.(bg,end)}catch(_){}}
@@ -193,7 +203,7 @@ const FEEL={
   win:[()=>{tune([62,66,69,71,74],.11,.24,.13);[62,69,78,81].forEach(n=>note(hz(n),.62,.9,.1));tune([86,90],.1,.4,.05)},[14,96,14,96,14,96,14,96,14,170,70]],
   tie:[()=>{tune([62,69,64,71],.13,.24,.12);[62,69,74].forEach(n=>note(hz(n),.6,.7,.1))},[20,110,20,110,40]]};
 let pend=false;// true while a press is being handled and nothing has answered it yet
-function feel(kind,arg){pend=false;const [sound,pat,fx]=FEEL[kind];
+function feel(kind,arg){pend=false;if(!KB.ktap&&(kind=='key'||kind=='del'))return;const [sound,pat,fx]=FEEL[kind];
   if(set.sound)try{audio();sound(arg)}catch(_){}
   if(set.buzz&&pat.length)try{window.Android?.haptic?window.Android.haptic(fx||'',pat.join(',')):navigator.vibrate?.(pat)}catch(_){}}
 const canBuzz=()=>!!(window.Android?.haptic||navigator.vibrate);// iPhones don't let web pages vibrate
@@ -236,7 +246,7 @@ setInterval(()=>{if(view!='game'||!G||G.S.end||mode!='turn')return;const e=$('tm
   if(x.late&&!tBuzzed){tBuzzed=true;feel('time');toast("Time's up for "+G.S.players[G.S.cur])}},500);
 
 /* ---------- views ---------- */
-function show(v){view=v;setPage=openRow=lookTab='';window.YOU?.reset();if(v!='game')turnPhone(false);R.dataset.screen=v=='game'?'game':'main';
+function show(v){view=v;setPage=openRow=lookTab=setFrom='';R.removeAttribute('data-keyset');window.YOU?.reset();if(v!='game')turnPhone(false);R.dataset.screen=v=='game'?'game':'main';
   ['home','stats','players','settings','game','puzzles'].forEach(k=>{const el=$('v'+k[0].toUpperCase()+k.slice(1));el.hidden=k!=v});
   document.querySelectorAll('#tabs [data-tab]').forEach(b=>b.dataset.tab==(v=='puzzles'?'home':v)?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   wake(v=='game'&&!!G&&!G.S.end);render(true);if(v=='game')scrollTo?.(0,0)}
@@ -261,7 +271,7 @@ function renderHome(){
   if(cur)o+=stag(`<button type="button" class="cont" data-open="${cur.id}"><div class="row"><span class="mono">${NET.role=='host'&&NET.rg&&NET.rg.id==cur.id?'<span class="live-dot"></span>Live · ':''}Continue</span><span class="mono">${roundLabel(cur)}</span></div><b>${esc(cur.S.players[cur.S.cur])}'s turn</b>${raceHTML(cur)}</button>`,i++);
   const onl=window.ONLINE?.home();if(onl)o+=stag(onl,i++);
   o+=stag(`<button type="button" class="big ${cur?'glass':'pri'} start" data-new>New game</button>`,i++);
-  if(window.PUZ)o+=stag(window.PUZ.card(),i++);
+  if(set.pzHome)o+=stag(window.PUZ.card(),i++);
   o+=stag(`<div class="tools">${[['words','book','Word check'],['pick','pick',"Who's first"]].map(([k,ic,l])=>`<button type="button" class="tool" data-tool="${k}">${ico(ic)}<span>${l}</span></button>`).join('')}<button type="button" class="tool" id="joinBtn">${ico('link')}<span>Join a game</span></button></div>`,i++);
   const lb=leaderboard();
   if(set.board&&lb.rows.length){o+=stag(`<div class="sec"><span class="mono">${lb.week?'This week':'Leaderboard'}</span></div>`,i++);
@@ -315,8 +325,8 @@ function playersHTML(){const ps=playerList();return [`<div class="sec"><span cla
     :`<div class="glass empty"><b>No players yet</b><p class="note">Players are saved when you start a game, or add one here.</p></div>`,
   `<p class="fine">${window.ACCT?.me?'Players are saved to your account.':'Players live only on this phone.'} Mark one as you to give them the profile page.</p>`]}
 /* settings */
-const seg=(k,list)=>`<span class="seg" data-opt="${k}">${list.map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${String(set[k])==String(v)}">${l}</button>`).join('')}</span>`;
-const tg=(k,label)=>`<button type="button" class="tg" role="switch" data-sw="${k}" aria-checked="${!!set[k]}" aria-label="${label}"></button>`;
+const seg=(k,list)=>`<span class="seg" data-opt="${k}">${list.map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${String(optOf(k))==String(v)}">${l}</button>`).join('')}</span>`;
+const tg=(k,label)=>`<button type="button" class="tg" role="switch" data-sw="${k}" aria-checked="${!!optOf(k)}" aria-label="${label}"></button>`;
 const swatch=(attr,v,on,style,label)=>`<button type="button" ${attr}="${v}" aria-pressed="${on}" style="${style}" aria-label="${label}"></button>`;
 function previewHTML(){const card=(n,v,sub,c,on)=>`<div class="pcard${on?' on':''}" style="--pc:${c}"><span class="top">${avHTML(n,c,'','sm')}<span class="nm">${n}</span>${on?'<span class="tag">Up</span>':''}</span><span class="num sc">${v}</span><span class="sub">${sub}</span></div>`;
   return `<div class="preview" aria-hidden="true"><div class="cards">${card('Ana',214,'Last +36',PAL[1],true)}${card('Ben',187,'Last +22',PAL[0],false)}</div></div>`}
@@ -325,14 +335,16 @@ let setPage='',setTop=0;
 const SETPAGES={
   looks:['Looks and colours','look',()=>{const l=LOOKS.find(([,o])=>Object.keys(o).every(k=>set[k]==o[k]));return (l?l[0]:'Your own mix')+' · '+{dark:'Dark',light:'Light',auto:'Auto'}[set.mode]}],
   style:['Text and tiles','type',()=>FONTS.find(f=>f[0]==set.font)[1]+' font · '+{m:'Normal',l:'Large',xl:'Extra large'}[set.size]+' text'],
-  screen:['Screen layout','screen',()=>({tiles:'Tiles',list:'List',focus:'Focus'})[set.lay]+' · '+{s:'Small',m:'Medium',l:'Large'}[set.kp]+' keypad'],
+  screen:['Screen layout','screen',()=>({tiles:'Tiles',list:'List',focus:'Focus'})[set.lay]+' layout · Crown '+(set.crown?'on':'off')],
+  keys:['Keyboard','keys',()=>KEYLAY.find(l=>l[0]==KB.klay)[1]+' · '+(KB.kh?KB.kh+' high':'Fits itself')+(KB.klift?' · Raised':'')],
+  games:['Games','games',()=>{const n=window.PUZ.GAMES.filter(g=>window.PUZ.shown(g)).length;return `Board game · ${n} puzzle${n==1?'':'s'}`}],
   rules:['House rules','house',()=>(set.timer?set.timer/60+' min timer':'No timer')+' · '+(set.racks?'Leftover tiles counted':'Leftover tiles skipped')],
   feel:['Sound and motion','sound',()=>'Sounds '+(set.sound?'on':'off')+(canBuzz()?' · Vibration '+(set.buzz?'on':'off'):'')]};
 const srow=(label,note,control)=>`<div class="sr"><span>${label}${note?`<small>${note}</small>`:''}</span>${control}</div>`;
 // One line per choice: the name, what it is set to, and the options underneath once it is tapped. One line is open at a time.
 let openRow='';
 const fold=(k,label,note,value,body)=>`<div class="fold${openRow==k?' open':''}"><button type="button" class="sr" data-fold="${k}" aria-expanded="${openRow==k}"><span>${label}${note?`<small>${note}</small>`:''}</span><span class="val">${value}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></button>${openRow==k?`<div class="in">${body()}</div>`:''}</div>`;
-const pickrow=(k,label,note,list)=>fold(k,label,note,(list.find(([v])=>String(v)==String(set[k]))||list[0])[1],()=>seg(k,list));
+const pickrow=(k,label,note,list)=>fold(k,label,note,(list.find(([v])=>String(v)==String(optOf(k)))||list[0])[1],()=>seg(k,list));
 const ssec=t=>`<div class="sec"><span class="mono">${t}</span></div>`;
 let lookTab='';// 'grad' or 'solid'; empty means the kind that is in use
 const PAGEHTML={
@@ -363,14 +375,26 @@ const PAGEHTML={
   screen:()=>[ssec('In a game'),`<div class="glass set">${pickrow('lay','Player layout','',[['tiles','Tiles'],['list','List'],['focus','Focus']])}
       ${srow('Crown on the leader','',tg('crown','Crown on the leader'))}
       ${srow('Keep screen on','',tg('wake','Keep screen on'))}</div>`,
-    ssec('Keypad'),`<div class="glass set">${pickrow('keys','Key style','',[['tile','Tiles'],['line','Outline'],['bare','Plain'],['solid','Solid']])}
-      ${pickrow('kp','Size','',[['s','Small'],['m','Medium'],['l','Large']])}
-      ${pickrow('hand','Add button side','',[['right','Right'],['left','Left']])}
-      ${pickrow('ko','Key order','',[['phone','1 2 3 on top'],['calc','7 8 9 on top']])}</div>`,
-    ssec('Board'),`<div class="glass set">${pickrow('sq','Bonus squares','',[['soft','Soft'],['bold','Bright'],['mono','Plain']])}
-      ${srow('Zoom in when placing','',tg('zoomin','Zoom in when placing'))}</div>`,
     ssec('Around the app'),`<div class="glass set">${pickrow('bar','Bottom bar','',[['auto','Match look'],['open','No box'],['box','Box']])}
       ${srow('Leaderboard on Home','',tg('board','Leaderboard on Home'))}</div>`],
+  keys:()=>[ssec('Fit your phone'),`<div class="glass set">${slide('kh','Key height',36,72)}${slide('klift','Raise it',0,80)}${slide('kw','Side space',-10,40)}</div>`,
+    ssec('Letter keys'),`<div class="glass set">${pickrow('kside','One hand','',[['left','Left'],['mid','Off'],['right','Right']])}
+      ${pickrow('kgap','Gaps between keys','',[['low','Small'],['mid','Medium'],['high','Large']])}
+      ${pickrow('kfont','Letter size','',[['s','Small'],['m','Medium'],['l','Large']])}
+      ${pickrow('klay','Letter order','',KEYLAY)}
+      ${pickrow('kent','Enter key','',[['left','Left'],['right','Right']])}</div>`,
+    ssec('Number keys for scores'),`<div class="glass set">${pickrow('kp','Size','',[['s','Small'],['m','Medium'],['l','Large']])}
+      ${pickrow('hand','Add button side','',[['right','Right'],['left','Left']])}
+      ${pickrow('ko','Key order','',[['phone','1 2 3 on top'],['calc','7 8 9 on top']])}</div>`,
+    ssec('Both'),`<div class="glass set">${pickrow('keys','Key style','',[['tile','Tiles'],['line','Outline'],['bare','Plain'],['solid','Solid']])}
+      ${srow('Sound and buzz on keys','',tg('ktap','Sound and buzz on keys'))}
+      <button type="button" class="sr" id="sKeys"><span>Put the keyboard back<small>Everything on this phone except number keys and style</small></span><span class="go">›</span></button></div>`],
+  games:()=>[ssec('Board game'),`<div class="glass set">${pickrow('sq','Bonus squares','',[['soft','Soft'],['bold','Bright'],['mono','Plain']])}
+      ${srow('Zoom in when placing','',tg('zoomin','Zoom in when placing'))}
+      ${pickrow('bhints','Hints per game','Against the computer',[[0,'None'],[3,'3'],[5,'5'],[10,'10']])}</div>`,
+    ssec('All puzzles'),`<div class="glass set">${srow('Puzzles on Home','',tg('pzHome','Puzzles on Home'))}
+      ${srow('Clock while playing','',tg('pzClock','Clock while playing'))}</div>`,
+    ssec('Each puzzle'),`<div class="glass set">${window.PUZ.GAMES.map(g=>fold('g-'+g.id,g.name,'',window.PUZ.shown(g)?'':'Hidden',()=>`<div class="gopts">${window.PUZ.options(g).map(([k,label,note,,list])=>list?`<div class="sr col"><span>${label}${note?`<small>${note}</small>`:''}</span>${seg(k,list)}</div>`:srow(label,note,tg(k,label))).join('')}</div>`)).join('')}</div>`],
   rules:()=>[`<div class="glass set one">${pickrow('timer','Turn timer','Buzzes at zero',[[0,'Off'],[60,'1 min'],[120,'2 min'],[180,'3 min'],[300,'5 min']])}
       ${srow('+50 bingo key','Off swaps it for a Clear key',tg('bingo','Bingo key'))}
       ${srow('Count leftover tiles','Asks for each rack when a game ends',tg('racks','Count leftover tiles'))}</div>`],
@@ -378,6 +402,13 @@ const PAGEHTML={
       ${srow('Vibration',canBuzz()?'':'Not available in this browser',canBuzz()?tg('buzz','Vibration'):'')}
       ${pickrow('motion','Animations','',[['full','Full'],['reduced','Reduced']])}
       ${srow('Confetti for the winner','',tg('confetti','Confetti'))}</div>`]};
+const KEYLAY=[['qwerty','Qwerty'],['azerty','Azerty'],['qwertz','Qwertz'],['abc','A to Z']];
+const slideVal=k=>k=='kh'&&!KB.kh?'Automatic':k!='kh'&&!KB[k]?'Normal':(k!='kh'&&KB[k]>0?'+':'')+KB[k];
+const autoKey=()=>{const e=document.querySelector('.kbp button');return e?Math.round(parseFloat(getComputedStyle(e).minHeight)):52};
+const slide=(k,label,min,max)=>`<div class="kslide"><label for="s-${k}">${label}</label><output id="o-${k}">${slideVal(k)}</output><input type="range" id="s-${k}" data-kb="${k}" min="${min}" max="${max}" value="${k=='kh'&&!KB.kh?52:KB[k]}"></div>`;
+// The keyboard itself, sitting exactly where it does in a puzzle, so each change can be seen and tried at once.
+let tryText='';
+const keysPreview=()=>`<div class="kbp" aria-label="Try the keyboard"><div class="try" id="tryT">${esc(tryText.toUpperCase())||'<span>Tap the keys to try them</span>'}</div>${window.PUZ.keyboard({enter:true})}</div>`;
 // The controls for "Your own", shown under the gradients while it is on.
 const hueRow=(k,label)=>`<label class="hue"><small>${label}</small><input type="range" data-hue="${k}" min="0" max="359" value="${+set[k]}" aria-label="${label}" class="on"></label>`;
 const ownHTML=()=>`<div class="glass set own"><div class="sr col">${hueRow('g1','Top colour')}${hueRow('g2','Bottom colour')}</div>
@@ -393,22 +424,28 @@ function renderSettings(still){const pg=SETPAGES[setPage];
     ssec('Games and help'),
     `<div class="glass set">${golink('sJoin',"Join a friend's game",'Watch live scores with a code')}${golink('sBackup','Back up or restore','Move games to a new phone')}${golink('sRules','How to play and score')}${golink('sAbout','About and privacy')}${golink('sReset','Reset settings')}</div>`,
     `<p class="fine">${APP} ${VERSION} · made for friends</p>`];
-  $('vSettings').innerHTML=`<div class="stagger${still===true?' still':''}">`+parts.filter(Boolean).map(stag).join('')+`</div>`}
-function goSetPage(k){if(k)setTop=scrollY;setPage=k;openRow=lookTab='';render(true);scrollTo?.(0,k?0:setTop)}
+  $('vSettings').innerHTML=`<div class="stagger${still===true?' still':''}">`+parts.filter(Boolean).map(stag).join('')+`</div>`+(setPage=='keys'?keysPreview():'');
+  R.toggleAttribute('data-keyset',setPage=='keys');if(setPage=='keys'&&!KB.kh){const e=$('s-kh');if(e)e.value=autoKey()}}
+let setFrom='';// where Settings was opened from, when that was an open puzzle
+function openSettingsAt(k,row=''){closeSheets();const from=view;show('settings');setFrom=from=='puzzles'?from:'';goSetPage(k);if(row){openRow=row;renderSettings(true);document.querySelector('.fold.open')?.scrollIntoView({block:'center'})}}
+function goSetPage(k){if(!k&&setFrom){const v=setFrom;setFrom='';return show(v)}if(k)setTop=scrollY;setPage=k;tryText='';openRow=lookTab='';render(true);scrollTo?.(0,k?0:setTop)}
 $('vSettings').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,k=b.closest('[data-opt]')?.dataset.opt;
   const open={sJoin:openJoin,sBackup:openBackup,sRules:openRules,sAbout:openAbout,sUpdate:()=>openUpdate(),sAcct:()=>window.ACCT.open()}[b.id];if(open)return open()
   if(d.page)return goSetPage(d.page);if(b.id=='sBack')return goSetPage('');
   if(d.fold){openRow=openRow==d.fold?'':d.fold;return renderSettings(true)}
   if(d.ltab){lookTab=d.ltab;return renderSettings(true)}
-  if(k){set[k]=k=='timer'?+d.v:d.v;if(k=='timer')resetTimer()}
+  if(d.k&&b.closest('.kbp')){if(d.k=='del')tryText=tryText.slice(0,-1);else if(d.k=='enter')tryText='';else tryText=(tryText+d.k).slice(-14);
+    feel(d.k=='del'?'del':'key',4);$('tryT').innerHTML=esc(tryText.toUpperCase())||'<span>Tap the keys to try them</span>';return}
+  if(k){setOpt(k,d.v);if(k=='timer')resetTimer()}
   else if(d.look)Object.assign(set,LOOKS[+d.look][1]);else if(d.themeK)set.theme=d.themeK;else if(d.acc)set.accent=d.acc;
   else if(b.id=='sDice'){set.g1=Math.random()*360|0;set.g2=(set.g1+40+Math.random()*280|0)%360;feel('tick')}
-  else if(d.sw){set[d.sw]=!set[d.sw];feel(set[d.sw]?'on':'off')}
-  else if(b.id=='sReset'){const old=set;set={...DEF};toast('Settings reset','Undo',()=>{set=old;saveSet();applyLook();render()})}
+  else if(d.sw){if(d.sw.startsWith('show')&&set[d.sw]&&window.PUZ.GAMES.filter(g=>window.PUZ.shown(g)).length<2)return oops('Keep at least one puzzle');setOpt(d.sw,!optOf(d.sw));feel(optOf(d.sw)?'on':'off')}
+  else if(b.id=='sKeys'){const old=KB;KB={...KBDEF};toast('Keyboard put back','Undo',()=>{KB=old;saveKB();applyLook();render()})}
+  else if(b.id=='sReset'){const old=set,oldKB=KB;set={...DEF};KB={...KBDEF};toast('Settings reset','Undo',()=>{set=old;KB=oldKB;saveSet();saveKB();applyLook();render()})}
   else return;
-  saveSet();applyLook();renderSettings(true)});
-$('vSettings').addEventListener('input',e=>{const h=e.target.dataset.hue;if(h){if((set[h]/15|0)!=(e.target.value/15|0))feel('tick');set[h]=+e.target.value;return applyLook()}if(e.target.id!='hue')return;if((set.hue/15|0)!=(e.target.value/15|0))feel('tick');set.accent='custom';set.hue=+e.target.value;e.target.classList.add('on');applyLook()});
-$('vSettings').addEventListener('change',e=>{if(e.target.id=='hue'||e.target.dataset.hue){saveSet();renderSettings(true)}});
+  saveSet();saveKB();applyLook();renderSettings(true)});
+$('vSettings').addEventListener('input',e=>{const s=e.target.dataset.kb;if(s){KB[s]=+e.target.value;$('o-'+s).textContent=slideVal(s);return applyLook()}const h=e.target.dataset.hue;if(h){if((set[h]/15|0)!=(e.target.value/15|0))feel('tick');set[h]=+e.target.value;return applyLook()}if(e.target.id!='hue')return;if((set.hue/15|0)!=(e.target.value/15|0))feel('tick');set.accent='custom';set.hue=+e.target.value;e.target.classList.add('on');applyLook()});
+$('vSettings').addEventListener('change',e=>{if(e.target.dataset.kb)return saveKB();if(e.target.id=='hue'||e.target.dataset.hue){saveSet();renderSettings(true)}});
 window.matchMedia?.('(prefers-color-scheme: light)').addEventListener?.('change',()=>{applyLook();if(view=='settings')renderSettings(true)});
 
 /* list clicks (home, stats, players) */
@@ -927,7 +964,7 @@ function boot(){checkWide();applyLook();load();const hash=location.hash||'';
     sw.register('sw.js').then(reg=>document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible'&&now()-look>LOOK_GAP){look=now();reg.update().catch(()=>{})}})).catch(()=>{});
     if(had)sw.addEventListener('controllerchange',()=>setAvail({web:true}))}}// a new version took over behind this page
 /* What account.js needs. */
-const kit={uid,gAv,pcol,countUp,loadWords,openWords,openRules,after,finishGame,inGame:()=>view=='game',addGame(g){DB.games.push(g);DB.curId=g.id;openGame(g.id)},openGame,closeSheets,
+const kit={get KB(){return KB},openSettingsAt,uid,gAv,pcol,countUp,loadWords,openWords,openRules,after,finishGame,inGame:()=>view=='game',addGame(g){DB.games.push(g);DB.curId=g.id;openGame(g.id)},openGame,closeSheets,
   // for online.js: show a game that isn't one of the saved ones, or draw things again after news
   swap(g){const same=G&&G.id==g.id;if(!same)closeSheets();G=g;mode='turn';view=='game'?renderGame():show('game')},
   finished(g,had){closeSheets();G=g;mode='turn';show('game');window.YOU?.news(had);celebrate(g)},

@@ -174,7 +174,7 @@ button:disabled{opacity:.35;cursor:default;transform:none}
 .gtop .ttl small{font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:var(--faint);text-transform:uppercase}
 .ib{min-width:44px;min-height:44px;padding:0 12px;border-radius:22px;border:1px solid var(--edge);font-size:13px}
 .ib svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
-.gw{max-width:600px;margin:0 auto;padding:0 14px calc(14px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;min-height:calc(100vh / var(--z,1) - 64px);min-height:calc(100dvh / var(--z,1) - 64px)}
+.gw{max-width:600px;margin:0 auto;padding:0 14px calc(14px + var(--lift,0px) + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;min-height:calc(100vh / var(--z,1) - 64px);min-height:calc(100dvh / var(--z,1) - 64px)}
 .netbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-radius:16px;margin-bottom:10px;font-size:12px;font-weight:700}
 .netbar .mono{color:var(--mute)}
 .cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}

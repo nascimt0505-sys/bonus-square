@@ -7,7 +7,7 @@ const E=window.ENGINE,A=window.ART,$=id=>document.getElementById(id);
 const K=()=>window.RU.kit,set=()=>window.RU.set,cur=()=>window.RU.G,esc=s=>K().esc(s);
 const svg=d=>`<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const BOTS={easy:{name:'Pip',art:'fern',col:'#5fd6a0',label:'Easy',note:'Short, everyday words'},mid:{name:'Robin',art:'blue',col:'#5ab8ff',label:'Medium',note:'Good words, misses some'},hard:{name:'Max',art:'prof',col:'#a98bff',label:'Hard',note:'Knows every word'}};
-const HINTS=3,SWAP_MIN=7;
+const SWAP_MIN=7;
 const alone=B=>B.bots.filter(b=>!b).length==1,isCpu=g=>!!(g&&g.B&&g.B.bots.some(Boolean));
 
 /* ---------- words ---------- */
@@ -174,7 +174,7 @@ function openSwap(){const g=cur();if(!myTurn(g))return;U.pend=[];redraw();const 
     <button type="button" class="big glass" id="xPass" style="margin-top:10px">Pass this turn</button>`};draw();
   w.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(b){const s=+b.dataset.x;pick.has(s)?pick.delete(s):pick.add(s);k.feel('tick');return draw()}
     const id=e.target.closest('button')?.id;if(id!='xGo'&&id!='xPass')return;if(cur()!==g||g.S.turns.length!=n)return k.closeTop();const sw=[...pick].map(s=>U.slots[s]).join('');k.closeTop();k.feel('pass');commit(g,id=='xGo'?{swap:sw}:null)})}
-function menu(){const g=cur(),k=K(),left=HINTS-g.B.hints,cpu=isCpu(g);let arm=false;
+function menu(){const g=cur(),k=K(),left=set().bhints-g.B.hints,cpu=isCpu(g);let arm=false;
   const w=k.sheet(`<div class="menu">${cpu?`<button type="button" id="mHint"${left>0&&myTurn(g)?'':' disabled'}>Show me a word <small>${left>0?left+' left this game':'none left'}</small></button>`:''}
     <button type="button" id="mHist"${g.S.turns.length?'':' disabled'}>Words played</button><button type="button" id="mLeft"${covered(g)?' disabled':''}>Tiles still to come</button><button type="button" id="mRules">How to play and score</button>${g.M?window.ONLINE.quiet(g)?'<button type="button" id="mEnd" data-do="end">End this game <small>no turn from them in a week</small></button>':'<button type="button" id="mEnd" data-do="resign">Give up <small>they win</small></button>':'<button type="button" id="mEnd">End this game <small>leftover tiles come off</small></button>'}</div>`,{title:'Game'});
   w.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!b.id)return;if(b.id=='mEnd'&&!arm){arm=true;b.firstChild.textContent=b.dataset.do=='resign'?'Tap again to give up ':'Tap again to end it ';return}

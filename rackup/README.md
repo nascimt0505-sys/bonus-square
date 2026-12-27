@@ -15,6 +15,8 @@ Change `APP` in `web/app.js`, plus the names in `web/index.html`, `web/manifest.
 
 `web/puzzles.js` holds ten daily games and a weekly crossword and `web/puzzles.css` their look. The date picks the puzzle, so everyone gets the same one and nothing is downloaded. Sudoku, Domino Fit and Layers are made on the phone from the date: changing their makers changes puzzles people may have half finished. The word games read `web/puzdata.js`, made by `tools/make-puzzles.mjs`. Fours, Word Trails, Quick Cross, Midi Cross and the weekly Sunday Cross are written by hand in `tools/handmade.mjs`, with crossword clues in `tools/clues.mjs`; `tools/make-handmade.mjs` checks them, lays out the Word Trails boards and writes `web/puzhand.js`. To add puzzles, put them at the end of a list, run the script, and add a `[start day, new length]` line to `ADDED` in `web/puzzles.js` (for Sunday Cross the start is a week number). Never change an old line or entry, because that would move or change puzzles people may have half finished.
 
+Each game's choices are listed in `OPTS` in `web/puzzles.js`. A line there adds the switch to Settings > Games and its starting value; read it with `opt(name)`. Every game in `GAMES` also gets a "Show this puzzle" switch. Draw letter keys with `keyboard({enter, key})`, and set `--kx` in `puzzles.css` for a game with three rows of keys, so the board gives way when the keyboard is taller or raised. The keyboard's own settings (`KB` in `web/app.js`, saved as `ru-kb`) stay on the phone and are not synced.
+
 The rules are common puzzle types, but the names, artwork and puzzles are our own. Never copy a newspaper's puzzles, names or look.
 
 ## The You page
