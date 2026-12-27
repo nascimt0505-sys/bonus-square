@@ -61,3 +61,7 @@ Put a `keystore.properties` file (never committed) in `android/`, raise the vers
 **Check for updates** in the app's Settings reads `version.json` from scrabbler-app.vercel.app, so friends can update as soon as `web/` is published. Every release needs a higher `versionCode` and the same signing key.
 
 Scrabble is a trademark of Hasbro, Inc. in the US and Canada and of Mattel elsewhere. This app is not affiliated with them.
+
+## Saying words out loud
+
+Word check has a button that says the word, and an easy spelling such as KAM-ee-oh. `web/say.js` holds the logic and `web/saydata.js` the sounds, which load the first time Word check opens. The data comes from the CMU Pronouncing Dictionary (its licence is at the top of the file and must stay there). To rebuild it, run `node tools/make-say.mjs <folder of the npm package cmu-pronouncing-dictionary>`; short and unusual words are written by hand in that script. Browsers speak with `speechSynthesis`; the Android app uses the phone's own voice through `Voice.java`, because Android's WebView has no speech of its own.

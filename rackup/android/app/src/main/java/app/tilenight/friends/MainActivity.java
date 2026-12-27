@@ -29,6 +29,7 @@ public class MainActivity extends Activity {
   private FrameLayout root;
   private Updater updater;
   private Photos photos;
+  private Voice voice;
   private volatile String signIn = "";  // what came back from a browser sign-in, until the page takes it
 
   @Override protected void onCreate(Bundle b) {
@@ -43,6 +44,7 @@ public class MainActivity extends Activity {
     updater = new Updater(this, state -> runOnUiThread(() -> web.evaluateJavascript("window.onAppUpdate&&window.onAppUpdate(" + state + ")", null)));
     web.addJavascriptInterface(new Bridge(), "Android");
     photos = new Photos(this);
+    voice = new Voice(this, () -> runOnUiThread(() -> web.evaluateJavascript("window.onNoVoice&&window.onNoVoice()", null)));
     // "Take photo" and "Choose photo" on the page.
     web.setWebChromeClient(new WebChromeClient() {
       @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> answer, FileChooserParams p) {
@@ -90,7 +92,7 @@ public class MainActivity extends Activity {
     if (u != null && "scrabbler".equals(u.getScheme()) && u.getEncodedQuery() != null) signIn = u.getEncodedQuery();
   }
 
-  @Override protected void onDestroy() { updater.close(); super.onDestroy(); }
+  @Override protected void onDestroy() { updater.close(); voice.close(); super.onDestroy(); }
 
   @SuppressWarnings("deprecation")
   @Override protected void onActivityResult(int request, int result, Intent data) {
@@ -165,6 +167,8 @@ public class MainActivity extends Activity {
     // A photo that arrived after Android had closed the app to make room for the camera.
     @JavascriptInterface public String lostPhoto() { return photos.takeLost(); }
     @JavascriptInterface public void sharePhoto(String base64) { photos.share(base64); }
+    // Says a word out loud in Word check.
+    @JavascriptInterface public void say(String text, float rate) { runOnUiThread(() -> voice.say(text, rate)); }
     // Lets the page open Android's share sheet for "Share results".
     @JavascriptInterface public void share(String text) {
       Intent i = new Intent(Intent.ACTION_SEND);

@@ -655,3 +655,6 @@ div.pc.ask{cursor:default;grid-template-columns:44px minmax(0,1fr) auto;padding:
 
 /* Settings > Share */
 .getapp{display:grid;gap:10px;justify-items:center;text-align:center}.getapp img{border-radius:20px;background:#fff;margin-top:4px}.getapp .big{width:100%;margin:0}.getapp .note{margin-bottom:6px}.getapp a{display:grid;place-items:center;text-decoration:none;color:inherit}
+
+/* how to say a word, in Word check */
+.say{display:flex;align-items:center;gap:13px;margin:2px 0 14px}.say .ib{flex:none;background:var(--acc);color:var(--accInk)}.say b{display:block;font-size:19px;letter-spacing:.02em}.say small{color:var(--mute);font-size:12.5px}.say .on{animation:sayOn .7s ease-in-out 2}@keyframes sayOn{50%{transform:scale(1.12)}}

@@ -2,7 +2,7 @@
    To rename the app, change APP here, the two names in index.html, manifest.webmanifest and android strings.xml. */
 (function(){
 'use strict';
-const APP='Scrabbler',VERSION='3.9';
+const APP='Scrabbler',VERSION='3.10';
 const WEB_URL='https://scrabbler-app.vercel.app/',OLD_HOST='rack-up-friends.vercel.app';  // used in invites sent from the Android app
 const MIN_PLAYERS=2,MAX_PLAYERS=4;
 const $=id=>document.getElementById(id);
@@ -824,17 +824,23 @@ function meaning(word,ready){if(!DF){if(ready){loadDefs();dfWait=ready}return nu
   const [b,note]=r.split('|'),o=Object.hasOwn(PLAIN,b)?{text:PLAIN[b]}:pick(DF.d[b],/^plural/.test(note)?'noun':/^(form|past|-ing)/.test(note)?'verb':/^(more|most|in a way|being)/.test(note)?'adj':'');return {pos:'',text:note+(o?': '+o.text:'')}}
 function lower(a,x){let l=0,r=a.length;while(l<r){const m=(l+r)>>1;a[m]<x?l=m+1:r=m}return l}
 function chips(arr,max,label){if(!arr.length)return '';return `<span class="mono more">${label} · ${arr.length>max?'first '+max+' of '+arr.length:arr.length}</span>`+arr.slice(0,max).map(w=>`<button type="button" data-w="${w}">${w.toUpperCase()}</button>`).join('')}
-const getWords=()=>loadWords(l=>{if(!$('dq'))return;if(!l){$('dres').innerHTML='<span class="note">Could not load the word list.</span>';return}dsearch();loadDefs()});
+const getWords=()=>loadWords(l=>{if(!$('dq'))return;if(!l){$('dres').innerHTML='<span class="note">Could not load the word list.</span>';return}dsearch();loadDefs();window.SAY.load().then(()=>{if($('dq'))dsearch()})});
+// How to say the word: a button that says it, and an easy spelling when there is one.
+const EAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></svg>';
+function sayHTML(q){const S=window.SAY,how=S.spelling(q,w=>WS.has(w)),voice=S.canSpeak();if(!voice&&!how)return '';
+  return `<div class="say">${voice?`<button type="button" class="ib" id="dSay" data-say="${q}" aria-label="Say ${q} out loud">${EAR}</button>`:''}<span>${how?`<b>${how}</b><small>Capitals are the strong part.${voice?' Tap twice to hear it slowly.':''}</small>`:S.ready?'<b>Hear it</b><small>No spelling for this one, so the voice is guessing.</small>':'<b>Hear it</b>'}</span></div>`}
 function dsearch(){const el=$('dq');if(!el)return;const q=el.value.toLowerCase().replace(/[^a-z?]/g,'').slice(0,15);if(el.value.toLowerCase()!==q)el.value=q.toUpperCase();
   if(!q){$('dres').innerHTML='';$('ddef').innerHTML='';$('dlist').innerHTML='';return}if(!WL){$('dres').innerHTML='<span class="note">Loading word list…</span>';return getWords()}
   if(q.includes('?')){const re=new RegExp('^'+q.replace(/\?/g,'[a-z]')+'$'),m=WL.filter(w=>w.length==q.length&&re.test(w));$('ddef').innerHTML='';$('dres').innerHTML=`<span class="verdict">${m.length?m.length+' match'+(m.length==1?'':'es'):'No matches'}</span>`;$('dlist').innerHTML=chips(m,120,'Matching words');return}
-  const ok=WS.has(q),pts=[...q.toUpperCase()].reduce((a,c)=>a+LV[c],0);$('ddef').innerHTML=ok?defHTML(q):'';
+  const ok=WS.has(q),pts=[...q.toUpperCase()].reduce((a,c)=>a+LV[c],0);$('ddef').innerHTML=ok?sayHTML(q)+defHTML(q):'';
   $('dres').innerHTML=`${ok?`<span class="word" aria-hidden="true">${[...q.toUpperCase()].map(c=>`<i class="ltile">${c}<sub>${LV[c]}</sub></i>`).join('')}</span>`:''}<span class="verdict ${ok?'ok':'no'}">${q.toUpperCase()} ${ok?'is a valid word':'is not in the list'}</span>${ok?`<span class="pts">${pts} pts before bonuses</span>`:''}`;
   const i=lower(WL,q),st=[];for(let j=i;j<WL.length&&WL[j].startsWith(q)&&st.length<500;j++)if(WL[j]!==q)st.push(WL[j]);$('dlist').innerHTML=q.length>1?chips(st,60,'Starting with '+q.toUpperCase()):''}
 function openWords(word){const w=sheet(`<form id="dictForm" autocomplete="off" role="search"><input type="search" id="dq" placeholder="Type a word" aria-label="Word to check" autocapitalize="characters" spellcheck="false" enterkeyhint="search"></form>
   <p class="note" style="margin:8px 6px 0">Use ? for an unknown letter, like Q?</p><div id="dres" aria-live="polite"></div><div id="ddef"></div><div id="dlist"></div>
   <p class="note" id="dsrc" style="margin-top:16px;font-size:12px">Uses the ENABLE word list (about 168,000 words, free to share), plus newer two-letter words like QI, ZA and OK. It is close to the official North American list but not identical. Definitions come from <a href="https://en-word.net/" target="_blank" rel="noopener">Open English WordNet</a> (CC BY 4.0).</p>`,{title:'📖 Word check'});
   w.querySelector('#dq').addEventListener('input',dsearch);w.querySelector('#dictForm').addEventListener('submit',e=>{e.preventDefault();const q=$('dq').value.toLowerCase();if(WS&&q&&!q.includes('?'))feel(WS.has(q)?'add':'err');$('dq').blur()});
+  w.addEventListener('click',e=>{const b=e.target.closest('[data-say]');if(!b)return;const no=()=>{const n=b.isConnected&&b.parentNode.querySelector('small');if(n)n.textContent='Your phone has no English voice turned on. Look for "text-to-speech" in its settings.'};
+    b.classList.remove('on');void b.offsetWidth;b.classList.add('on');window.SAY.speak(b.dataset.say,no)});
   w.addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(b){$('dq').value=b.dataset.w.toUpperCase();dsearch();w.querySelector('.dlg').scrollTop=0}});
   if(word)$('dq').value=word;else setTimeout(()=>$('dq')?.focus(),60);getWords()}
 
@@ -849,7 +855,7 @@ function openAbout(){sheet(`<div class="about"><p><b>${APP} ${VERSION}</b>. A sc
   <p><b>Privacy.</b> No ads and no tracking. You don't need an account, and without one your games and players stay on your phone.</p>
   <p>If you <b>sign in</b>, your games, player names and settings are saved online so your other phones can have them, along with your username and email address. Your password is stored scrambled, so nobody can read it. If you use Google or Discord, your name and account number there are saved instead. They are stored with Neon, and the site runs on Vercel. Other people using the app can't see them, but whoever runs Scrabbler could. If you <b>add a friend</b>, the two of you can see each other's username, picture, level, play style, stats and awards, but not your games or the people you play with. Someone you ask sees your username, picture and level. If you <b>play a friend online</b>, that game is kept online too, and the two of you see its board, words and scores, but never each other's tiles. <b>Delete account</b> in Settings removes all of it at once.</p>
   <p>If you choose <b>Share live</b> or <b>Join a friend's game</b>, the game's player names and scores go through a free public relay server (HiveMQ or EMQX) under a random 6-letter code, so friends with the code can see them. Board photos are never saved online or sent anywhere unless you share one. The Android app looks for updates on ${new URL(WEB_URL).host} when you open it, which you can turn off in Settings. Nothing else is sent.</p>
-  <p><b>Credits.</b> Word list: ENABLE (public domain). The computer players' vocabulary and the common words in puzzles come from SCOWL, copyright 2000-2016 by Kevin Atkinson, used with permission and provided as is without warranty. Definitions: Open English WordNet (CC BY 4.0). Fonts: Manrope and JetBrains Mono (SIL Open Font License).</p>
+  <p><b>Credits.</b> Word list: ENABLE (public domain). The computer players' vocabulary and the common words in puzzles come from SCOWL, copyright 2000-2016 by Kevin Atkinson, used with permission and provided as is without warranty. Definitions: Open English WordNet (CC BY 4.0). Pronunciations: CMU Pronouncing Dictionary, copyright 1993-2015 Carnegie Mellon University, used under its open licence, which comes with the app in saydata.js. Fonts: Manrope and JetBrains Mono (SIL Open Font License).</p>
   <p class="note">Scrabble® is a trademark of Hasbro, Inc. in the US and Canada and of Mattel elsewhere. ${APP} is an unofficial fan-made app and is not affiliated with or endorsed by them.</p></div>`,{title:'About'})}
 const enc64=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o))));
 function openBackup(){const text=backupText;
