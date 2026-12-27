@@ -119,6 +119,12 @@ public class MainActivity extends Activity {
     @JavascriptInterface public boolean canInstall() { return updater.allowed(); }
     @JavascriptInterface public void allowInstalls() { runOnUiThread(updater::openPermission); }
     // Colours the strips behind the status bar and nav bar to match the app's theme.
+    // For gradient backgrounds: the strip behind the status bar gets the top colour and the one behind the navigation bar the bottom colour.
+    @JavascriptInterface public void setPage(String top, String bottom) {
+      runOnUiThread(() -> {
+        try { root.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, new int[]{Color.parseColor(top), Color.parseColor(top), Color.parseColor(bottom), Color.parseColor(bottom)})); } catch (Exception e) { }
+      });
+    }
     @JavascriptInterface public void setBars(String colour, boolean dark) {
       runOnUiThread(() -> {
         try { root.setBackgroundColor(Color.parseColor(colour)); } catch (Exception e) { }

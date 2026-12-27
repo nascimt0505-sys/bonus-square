@@ -2,7 +2,7 @@
    To rename the app, change APP here, the two names in index.html, manifest.webmanifest and android strings.xml. */
 (function(){
 'use strict';
-const APP='Scrabbler',VERSION='2.0';
+const APP='Scrabbler',VERSION='2.1';
 const WEB_URL='https://scrabbler-app.vercel.app/',OLD_HOST='rack-up-friends.vercel.app';  // used in invites sent from the Android app
 const MIN_PLAYERS=2,MAX_PLAYERS=4;
 const $=id=>document.getElementById(id);
@@ -28,11 +28,18 @@ const EMOJI=['','🦊','🐼','🐯','🦁','🐸','🐙','🦄','🐝','🐳','
 const ACCENTS=[['sage','#7fcf9b','#c8efd3'],['ember','#ff7a3d','#ffb35c'],['rose','#ff5c8a','#ffb08a'],['violet','#a98bff','#ffa8e6'],['sky','#5ab8ff','#a5e4ff'],['mint','#4de0c2','#b6ffd9'],['lime','#b6f36b','#e9ff8f'],['gold','#ffc93d','#fff0a0']];
 
 // each theme has a dark and a light version: [name, dark page, dark panels, light page]
-const THEMES={classic:['Classic','#08080a','#121215','#f3f1ee'],graphite:['Graphite','#17181b','#222428','#fafafb'],forest:['Forest','#0b1a13','#14271d','#e6efe6'],navy:['Navy','#0b1426','#15213a','#e5edf6'],plum:['Plum','#1a0f21','#291a32','#f7e9ee'],walnut:['Walnut','#1d130c','#2c1f15','#f2e6d0'],
+// The first three are gradients. They add the colours from top to bottom, dark then light, and get see-through tiles (data-bg in app.css).
+const THEMES={dusk:['Dusk','#0b0f19','#1d1c24','#e6edf7',['#0b0f19','#14161f 32%','#1f1d23 52%','#30251b 74%','#3d2b17'],['#e6edf7','#efeef2 45%','#f8ead9']],
+  lagoon:['Lagoon','#0a0d1d','#17202a','#e7e9f9',['#0a0d1d','#101a2a 34%','#132a33 60%','#17403c'],['#e7e9f9','#e4eff4 48%','#d6efe4']],
+  orchid:['Orchid','#0c0e1c','#231b2a','#e8ecfa',['#0c0e1c','#1a172b 34%','#2f1d35 62%','#4a2333'],['#e8ecfa','#f1e8f5 50%','#fbe2e2']],
+  classic:['Classic','#08080a','#121215','#f3f1ee'],graphite:['Graphite','#17181b','#222428','#fafafb'],forest:['Forest','#0b1a13','#14271d','#e6efe6'],navy:['Navy','#0b1426','#15213a','#e5edf6'],plum:['Plum','#1a0f21','#291a32','#f7e9ee'],walnut:['Walnut','#1d130c','#2c1f15','#f2e6d0'],
   ocean:['Ocean','#06191e','#0d2830','#deeff1'],cherry:['Cherry','#1e0a0f','#30141b','#f8e5e3'],honey:['Honey','#1a1404','#2b220d','#faefcd'],midnight:['Midnight','#000000','#0e0e11','#ffffff']};// these four come with looks that are earned
 const FONTS=[['modern','Modern'],['round','Rounded'],['mono','Typewriter']];
 // one-tap looks: each sets several of the options below it
 const LOOKS=[
+  ['Dusk',{theme:'dusk',accent:'sage',font:'modern',numw:'light',corner:'round',card:'line'}],
+  ['Lagoon',{theme:'lagoon',accent:'mint',font:'modern',numw:'light',corner:'round',card:'line'}],
+  ['Orchid',{theme:'orchid',accent:'rose',font:'modern',numw:'light',corner:'round',card:'line'}],
   ['Classic',{theme:'classic',accent:'sage',font:'modern',numw:'light',corner:'soft',card:'line'}],
   ['Board',{theme:'walnut',accent:'gold',font:'round',numw:'bold',corner:'soft',card:'fill'}],
   ['Night',{theme:'navy',accent:'sky',font:'modern',numw:'light',corner:'round',card:'line'}],
@@ -44,14 +51,18 @@ const LOOKS=[
   ['Cherry',{theme:'cherry',accent:'rose',font:'modern',numw:'bold',corner:'soft',card:'line'},'cherry'],
   ['Honey',{theme:'honey',accent:'gold',font:'round',numw:'bold',corner:'round',card:'line'},'honey'],
   ['Midnight',{theme:'midnight',accent:'violet',font:'modern',numw:'light',corner:'soft',card:'line'},'midnight']];
+// The page colour of a theme, as a CSS background.
+const pageOf=(t,light)=>t[4]?`linear-gradient(${t[light?5:4].join(',')})`:light?t[3]:t[1];
 const myLook=l=>!l[2]||!!window.YOU?.owns('looks',l[2]);
 const myTheme=k=>k==set.theme||LOOKS.some(l=>l[1].theme==k&&myLook(l))||!LOOKS.some(l=>l[2]&&l[1].theme==k);
 
 /* ---------- settings ---------- */
 const SKEY='ru-set',DBKEY='ru-v1';
-const DEF={mode:'dark',theme:'classic',accent:'sage',hue:200,font:'modern',numw:'light',corner:'soft',card:'line',size:'m',confetti:true,board:true,crown:true,alerts:true,bingo:true,racks:true,glow:true,motion:'full',lay:'tiles',kp:'m',hand:'right',ko:'phone',timer:0,sound:true,buzz:true,wake:true,tile:'maple',conf:'mix',crownk:'gold',pack:'wood'};
+const DEF={dv:2,mode:'dark',theme:'dusk',accent:'sage',hue:200,font:'modern',numw:'light',corner:'round',card:'line',size:'m',confetti:true,board:true,crown:true,alerts:true,bingo:true,racks:true,glow:true,motion:'full',lay:'tiles',kp:'m',hand:'right',ko:'phone',timer:0,sound:true,buzz:true,wake:true,tile:'maple',conf:'mix',crownk:'gold',pack:'wood'};
+// Dusk became the default in 2.1. Settings from before that have no dv: if they still had the old default look, they move to Dusk once.
+const newLook=o=>{if(!o.dv){o.dv=2;const [d,,,c]=LOOKS;if(Object.keys(c[1]).every(k=>(o[k]??c[1][k])==c[1][k]))Object.assign(o,d[1]);else o.corner??='soft',o.theme??='classic'}return o};
 let set={...DEF};
-try{Object.assign(set,JSON.parse(localStorage.getItem(SKEY)||'{}'))}catch(e){}
+try{const s=JSON.parse(localStorage.getItem(SKEY));if(s)Object.assign(set,newLook(s))}catch(e){}
 if(set.lay!=='tiles'&&set.lay!=='list'&&set.lay!=='focus')set.lay='tiles';
 const saveSet=()=>{try{localStorage.setItem(SKEY,JSON.stringify(set))}catch(e){}window.ACCT?.touch()};
 const LOOK_KEYS=['motion','lay','kp','hand','font','numw','corner','card','size'];
@@ -59,11 +70,11 @@ const isLight=()=>set.mode=='light'||(set.mode=='auto'&&!!window.matchMedia&&mat
 function applyLook(){const light=isLight(),t=THEMES[set.theme]||THEMES.classic,bg=light?t[3]:t[1],own=set.accent=='custom',css=(k,v)=>v?R.style.setProperty(k,v):R.style.removeProperty(k);
   R.dataset.mode=light?'light':'dark';R.dataset.acc=set.accent;R.dataset.glow=set.glow?'on':'off';LOOK_KEYS.forEach(k=>R.dataset[k]=set[k]);
   const tl=ART.pick(ART.tiles,set.tile);css('--tf',tl[3]);css('--te',tl[4]);css('--ti',tl[5]);
-  css('--bg',bg);css('--bg2',light?'#ffffff':t[2]);
+  css('--bg',bg);css('--page',t[4]&&pageOf(t,light));R.dataset.bg=t[4]?'grad':'flat';css('--bg2',light?'#ffffff':t[2]);
   css('--acc',own&&`hsl(${+set.hue} ${light?'65% 36%':'72% 68%'})`);css('--acc2',own&&`hsl(${+set.hue} ${light?'60% 62%':'80% 84%'})`);css('--accInk',own&&(light?'#fff':'#0d0d10'));
   document.querySelector('meta[name=theme-color]')?.setAttribute('content',bg);
   try{localStorage.setItem('ru-look',JSON.stringify({css:R.style.cssText,data:{...R.dataset}}))}catch(_){}// index.html uses this to paint the right look at once
-  try{window.Android?.setBars?.(bg,!light)}catch(_){}}
+  try{window.Android?.setBars?.(bg,!light);if(t[4])window.Android?.setPage?.(bg,t[light?5:4].at(-1).slice(0,7))}catch(_){}}
 const motionOK=()=>set.motion!=='reduced'&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
 
 /* ---------- storage ---------- */
@@ -297,10 +308,10 @@ const ssec=t=>`<div class="sec"><span class="mono">${t}</span></div>`;
 const PAGEHTML={
   looks:()=>{const light=isLight(),look=LOOKS.findIndex(([,o])=>Object.keys(o).every(k=>set[k]==o[k]));return [`<div class="looks">${previewHTML()}
     ${ssec('One-tap looks')}
-    <div class="lookg">${LOOKS.map(([n,o,id],k)=>{if(!myLook([n,o,id])&&k!=look)return '';const t=THEMES[o.theme],a=ACCENTS.find(x=>x[0]==o.accent);return `<button type="button" data-look="${k}" aria-pressed="${k==look}"><span style="background:${light?t[3]:t[1]}"><i style="background:${a[1]}"></i><i style="background:${light?'#fff':t[2]}"></i></span>${n}</button>`}).join('')}</div>
+    <div class="lookg">${LOOKS.map(([n,o,id],k)=>{if(!myLook([n,o,id])&&k!=look)return '';const t=THEMES[o.theme],a=ACCENTS.find(x=>x[0]==o.accent);return `<button type="button" data-look="${k}" aria-pressed="${k==look}"><span style="background:${pageOf(t,light)}"><i style="background:${a[1]}"></i><i style="background:${light?'#fff':t[4]?'rgba(255,255,255,.14)':t[2]}"></i></span>${n}</button>`}).join('')}</div>
     ${ssec('Colours')}
     <div class="glass set">${scol('Appearance','',seg('mode',[['dark','Dark'],['light','Light'],['auto','Auto']]))}
-      ${scol('Background',THEMES[set.theme][0],`<span class="accs bgs">${Object.entries(THEMES).filter(([k])=>myTheme(k)).map(([k,t])=>swatch('data-theme-k',k,set.theme==k,`background:${light?t[3]:t[1]}`,t[0])).join('')}</span>`)}
+      ${scol('Background',THEMES[set.theme][0],`<span class="accs bgs">${Object.entries(THEMES).filter(([k])=>myTheme(k)).map(([k,t])=>swatch('data-theme-k',k,set.theme==k,`background:${pageOf(t,light)}`,t[0])).join('')}</span>`)}
       <div class="sr col"><span>Accent colour</span><span class="accs">${ACCENTS.map(([k,a])=>swatch('data-acc',k,set.accent==k,`--a1:${a}`,k)).join('')}</span>
         <label class="hue"><small>Or slide to any colour</small><input type="range" id="hue" min="0" max="359" value="${+set.hue}" aria-label="Accent colour"${set.accent=='custom'?' class="on"':''}></label></div>
       ${srow('Background glow','',tg('glow','Background glow'))}</div></div>`]},
@@ -852,9 +863,9 @@ const kit={$,esc,sheet,closeTop,toast,oops,feel,tidy,okId,store,golink,WEB_URL,O
   playing:id=>!!(G&&!G.remote&&G.id==id&&view=='game'&&!G.S.end)||(NET.role=='host'&&NET.rg?.id==id),
   forget(id){DB.games=DB.games.filter(g=>g.id!=id);if(DB.curId==id)DB.curId=null;if(G&&!G.remote&&G.id==id){G=null;if(view=='game'){closeSheets();show('home')}}},
   clear(){if(NET.role=='host')stopNet();DB={v:2,profiles:[],games:[],curId:null};if(G&&!G.remote){G=null;if(view=='game')show('home')}store();sweepPhotos(true)},
-  PAL,LOOKS,THEMES,ACCENTS,pstats,totals,ranking,dur,dayStreak,prof,avHTML,pAv,stag,ico,playersHTML,confetti,save,saveSet,applyLook,render:()=>render(),enter:()=>render(true),inView:()=>view=='players',openProfile,profileFor,
+  PAL,LOOKS,THEMES,ACCENTS,pageOf,pstats,totals,ranking,dur,dayStreak,prof,avHTML,pAv,stag,ico,playersHTML,confetti,save,saveSet,applyLook,render:()=>render(),enter:()=>render(true),inView:()=>view=='players',openProfile,profileFor,
   tidyPlayer:(p,id)=>({id,name:String(p.name||'Player').slice(0,20),c:Math.abs(int(p.c)),e:String(p.e||'').slice(0,16),...(artId(p.a)?{a:p.a}:{}),created:int(p.created),...(p.me===true?{me:true}:{})}),
-  useSettings(o){Object.keys(DEF).forEach(k=>{const v=o[k];if(typeof v!=typeof DEF[k]||(typeof v=='string'&&!/^[a-z]{1,12}$/.test(v))||(k=='theme'&&!THEMES[v])||(k=='font'&&!FONTS.some(f=>f[0]==v)))return;set[k]=v});
+  useSettings(o){newLook(o);Object.keys(DEF).forEach(k=>{const v=o[k];if(typeof v!=typeof DEF[k]||(typeof v=='string'&&!/^[a-z]{1,12}$/.test(v))||(k=='theme'&&!THEMES[v])||(k=='font'&&!FONTS.some(f=>f[0]==v)))return;set[k]=v});
     try{localStorage.setItem(SKEY,JSON.stringify(set))}catch(e){}applyLook()},
   // Redraws after games arrive from another phone. If the open game changed, drop the half-typed score, since it may belong to a turn already played.
   refresh(ids){if(G&&!G.remote&&ids.has(G.id)&&mode!='turn'||G&&ids.has(G.id)&&draft){mode='turn';draft='';bingo=false}refreshBehind();if(NET.role=='host'&&ids.has(NET.rg?.id))publishState()}};

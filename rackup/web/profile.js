@@ -50,7 +50,7 @@ const awards=s=>{const got=gotOf(s);return head('Awards',note(`${got.length} of 
 const free=x=>!x[2];
 const COLL={
   avatars:{t:'Avatars',list:()=>A.avatars,art:x=>A.face(x[0]),on:()=>me()?.a||'',use(x){const p=me();if(p){p.a=x[0];K.save()}}},
-  looks:{t:'Looks',list:()=>[...K.LOOKS.filter(l=>!l[2]).map((l,i)=>['l'+i,l[0],null]),...A.looks],art:x=>{const l=lookOf(x),t=K.THEMES[l[1].theme],a=K.ACCENTS.find(c=>c[0]==l[1].accent),light=document.documentElement.dataset.mode=='light';return `<span class="lk" style="background:${light?t[3]:t[1]}"><i style="background:${a[1]}"></i><i style="background:${light?'#fff':t[2]}"></i></span>`},
+  looks:{t:'Looks',list:()=>[...K.LOOKS.filter(l=>!l[2]).map((l,i)=>['l'+i,l[0],null]),...A.looks],art:x=>{const l=lookOf(x),t=K.THEMES[l[1].theme],a=K.ACCENTS.find(c=>c[0]==l[1].accent),light=document.documentElement.dataset.mode=='light';return `<span class="lk" style="background:${K.pageOf(t,light)}"><i style="background:${a[1]}"></i><i style="background:${light?'#fff':t[4]?'rgba(255,255,255,.14)':t[2]}"></i></span>`},
     on:()=>{const s=set(),x=COLL.looks.list().find(x=>Object.entries(lookOf(x)[1]).every(([k,v])=>s[k]==v));return x?x[0]:''},use(x){Object.assign(set(),lookOf(x)[1]);K.saveSet();K.applyLook()}},
   tiles:{t:'Tiles',sub:'For your awards, your letter tile and Word check',list:()=>A.tiles,art:x=>A.smallTile(x,'Q'),key:'tile'},
   confetti:{t:'Confetti',sub:'For the winner of a game',list:()=>A.confetti,art:x=>confettiArt(x[0]),key:'conf',after(){if(!set().confetti)toast('Confetti is switched off in Settings');K.confetti(['#ff7a3d','#7fcf9b','#5ab8ff','#ffc93d','#ff5c8a'])}},

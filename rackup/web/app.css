@@ -595,3 +595,11 @@ div.pc.ask{cursor:default;grid-template-columns:44px minmax(0,1fr) auto;padding:
 .mon b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mon .note{text-align:right}.mon .track{height:8px;border-radius:4px;background:var(--glass2);overflow:hidden}.mon i{display:block;height:100%;border-radius:4px;background:var(--faint)}.mon i.me{background:var(--acc)}
 .faces{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px}.faces button{min-height:52px;padding:6px;display:grid;place-items:center;border:1.500px solid transparent}.faces .tileart{width:42px}.faces button[aria-pressed=true]{border-color:var(--acc)}
 .empty .big{max-width:340px;margin-left:auto;margin-right:auto}
+
+/* ---------- gradient backgrounds: a still gradient behind everything, with flat see-through tiles ---------- */
+[data-bg=grad]{--glass:rgba(255,255,255,.07);--glass2:rgba(255,255,255,.12);--joined:rgba(255,255,255,.07);--edge:rgba(255,255,255,.045);--edge2:rgba(255,255,255,.09);--mute:rgba(246,243,239,.62)}
+[data-mode=light][data-bg=grad]{--glass:rgba(255,255,255,.62);--glass2:rgba(20,20,22,.06);--joined:rgba(255,255,255,.62);--edge:rgba(255,255,255,.7);--edge2:rgba(20,20,22,.07);--mute:rgba(20,20,22,.62)}
+[data-bg=grad] body::after{content:"";position:fixed;left:0;right:0;top:0;height:100vh;height:100lvh;z-index:-1;pointer-events:none;background:var(--page)}
+[data-bg=grad]:not([data-screen=game]) body::before{opacity:.22}
+[data-bg=grad] .tabs{background:color-mix(in srgb,var(--bg2) 72%,transparent);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}
+[data-bg=grad] .preview{background:var(--page) 0 0/100% 100vh no-repeat}
