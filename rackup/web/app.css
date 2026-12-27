@@ -438,3 +438,15 @@ button,.big,.keys button,.ib,.seg button,.menu button,.selp,.pick div,input[type
 .bp:has(#bpOpen){padding:6px}.bpfull{display:block;width:100%;border-radius:var(--r2)}
 .hasph .ico{width:14px;height:14px;margin-left:6px;vertical-align:-2px}
 .moved .two{margin-top:12px}.moved .two .big{margin-top:0}
+
+/* winner columns */
+.win:has(.cols){padding-bottom:0}
+.win>b{overflow-wrap:anywhere}
+.cols{list-style:none;margin:20px 0 0;padding:0;display:flex;align-items:flex-end;justify-content:center;gap:4px;height:260px;overflow:hidden;container-type:inline-size}
+.cols li{flex:1 1 0;min-width:0;max-width:130px;height:calc(var(--h) + 30px);margin-bottom:-30px;/* the spare 30px hides the gap when the column bounces */
+  box-sizing:border-box;padding:12px 4px;border-radius:var(--r2) var(--r2) 0 0;background:var(--c);color:var(--on);animation:colUp .9s calc(var(--k)*70ms) cubic-bezier(.25,1.3,.4,1) backwards}
+.cols .num{display:block;margin:0;line-height:1.05;font-weight:700;font-size:min(44px,calc(130cqi/var(--n)/var(--ch)))}
+.cols b,.cols small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.win .cols b{font-size:15px;letter-spacing:0;padding-top:4px}
+.cols small{font-size:min(12px,calc(100cqi/var(--n)/6))}
+@keyframes colUp{from{transform:translateY(100%)}}
