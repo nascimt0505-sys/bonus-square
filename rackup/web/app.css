@@ -432,3 +432,9 @@ button,.big,.keys button,.ib,.seg button,.menu button,.selp,.pick div,input[type
 /* in-app update */
 #updB .lead{font-size:17px;margin:0 0 6px}.upn{margin:0 0 10px;padding-left:18px}.upn li{margin:3px 0}
 .upbar{height:8px;border-radius:4px;background:var(--glass2);overflow:hidden;margin-top:12px}.upbar i{display:block;height:100%;background:var(--acc);transition:width .2s}
+
+/* board photo */
+.bp{padding:16px}.bp .note{margin:6px 0 12px}#bpOpen{display:block;width:100%;min-height:200px;padding:0;overflow:hidden;background:var(--glass2)}#bpOpen img{display:block;width:100%;max-height:340px;object-fit:cover}
+.bp:has(#bpOpen){padding:6px}.bpfull{display:block;width:100%;border-radius:var(--r2)}
+.hasph .ico{width:14px;height:14px;margin-left:6px;vertical-align:-2px}
+.moved .two{margin-top:12px}.moved .two .big{margin-top:0}

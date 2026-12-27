@@ -2,7 +2,7 @@
    To rename the app, change APP here, the two names in index.html, manifest.webmanifest and android strings.xml. */
 (function(){
 'use strict';
-const APP='Scrabbler',VERSION='1.3';
+const APP='Scrabbler',VERSION='1.4';
 const WEB_URL='https://scrabbler-app.vercel.app/',OLD_HOST='rack-up-friends.vercel.app';  // used in invites sent from the Android app
 const MIN_PLAYERS=2,MAX_PLAYERS=4;
 const $=id=>document.getElementById(id);
@@ -15,6 +15,7 @@ const IC={
   words:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 16l3-8 3 8M10.2 13h3.6"/>',
   pick:'<path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="3"/>',
   book:'<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5"/>',
+  photo:'<path d="M4 8h3l1.5-2.5h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/>',
   link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'};
 const ico=k=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
 const PAL=['#ff7a3d','#5ab8ff','#b6f36b','#ff5c8a','#ffc93d','#a98bff','#4de0c2','#ff9f6b','#7ef0ff','#f5a3ff','#f04f4f','#3fbf6b','#6f8cff','#c96be0','#e2c9a0','#9fb0c3'];
@@ -35,7 +36,7 @@ const LOOKS=[
 
 /* ---------- settings ---------- */
 const SKEY='ru-set',DBKEY='ru-v1';
-const DEF={mode:'dark',theme:'classic',accent:'sage',hue:200,font:'modern',numw:'light',corner:'soft',card:'line',size:'m',confetti:true,board:true,bingo:true,racks:true,glow:true,motion:'full',lay:'tiles',kp:'m',hand:'right',ko:'phone',timer:0,sound:true,buzz:true,wake:true};
+const DEF={mode:'dark',theme:'classic',accent:'sage',hue:200,font:'modern',numw:'light',corner:'soft',card:'line',size:'m',confetti:true,board:true,alerts:true,bingo:true,racks:true,glow:true,motion:'full',lay:'tiles',kp:'m',hand:'right',ko:'phone',timer:0,sound:true,buzz:true,wake:true};
 let set={...DEF};
 try{Object.assign(set,JSON.parse(localStorage.getItem(SKEY)||'{}'))}catch(e){}
 if(set.lay!=='tiles'&&set.lay!=='list'&&set.lay!=='focus')set.lay='tiles';
@@ -63,10 +64,11 @@ function tidy(g){if(!g||!g.S||!Array.isArray(g.S.players)||!Array.isArray(g.S.tu
   S.cur=Number.isInteger(S.cur)&&S.cur>=0&&S.cur<n?S.cur:0;S.end=S.end?{adj:S.players.map((_,i)=>int(S.end.adj&&S.end.adj[i]))}:null;if(S.endAt)S.endAt=int(S.endAt);
   if(S.cols)S.cols=S.players.map((_,i)=>/^#[0-9a-f]{6}$/i.test(S.cols[i])?S.cols[i]:PAL[i]);if(S.ems)S.ems=S.players.map((_,i)=>String(S.ems[i]||'').slice(0,16));return true}
 function importGame(g){if(g&&g.type&&g.type!='words')return 'skip';  // Bonus Square backups can hold other games
-  if(!tidy(g))return false;delete g.type;delete g.cfg;delete g.bk;
+  if(!tidy(g))return false;delete g.type;delete g.cfg;delete g.bk;delete g.photo;// photos stay on the phone that took them
+ 
   if(!Array.isArray(g.S.pids)||g.S.pids.length!==g.S.players.length||!g.S.pids.every(okId))g.S.pids=g.S.players.map(n=>profileFor(n).id);
   const o=DB.games.find(x=>x.id==g.id);if(!o){DB.games.push(g);return 'add'}if(g.upd>(o.upd||0)){Object.assign(o,g);return 'upd'}return false}
-const backupText=()=>'SSK2:'+enc64({profiles:DB.profiles,games:DB.games.map(g=>({type:'words',...g}))});
+const backupText=()=>'SSK2:'+enc64({profiles:DB.profiles,games:DB.games.map(({photo,...g})=>({type:'words',...g}))});
 function readBackup(raw){const d=JSON.parse(decodeURIComponent(escape(atob(raw.trim().replace(/^SSK[12]:/,'')))));return Array.isArray(d)?{profiles:[],games:d}:{profiles:d.profiles||[],games:d.games||[]}}
 function restore(d){const n={add:0,upd:0,skip:0},ids={};// ids maps a backup's player to the same-named player already here
   d.profiles.forEach(p=>{if(!p||!okId(p.id)||prof(p.id))return;const name=String(p.name||'Player').slice(0,20),same=DB.profiles.find(x=>x.name.toLowerCase()==name.toLowerCase());
@@ -149,6 +151,7 @@ function renderHome(){
   const gs=DB.games.slice().sort((a,b)=>b.upd-a.upd),cur=DB.games.find(g=>g.id==DB.curId&&!g.S.end);let o='',i=0;
   const d=new Date().toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
   o+=stag(`<header class="hero"><div class="mono">${esc(d)}</div><h1>${greeting()}</h1><p><span class="num">${gs.length}</span> ${gs.length==1?'game':'games'} played</p></header>`,i++);
+  o+=updateBanner(()=>i++);
   if(location.hostname==OLD_HOST)o+=stag(`<div class="glass moved"><b>${APP} has a new address</b><p class="note">Take your saved games with you to <span style="white-space:nowrap">${new URL(WEB_URL).host}</span>. They stay here too.</p><button type="button" class="big pri" id="moveBtn">Move my games</button></div>`,i++);
   if(NET.role=='guest'&&NET.rg){const g=NET.rg;
     o+=stag(`<button type="button" class="cont" id="contLive"><div class="row"><span class="mono"><span class="live-dot"></span>Live · ${esc(NET.code)}</span></div><b>${g.S.end?'Game over':'Watching '+esc(g.S.players.join(', '))}</b>${scoresHTML(g,totals(g))}</button>`,i++)}
@@ -163,7 +166,7 @@ function renderHome(){
   $('vHome').innerHTML=`<div class="stagger">${o}</div>`}
 function gameRow(g){const r=ranking(g),sc=r.o.map(k=>esc(g.S.players[k])+' '+r.t[k]).join(' · ');
   const st=g.S.end?(r.w.length>1?'Tie':esc(g.S.players[r.w[0]])+' won'):'<span style="color:var(--acc)">In progress</span>';
-  return `<li class="gi glass"><button type="button" class="open" data-open="${g.id}">${g.S.end?gAv(g,r.w[0]):gAv(g,g.S.cur)}<span class="gtx"><b>${sc}</b><small>${st} · ${fmtDate(g.start)}</small></span></button><button type="button" class="del" data-del="${g.id}" aria-label="Delete this game">Delete</button></li>`}
+  return `<li class="gi glass"><button type="button" class="open" data-open="${g.id}">${g.S.end?gAv(g,r.w[0]):gAv(g,g.S.cur)}<span class="gtx"><b>${sc}</b><small>${st} · ${fmtDate(g.start)}${g.photo?`<span class="hasph" role="img" aria-label="Has a board photo">${ico('photo')}</span>`:''}</small></span></button><button type="button" class="del" data-del="${g.id}" aria-label="Delete this game">Delete</button></li>`}
 function leaderboard(){const wk=now()-7*864e5;
   const calc=since=>{const m={};DB.games.forEach(g=>{if(g.start<since)return;const r=g.S.end?ranking(g):null;g.S.pids.forEach((id,i)=>{const p=prof(id);if(!p)return;const x=m[id]||(m[id]={p,w:0,g:0});x.g++;if(r&&r.w.includes(i))x.w++})});return Object.values(m).sort((a,b)=>b.w-a.w||b.g-a.g).slice(0,5)};
   let rows=calc(wk);if(rows.some(r=>r.w))return {week:true,rows};rows=calc(0);return {week:false,rows:rows.some(r=>r.g)?rows:[]}}
@@ -249,14 +252,14 @@ function renderSettings(still){const light=isLight(),look=LOOKS.findIndex(([,o])
     <div class="sr"><span>Confetti for the winner</span>${tg('confetti','Confetti')}</div><div class="sr"><span>Leaderboard on Home</span>${tg('board','Leaderboard on Home')}</div>
     <div class="sr col"><span>Animations</span>${seg('motion',[['full','Full'],['reduced','Reduced']])}</div></div>`,
   `<div class="sec"><span class="mono">More</span></div>`,
-  `<div class="glass set">${window.Android?.checkUpdate?`<button type="button" class="sr" id="sUpdate"><span>Check for updates<small>You have version ${VERSION}</small></span><span class="go">›</span></button>`:''}<button type="button" class="sr" id="sJoin"><span>Join a friend's game<small>Watch live scores with a code</small></span><span class="go">›</span></button>
+  `<div class="glass set">${window.Android?.checkUpdate?`<button type="button" class="sr" id="sUpdate"><span>Check for updates<small>${AVAIL&&!AVAIL.web?`<span style="color:var(--acc)">Version ${esc(AVAIL.name)} is ready</span>`:`You have version ${VERSION}`}</small></span><span class="go">›</span></button><div class="sr"><span>Tell me about updates<small>Looks for a new version when you open the app</small></span>${tg('alerts','Tell me about updates')}</div>`:''}<button type="button" class="sr" id="sJoin"><span>Join a friend's game<small>Watch live scores with a code</small></span><span class="go">›</span></button>
     <button type="button" class="sr" id="sBackup"><span>Back up or restore<small>Move games to a new phone</small></span><span class="go">›</span></button>
     <button type="button" class="sr" id="sRules"><span>How to play and score</span><span class="go">›</span></button>
     <button type="button" class="sr" id="sAbout"><span>About and privacy</span><span class="go">›</span></button>
     <button type="button" class="sr" id="sReset"><span>Reset settings</span><span class="go">›</span></button></div>`,
   `<p class="fine">${APP} ${VERSION} · made for friends</p>`].map(stag).join('')+`</div>`}
 $('vSettings').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,k=b.closest('[data-opt]')?.dataset.opt;
-  const open={sJoin:openJoin,sBackup:openBackup,sRules:openRules,sAbout:openAbout,sUpdate:openUpdate}[b.id];if(open){buzz();return open()}
+  const open={sJoin:openJoin,sBackup:openBackup,sRules:openRules,sAbout:openAbout,sUpdate:()=>openUpdate()}[b.id];if(open){buzz();return open()}
   if(k){set[k]=k=='timer'?+d.v:d.v;if(k=='timer')resetTimer()}
   else if(d.look)Object.assign(set,LOOKS[+d.look][1]);else if(d.themeK)set.theme=d.themeK;else if(d.acc)set.accent=d.acc;
   else if(d.sw){set[d.sw]=!set[d.sw];if(d.sw=='sound')sfx.tap()}
@@ -278,6 +281,8 @@ document.addEventListener('click',e=>{if(!e.target.closest('#vHome,#vStats,#vPla
   if(e.target.closest('#newProf'))return openProfile(null);
   if(e.target.closest('#joinBtn'))return openJoin();
   if(e.target.closest('#moveBtn'))return moveOut();
+  if(e.target.closest('#uaGo'))return AVAIL.web?location.reload():openUpdate(AVAIL);
+  if(e.target.closest('#uaLater')){try{localStorage.setItem(LATER_KEY,JSON.stringify({code:AVAIL.code,at:now()}))}catch(_){}return render()}
   if(e.target.closest('#contLive')){view='game';return show('game')}
   const d=e.target.closest('[data-del]');if(d){const id=d.dataset.del,i=DB.games.findIndex(g=>g.id==id);if(i<0)return;const g=DB.games.splice(i,1)[0],wasCur=DB.curId==id;if(wasCur){DB.curId=null;if(NET.role=='host')stopHost()}save();render();
     toast('Game deleted','Undo',()=>{DB.games.splice(i,0,g);if(wasCur)DB.curId=id;save();render()})}});
@@ -307,7 +312,7 @@ function renderGame(){const box=$('vGame');
   o+=`<button type="button" class="ib" id="gWords">Check word</button><button type="button" class="ib" id="gMenu" aria-label="More options"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></div><div class="gw">`;
   const live=(NET.role=='host'&&NET.rg&&NET.rg.id==G.id)||G.remote;
   if(live)o+=`<button type="button" class="glass netbar" id="gNet"><span><span class="live-dot"${NET.on?'':' style="background:var(--bad)"'}></span>${G.remote?(NET.mode=='enter'&&NET.me>=0?'Live · you are '+esc(S.players[NET.me]):'Watching live'):(NET.mode=='enter'?'Live · everyone enters scores':'Live · friends are watching')}</span><span class="mono">${NET.on?esc(NET.code):'Reconnecting…'}</span></button>`;
-  if(S.end){box.innerHTML=o+summaryHTML()+'</div>';countUp(box);return}
+  if(S.end){box.innerHTML=o+summaryHTML()+'</div>';countUp(box);if(canEdit())showPhoto(G);return}
   o+=`<div class="cards" id="cards">`+S.players.map((nm,i)=>{const on=i==p;
     const tag=!on?'':mode=='turn'?(tx?`<span class="tag${tx.late?' late':''}" id="tmr">${tx.t}</span>`:'<span class="tag">Up</span>'):`<span class="tag">${mode=='edit'?'Fixing':'Counting'}</span>`;
     return `<button type="button" class="pcard${on?' on':''}" data-p="${i}" style="--pc:${pcol(G,i)}" aria-label="${esc(nm)}, ${r.t[i]}"><span class="top">${gAv(G,i,'sm')}<span class="nm">${esc(nm)}</span>${tag}</span><span class="num sc" data-cv="${r.t[i]}" data-ck="${G.id}:${i}">${r.t[i]}</span><span class="sub">${cardSub(i)}</span></button>`}).join('')+`</div>`;
@@ -320,6 +325,7 @@ function renderGame(){const box=$('vGame');
 function summaryHTML(){const S=G.S,r=ranking(G),wi=r.w[0];let o='<div class="sum stagger">';
   o+=stag(`<div class="win" style="--pc:${pcol(G,wi)}"><span class="mono">${r.w.length>1?"It's a tie":'Winner'}</span>${gAv(G,wi,'lg')}<b>${r.w.map(i=>esc(S.players[i])).join(' & ')}</b><div class="num" data-cv="${r.best}" data-ck="${G.id}:win">${r.best}</div></div>`,0);
   o+=r.o.filter(i=>!r.w.includes(i)).map((i,k)=>stag(`<div class="glass rk"><span class="pos">${r.w.length+k+1}</span>${gAv(G,i)}<span><b>${esc(S.players[i])}</b>${S.end.adj&&S.end.adj[i]?`<small>${S.end.adj[i]>0?'+':''}${S.end.adj[i]} from racks</small>`:''}</span><span class="num">${r.t[i]}</span></div>`,k+1)).join('');
+  if(canEdit())o+=stag(`<div id="bp" class="glass bp">${photoHTML()}</div>`,5);
   o+=stag(chartHTML(),5);
   const chips=[],bt=S.turns.reduce((b,x)=>x.kind=='play'&&(!b||x.s>b.s)?x:b,null),b=S.turns.filter(x=>x.bingo).length;
   if(bt)chips.push([bt.s,'best turn · '+S.players[bt.p]]);
@@ -387,6 +393,8 @@ $('vGame').addEventListener('click',e=>{if(!G&&e.target.closest('[data-tabgo2]')
   if(id=='gMenu')return openMenu();
   if(id=='gNet')return G.remote?openJoinInfo():openHost();
   if(id=='gShare')return shareScores();
+  if(id=='bpSnap'||id=='bpPick')return askPhoto(G,id=='bpSnap');
+  if(id=='bpOpen')return openPhoto(G);
   if(id=='gRematch')return newGame(G.S.pids.filter(prof).length==G.S.pids.length?G.S.pids:G.S.players.map(n=>profileFor(n).id));
   if(id=='gLeave')return leaveRemote();
   if(id=='gClaim')return openClaim()});
@@ -403,6 +411,54 @@ function scoreSheet(g){const S=g.S,r=ranking(g),d=new Date(g.start);
 async function shareScores(){const s=scoreSheet(G);if(window.Android?.share){window.Android.share(s);return}
   if(navigator.share){try{await navigator.share({title:APP,text:s});return}catch(e){if(e&&e.name=='AbortError')return}}
   try{await navigator.clipboard.writeText(s);toast('Score sheet copied')}catch(_){toast('Could not share on this device')}}
+/* ---------- board photos ----------
+   Photos are too big for localStorage, so they live in IndexedDB under the game's id. g.photo is when it was taken. */
+let phDB=null;
+function photoStore(write,fn){phDB=phDB||new Promise((ok,no)=>{const r=indexedDB.open('ru-photos',1);r.onupgradeneeded=()=>r.result.createObjectStore('p');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+  phDB.catch(()=>{phDB=null});
+  return phDB.then(db=>new Promise((ok,no)=>{const t=db.transaction('p',write?'readwrite':'readonly'),q=fn(t.objectStore('p'));t.oncomplete=()=>ok(q.result);t.onabort=t.onerror=()=>no(t.error)}))}
+const getPhoto=id=>photoStore(false,s=>s.get(id));
+let PH={id:null,url:''};// the photo on screen
+function setPhotoUrl(id,blob){if(PH.url)URL.revokeObjectURL(PH.url);PH={id,url:blob?URL.createObjectURL(blob):''}}
+function photoHTML(){if(!G.photo)return `<span class="mono">Board photo</span><p class="note">Keep a picture of the final board with this game.</p><div class="two"><button type="button" class="big pri" id="bpSnap">Take photo</button><button type="button" class="glass big" id="bpPick">Choose photo</button></div>`;
+  return `<button type="button" id="bpOpen" aria-label="Open the board photo">${PH.id==G.id&&PH.url?`<img src="${PH.url}" alt="The final board">`:''}</button>`}
+function drawPhoto(g){const b=$('bp');if(b&&G===g)b.innerHTML=photoHTML()}
+async function showPhoto(g){if(!g.photo||(PH.id==g.id&&PH.url))return;let b;try{b=await getPhoto(g.id)}catch(_){return}
+  if(b)setPhotoUrl(g.id,b);else{delete g.photo;save()}// the scores can come back from a phone backup without the photo
+  drawPhoto(g)}
+const PHW_KEY='ru-photo';// the game waiting for a photo: Android can close the app while the camera is open
+function askPhoto(g,camera){try{localStorage.setItem(PHW_KEY,g.id)}catch(_){}
+  const i=document.createElement('input');i.type='file';i.accept='image/*';if(camera)i.setAttribute('capture','environment');i.hidden=true;
+  document.querySelectorAll('.phin').forEach(x=>x.remove());i.className='phin';document.body.appendChild(i);// iPhones drop the answer of an input that is not on the page
+  i.addEventListener('change',()=>{const f=i.files[0];i.remove();if(f)savePhoto(g,f)});i.click()}
+async function shrink(file){const u=URL.createObjectURL(file),im=new Image();
+  try{im.src=u;await im.decode();const k=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');
+    c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+    return await new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('no picture')),'image/jpeg',.82))}finally{URL.revokeObjectURL(u)}}
+async function savePhoto(g,file){try{localStorage.removeItem(PHW_KEY)}catch(_){}
+  let b;try{b=await shrink(file)}catch(_){toast('That picture could not be opened');return}
+  try{await photoStore(true,s=>s.put(b,g.id))}catch(_){toast('Could not save the photo. Your phone may be out of space.');return}
+  g.photo=now();setPhotoUrl(g.id,b);save();drawPhoto(g);toast('Photo saved with this game')}
+function openPhoto(g){if(PH.id!=g.id||!PH.url)return;let arm=false;
+  const w=sheet(`<img class="bpfull" src="${PH.url}" alt="The final board"><p class="note" style="margin-top:10px">${esc(g.S.players.map((n,i)=>n+' '+totals(g)[i]).join(' · '))}. ${fmtDate(g.start)}</p>
+    <div class="menu" style="margin-top:14px"><button type="button" id="bpShare">Share photo</button><button type="button" id="bpNew">Take a new one</button><button type="button" id="bpOther">Choose another</button><button type="button" id="bpDel" style="color:var(--bad)">Delete photo</button></div>`,{title:'Board photo'});
+  w.addEventListener('click',async e=>{const b=e.target.closest('button'),id=b&&b.id;
+    if(id=='bpShare')sharePhoto(g);else if(id=='bpNew'||id=='bpOther'){closeTop();askPhoto(g,id=='bpNew')}
+    else if(id=='bpDel'){if(!arm){arm=true;b.textContent='Tap again to delete';return}
+      try{await photoStore(true,s=>s.delete(g.id))}catch(_){toast('Could not delete the photo');return}
+      delete g.photo;setPhotoUrl(null);save();closeTop();drawPhoto(g);toast('Photo deleted')}})}
+const asDataUrl=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(r.error);r.readAsDataURL(b)});
+async function sharePhoto(g){try{const b=await getPhoto(g.id);
+    if(window.Android?.sharePhoto){window.Android.sharePhoto((await asDataUrl(b)).split(',')[1]);return}
+    const f=new File([b],'scrabble-board.jpg',{type:'image/jpeg'});if(navigator.canShare?.({files:[f]})){await navigator.share({files:[f]});return}
+    const a=document.createElement('a');a.href=PH.url;a.download=f.name;a.click()}catch(e){if(!e||e.name!='AbortError')toast('Could not share on this device')}}
+// The camera's picture, when Android closed the app before it could be handed over.
+async function rescuePhoto(){let id=null;try{id=localStorage.getItem(PHW_KEY);localStorage.removeItem(PHW_KEY)}catch(_){}
+  const raw=window.Android?.lostPhoto?.(),g=raw&&DB.games.find(x=>x.id==id);if(!g)return;
+  if(G!==g||view!='game')openGame(g.id);savePhoto(g,await (await fetch('data:image/jpeg;base64,'+raw)).blob())}
+// Photos of deleted games go at the next start, so Undo can still bring one back until then.
+function sweepPhotos(){if(!DB.games.length||!window.indexedDB)return;const keep=new Set(DB.games.map(g=>g.id));
+  photoStore(false,s=>s.getAllKeys()).then(k=>{const old=k.filter(x=>!keep.has(x));if(old.length)return photoStore(true,s=>{let q;old.forEach(x=>q=s.delete(x));return q})}).catch(()=>{})}
 /* ---------- sheets ---------- */
 function sheet(html,opts){opts=opts||{};const w=document.createElement('div');w.className='over';w.setAttribute('role','dialog');w.setAttribute('aria-modal','true');
   w.innerHTML=`<div class="dlg${opts.cls?' '+opts.cls:''}"><div class="dhead"><h2>${opts.title||''}</h2><button type="button" class="x" data-close aria-label="Close">✕</button></div><div class="body">${html}</div></div>`;
@@ -520,12 +576,12 @@ function openRules(){sheet(`<div class="rules"><p class="lead">Make words on the
   <h3>Challenges and the end</h3><ul><li>Challenge a word before the next turn, using Check word. If it's not valid, the player scores 0 (fix it in History).</li><li>The game ends when the bag is empty and someone plays their last tile, or when everyone passes twice. Tap ⋯ then End game and the app does the rack maths.</li></ul>
   <h3>Tile values</h3><div>${[['1','A E I L N O R S T U'],['2','D G'],['3','B C M P'],['4','F H V W Y'],['5','K'],['8','J X'],['10','Q Z'],['0','Blank (2 in the bag)']].map(([a,b])=>`<div class="vrow"><b>${a}</b><span>${b}</span></div>`).join('')}</div></div>`,{title:'How to play and score'})}
 function openAbout(){sheet(`<div class="about"><p><b>${APP} ${VERSION}</b>. A score keeper for Scrabble nights with friends.</p>
-  <p><b>Privacy.</b> No account, no ads and no tracking. Your games and players stay on your phone. If you choose <b>Share live</b> or <b>Join a friend's game</b>, the game's player names and scores go through a free public relay server (HiveMQ or EMQX) under a random 6-letter code, so friends with the code can see them. <b>Check for updates</b> in the Android app only downloads from ${new URL(WEB_URL).host}. Nothing else is sent.</p>
+  <p><b>Privacy.</b> No account, no ads and no tracking. Your games and players stay on your phone. If you choose <b>Share live</b> or <b>Join a friend's game</b>, the game's player names and scores go through a free public relay server (HiveMQ or EMQX) under a random 6-letter code, so friends with the code can see them. Board photos are never sent anywhere unless you share one. The Android app looks for updates on ${new URL(WEB_URL).host} when you open it, which you can turn off in Settings. Nothing else is sent.</p>
   <p><b>Credits.</b> Word list: ENABLE (public domain). Definitions: Open English WordNet (CC BY 4.0). Fonts: Manrope and JetBrains Mono (SIL Open Font License).</p>
-  <p class="note">Scrabble® is a trademark of Hasbro, Inc. in the US and Canada and of Mattel elsewhere. ${APP} is a private fan-made score keeper and is not affiliated with or endorsed by them.</p></div>`,{title:'About'})}
+  <p class="note">Scrabble® is a trademark of Hasbro, Inc. in the US and Canada and of Mattel elsewhere. ${APP} is an unofficial fan-made score keeper and is not affiliated with or endorsed by them.</p></div>`,{title:'About'})}
 const enc64=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o))));
 function openBackup(){const text=backupText;
-  const w=sheet(`<p class="note">Your games live only on this phone. Copy a backup and keep it somewhere safe, like a note or an email to yourself. To restore, paste a backup and tap Restore. Restoring adds games and never deletes any. Scrabble games from a Bonus Square backup work too.</p>
+  const w=sheet(`<p class="note">Your games live only on this phone. Copy a backup and keep it somewhere safe, like a note or an email to yourself. To restore, paste a backup and tap Restore. Restoring adds games and never deletes any. Scrabble games from a Bonus Square backup work too. Board photos are not part of a backup.</p>
   <textarea id="bkText" rows="5" spellcheck="false" aria-label="Backup text" style="margin-top:12px">${text()}</textarea><p id="bkMsg" class="note" aria-live="polite" style="margin-top:8px">${DB.games.length} game${DB.games.length==1?'':'s'} and ${DB.profiles.length} player${DB.profiles.length==1?'':'s'} in this backup.</p>
   <div class="acts"><button type="button" class="glass" id="bkCopy">Copy backup</button><button type="button" class="pri" id="bkRestore">Restore</button></div>`,{title:'Back up or restore'});
   w.addEventListener('click',async e=>{const t=w.querySelector('#bkText'),m=w.querySelector('#bkMsg');
@@ -535,10 +591,18 @@ function openBackup(){const text=backupText;
 const UPD_WHY={network:'Could not reach the update site. Check your internet and try again.',file:'The download did not arrive in one piece. Try again in a minute.',storage:'Your phone needs more free space for this update.',settings:"Could not open Android's settings. Allow installs from this app there, then try again."};
 const UPD_KEY='ru-update';// set while the person is on Android's "allow installs" screen, which can restart the app
 const updWait=v=>{try{if(v===undefined)return now()-(+localStorage.getItem(UPD_KEY)||0)<6e5;v?localStorage.setItem(UPD_KEY,now()):localStorage.removeItem(UPD_KEY)}catch(_){return false}};
-let UP=null;
-function openUpdate(){if($('updB'))return;updWait(false);UP={state:'checking'};sheet('<div id="updB" aria-live="polite"></div>',{title:'Update '+APP}).addEventListener('click',e=>{const id=(e.target.closest('button')||{}).id;
+/* Update alerts: on opening the app, and again when coming back to it after a few hours, look for a new version and show it on Home. */
+let AVAIL=null,lastLook=0,UP=null;// AVAIL is the new version, or {web:true} when the website has one waiting
+const LATER_KEY='ru-later',LOOK_GAP=6*36e5,LATER_GAP=3*864e5;
+function lookForUpdate(){if(!window.Android?.checkUpdate||!set.alerts||$('updB')||now()-lastLook<LOOK_GAP)return;lastLook=now();window.Android.checkUpdate()}
+function updateBanner(n){if(!AVAIL||(!AVAIL.web&&!set.alerts))return '';
+  if(!AVAIL.web)try{const l=JSON.parse(localStorage.getItem(LATER_KEY));if(l&&l.code==AVAIL.code&&now()-l.at<LATER_GAP)return ''}catch(_){}
+  const notes=Array.isArray(AVAIL.notes)?AVAIL.notes.join('. '):'';
+  return stag(`<div class="glass moved" id="updAlert"><b>${AVAIL.web?`A new version of ${APP} is ready`:`Version ${esc(AVAIL.name)} is ready`}</b><p class="note">${AVAIL.web?'Reload to use it. Your games stay.':(notes?esc(notes)+'. ':'')+'Your games stay.'}</p>${AVAIL.web?'<button type="button" class="big pri" id="uaGo">Reload</button>':'<div class="two"><button type="button" class="glass big" id="uaLater">Later</button><button type="button" class="big pri" id="uaGo">Update</button></div>'}</div>`,n())}
+function setAvail(v){const had=AVAIL&&AVAIL.code;AVAIL=v;if((v&&v.code)!==had||(v&&v.web)){if(view=='home'||(view=='settings'&&!$('sheets').children.length))render()}}
+function openUpdate(known){if($('updB'))return;updWait(false);UP=known?{...known,state:'available'}:{state:'checking'};sheet('<div id="updB" aria-live="polite"></div>',{title:'Update '+APP}).addEventListener('click',e=>{const id=(e.target.closest('button')||{}).id;
     if(id=='upGo')startUpdate();else if(id=='upRetry'){UP={state:'checking'};drawUpdate();window.Android.checkUpdate()}else if(id=='upAllow'){updWait(true);window.Android.allowInstalls()}});
-  drawUpdate();window.Android.checkUpdate()}
+  drawUpdate();if(!known)window.Android.checkUpdate()}
 function startUpdate(){if(!window.Android.canInstall()){UP={...UP,state:'allow'};return drawUpdate()}UP={...UP,state:'downloading',percent:0};drawUpdate();window.Android.installUpdate()}
 function drawUpdate(){const b=$('updB');if(!b||!UP)return;const s=UP.state,btn=(id,l)=>`<button type="button" class="big pri" id="${id}" style="margin-top:16px">${l}</button>`,p=t=>`<p class="note">${t}</p>`;
   b.innerHTML=s=='checking'?p('Checking for a new version…')
@@ -549,8 +613,9 @@ function drawUpdate(){const b=$('updB');if(!b||!UP)return;const s=UP.state,btn=(
     :s=='installing'?p('Getting the update ready…')
     :s=='confirm'?`<p class="lead"><b>Tap Update when Android asks</b></p>`+p(`${APP} closes to finish. Open it again afterwards.`)+btn('upGo','Ask me again')
     :`<p class="lead"><b>That didn't work</b></p>`+p(UPD_WHY[UP.why]||'Android could not install the update. Your app and games are unchanged.')+btn('upRetry','Try again')}
-window.onAppUpdate=m=>{if(!$('updB')||!UP)return;const auto=UP.auto&&m.state=='available';UP={...UP,...m,auto:false};auto?startUpdate():drawUpdate()};
-window.onAppResume=()=>{if(!window.Android?.canInstall||!updWait()||!window.Android.canInstall())return;
+window.onAppUpdate=m=>{if(m.state=='available')setAvail(m);else if(m.state=='current')setAvail(null);else if(m.state=='error'&&!$('updB'))lastLook=now()-LOOK_GAP+6e5;// offline: try again in ten minutes
+  if(!$('updB')||!UP)return;const auto=UP.auto&&m.state=='available';UP={...UP,...m,auto:false};auto?startUpdate():drawUpdate()};
+window.onAppResume=()=>{lookForUpdate();if(!window.Android?.canInstall||!updWait()||!window.Android.canInstall())return;
   updWait(false);if($('updB')&&UP&&UP.name)return startUpdate();if(!$('updB')){openUpdate();UP.auto=true}};
 
 /* ---------- moving games from the old web address ---------- */
@@ -624,7 +689,10 @@ function boot(){applyLook();load();const hash=location.hash||'';
   if(hash.startsWith('#move=')){history.replaceState?.(null,'',location.pathname);openMoveIn(hash.slice(6))}
   if(m){history.replaceState?.(null,'',location.pathname+location.search);openJoin(ROOM.clean(m[1]))}
   window.onAppResume();
-  if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}
+  rescuePhoto();sweepPhotos();
+  if('serviceWorker' in navigator&&location.protocol=='https:'){const sw=navigator.serviceWorker,had=!!sw.controller;let look=now();
+    sw.register('sw.js').then(reg=>document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible'&&now()-look>LOOK_GAP){look=now();reg.update().catch(()=>{})}})).catch(()=>{});
+    if(had)sw.addEventListener('controllerchange',()=>setAvail({web:true}))}}// a new version took over behind this page
 window.RU={get DB(){return DB},get G(){return G},openGame,NET,get set(){return set},key,act,show,openSetup,openTool,openHost,join,startHost,newGame,ranking,totals};
 boot();
 })();

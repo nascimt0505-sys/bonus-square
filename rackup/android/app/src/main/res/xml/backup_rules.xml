@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android stops backing an app up once it passes 25 MB, so board photos stay out and the scores stay safe.
+     Moving straight to a new phone has no such limit and takes everything. -->
+<data-extraction-rules>
+  <cloud-backup><exclude domain="root" path="app_webview/Default/IndexedDB/"/></cloud-backup>
+</data-extraction-rules>

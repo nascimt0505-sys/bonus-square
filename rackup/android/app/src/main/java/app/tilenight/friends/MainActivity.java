@@ -12,6 +12,8 @@ import android.graphics.Color;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -23,6 +25,7 @@ public class MainActivity extends Activity {
   private WebView web;
   private FrameLayout root;
   private Updater updater;
+  private Photos photos;
 
   @Override protected void onCreate(Bundle b) {
     super.onCreate(b);
@@ -34,6 +37,13 @@ public class MainActivity extends Activity {
     s.setAllowFileAccess(true);
     updater = new Updater(this, state -> runOnUiThread(() -> web.evaluateJavascript("window.onAppUpdate&&window.onAppUpdate(" + state + ")", null)));
     web.addJavascriptInterface(new Bridge(), "Android");
+    photos = new Photos(this);
+    // "Take photo" and "Choose photo" on the page.
+    web.setWebChromeClient(new WebChromeClient() {
+      @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> answer, FileChooserParams p) {
+        return photos.ask(answer, p.isCaptureEnabled());
+      }
+    });
     web.setWebViewClient(new WebViewClient() {
       // Open web links (privacy policy, licences) in the browser, not inside the app.
       @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
@@ -67,6 +77,12 @@ public class MainActivity extends Activity {
   }
 
   @Override protected void onDestroy() { updater.close(); super.onDestroy(); }
+
+  @SuppressWarnings("deprecation")
+  @Override protected void onActivityResult(int request, int result, Intent data) {
+    super.onActivityResult(request, result, data);
+    photos.onResult(request, result, data);
+  }
 
   // Coming back from Android's "allow installs" screen: the page carries on with the update.
   @Override protected void onResume() {
@@ -106,6 +122,9 @@ public class MainActivity extends Activity {
     @JavascriptInterface public void keepOn(boolean on) {
       runOnUiThread(() -> { if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); });
     }
+    // A photo that arrived after Android had closed the app to make room for the camera.
+    @JavascriptInterface public String lostPhoto() { return photos.takeLost(); }
+    @JavascriptInterface public void sharePhoto(String base64) { photos.share(base64); }
     // Lets the page open Android's share sheet for "Share results".
     @JavascriptInterface public void share(String text) {
       Intent i = new Intent(Intent.ACTION_SEND);
