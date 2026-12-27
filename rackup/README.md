@@ -19,6 +19,8 @@ The rules are common puzzle types, but the names, artwork and puzzles are our ow
 
 ## The You page
 
+`web/engine.js` holds the board game's rules, scoring and move finder (no page code, so it runs in Node too), and `web/board.js` draws the board and takes turns. A game played in the app is an ordinary saved game with an extra part, `g.B`. The bonus square layout is our own. Games against the computer are kept but left out of stats. `web/levels.js` grades every word in `words.js` with 2 bits (0 rare, 1 known, 2 everyday, 3 never played by the computer); it has to be made again if `words.js` changes.
+
 `web/profile.js` draws the profile page, and `web/art.js` holds the tile characters and everything that can be earned, with its goal. Level, play style, stats and awards are worked out from the games on the phone. Nothing that was free before 2.0 needs earning.
 
 Friends need an account. Each phone sends the server a small card (picture, level, play style, stats, awards, wins this month), and only accepted friends can read it. The card never holds games or the names of other players. An invite link is `#friend=username`.

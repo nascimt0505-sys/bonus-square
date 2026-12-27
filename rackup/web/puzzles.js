@@ -227,7 +227,7 @@ const GAMES=[word,petals,sudoku,fit,sides,layers];
 let cur=null,day=today(),lvl=0,pz=null,st=null,seen=0,dayNow=today(),fresh=false,dragging=false;
 function load(){lvl=levelOf(cur);pz=cur.make(day,lvl);st=stateOf(cur,day)||cur.start(pz);cur.open?.();seen=now();fresh=false}
 function open(id){const g=GAMES.find(x=>x.id==id);if(!g)return;const go=()=>{cur=g;load();window.RU.show('puzzles')};
-  if(!g.words||WORDS)return go();say('Loading the word list…');K().words(w=>{if(w){WORDS=w;$('snack').hidden=true;go()}else nope('Could not load the word list')})}
+  if(!g.words||WORDS)return go();say('Loading the word list…');K().loadWords(w=>{if(w){WORDS=new Set(w);$('snack').hidden=true;go()}else nope('Could not load the word list')})}
 function keep(){const t=now();if(!st.done||!st.ms)st.ms=(st.ms||0)+Math.min(t-seen,6e4);seen=t;P.s[keyOf(cur,day,lvl)]=st;save()}
 function finish(how){st.done=how;st.on=today();fresh=true;keep();
   if(how==1){const c=cur.c;K().feel('win');setTimeout(()=>K().confetti([c,'#ffffff','#ffc93d']),150)}else K().feel('undo')}

@@ -2,7 +2,7 @@
    To rename the app, change APP here, the two names in index.html, manifest.webmanifest and android strings.xml. */
 (function(){
 'use strict';
-const APP='Scrabbler',VERSION='2.5';
+const APP='Scrabbler',VERSION='3.1';
 const WEB_URL='https://scrabbler-app.vercel.app/',OLD_HOST='rack-up-friends.vercel.app';  // used in invites sent from the Android app
 const MIN_PLAYERS=2,MAX_PLAYERS=4;
 const $=id=>document.getElementById(id);
@@ -80,14 +80,14 @@ const myTheme=k=>k==set.theme||LOOKS.some(l=>l[1].theme==k&&myLook(l))||!LOOKS.s
 
 /* ---------- settings ---------- */
 const SKEY='ru-set',DBKEY='ru-v1';
-const DEF={dv:2,mode:'dark',theme:'dusk',accent:'sage',hue:200,font:'modern',numw:'light',corner:'round',card:'line',size:'m',confetti:true,board:true,crown:true,alerts:true,bingo:true,racks:true,glow:true,motion:'full',lay:'tiles',kp:'m',hand:'right',ko:'phone',timer:0,sound:true,buzz:true,wake:true,tile:'maple',conf:'mix',crownk:'gold',pack:'wood',g1:225,g2:320,grich:'mid',gflip:false,fill:'mid',edge:'auto',space:'mid',keys:'tile',bar:'auto'};
+const DEF={dv:2,mode:'dark',theme:'dusk',accent:'sage',hue:200,font:'modern',numw:'light',corner:'round',card:'line',size:'m',confetti:true,board:true,crown:true,alerts:true,bingo:true,racks:true,glow:true,motion:'full',lay:'tiles',kp:'m',hand:'right',ko:'phone',timer:0,sound:true,buzz:true,wake:true,zoomin:true,sq:'soft',tile:'maple',conf:'mix',crownk:'gold',pack:'wood',g1:225,g2:320,grich:'mid',gflip:false,fill:'mid',edge:'auto',space:'mid',keys:'tile',bar:'auto'};
 // Dusk became the default in 2.1. Settings from before that have no dv: if they still had the old default look, they move to Dusk once.
 const newLook=o=>{if(!o.dv){o.dv=2;const [d]=LOOKS,c=LOOKS.find(l=>l[0]=='Classic');if(Object.keys(c[1]).every(k=>(o[k]??c[1][k])==c[1][k]))Object.assign(o,d[1]);else o.corner??='soft',o.theme??='classic'}return o};
 let set={...DEF};
 try{const s=JSON.parse(localStorage.getItem(SKEY));if(s)Object.assign(set,newLook(s))}catch(e){}
 if(set.lay!=='tiles'&&set.lay!=='list'&&set.lay!=='focus')set.lay='tiles';
 const saveSet=()=>{try{localStorage.setItem(SKEY,JSON.stringify(set))}catch(e){}window.ACCT?.touch()};
-const LOOK_KEYS=['fill','space','keys','motion','lay','kp','hand','font','numw','corner','card','size'];
+const LOOK_KEYS=['sq','fill','space','keys','motion','lay','kp','hand','font','numw','corner','card','size'];
 const isLight=()=>set.mode=='light'||(set.mode=='auto'&&!!window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches);
 function applyLook(){const light=isLight(),t=THEMES[set.theme]||THEMES.classic,st=stops(t,light),bg=st?st[0]:light?t[3]:t[1],end=st?st.at(-1):bg,own=set.accent=='custom',css=(k,v)=>v?R.style.setProperty(k,v):R.style.removeProperty(k);
   R.dataset.mode=light?'light':'dark';R.dataset.acc=set.accent;R.dataset.glow=set.glow?'on':'off';LOOK_KEYS.forEach(k=>R.dataset[k]=set[k]);
@@ -109,9 +109,9 @@ const artId=v=>typeof v=='string'&&/^[a-z]{1,12}$/.test(v)?v:'';
 const okId=v=>typeof v=='string'&&/^[\w-]{1,60}$/.test(v),int=v=>Number.isFinite(+v)?Math.round(+v):0;
 function tidy(g){if(!g||!g.S||!Array.isArray(g.S.players)||!Array.isArray(g.S.turns)||!g.S.players.length||g.S.players.length>8)return false;
   const S=g.S,n=S.players.length;if(!okId(g.id))g.id=uid('g');g.start=int(g.start)||now();g.upd=int(g.upd)||g.start;S.players=S.players.map(x=>String(x).slice(0,40));
-  S.turns=S.turns.filter(x=>x&&Number.isInteger(x.p)&&x.p>=0&&x.p<n).map(x=>{const o={p:x.p,kind:x.kind=='pass'?'pass':'play',s:int(x.s),t:int(x.t)};if(x.bingo)o.bingo=1;return o});
+  S.turns=S.turns.filter(x=>x&&Number.isInteger(x.p)&&x.p>=0&&x.p<n).map(x=>{const o={p:x.p,kind:x.kind=='pass'?'pass':'play',s:int(x.s),t:int(x.t)};if(x.bingo)o.bingo=1;if(typeof x.w=='string'&&/^[A-Z]{2,15}$/.test(x.w))o.w=x.w;return o});
   S.cur=Number.isInteger(S.cur)&&S.cur>=0&&S.cur<n?S.cur:0;S.end=S.end?{adj:S.players.map((_,i)=>int(S.end.adj&&S.end.adj[i]))}:null;if(S.endAt)S.endAt=int(S.endAt);
-  if(S.cols)S.cols=S.players.map((_,i)=>/^#[0-9a-f]{6}$/i.test(S.cols[i])?S.cols[i]:PAL[i]);if(S.ems)S.ems=S.players.map((_,i)=>String(S.ems[i]||'').slice(0,16));if(S.avs)S.avs=S.players.map((_,i)=>artId(S.avs[i]));return true}
+  if(S.cols)S.cols=S.players.map((_,i)=>/^#[0-9a-f]{6}$/i.test(S.cols[i])?S.cols[i]:PAL[i]);if(S.ems)S.ems=S.players.map((_,i)=>String(S.ems[i]||'').slice(0,16));if(S.avs)S.avs=S.players.map((_,i)=>artId(S.avs[i]));window.BOARD.tidy(g);return true}
 function importGame(g){if(g&&g.type&&g.type!='words')return 'skip';  // Bonus Square backups can hold other games
   if(!tidy(g))return false;delete g.type;delete g.cfg;delete g.bk;delete g.photo;// photos stay on the phone that took them
  
@@ -272,7 +272,7 @@ function gameRow(g){const r=ranking(g),sc=r.o.map(k=>esc(g.S.players[k])+' '+r.t
   const st=g.S.end?(r.w.length>1?'Tie':esc(g.S.players[r.w[0]])+' won'):'<span style="color:var(--acc)">In progress</span>';
   return `<li class="gi glass"><button type="button" class="open" data-open="${g.id}">${g.S.end?gAv(g,r.w[0]):gAv(g,g.S.cur)}<span class="gtx"><b>${sc}</b><small>${st} · ${fmtDate(g.start)}${g.photo?`<span class="hasph" role="img" aria-label="Has a board photo">${ico('photo')}</span>`:''}</small></span></button><button type="button" class="del" data-del="${g.id}" aria-label="Delete this game">Delete</button></li>`}
 function leaderboard(){const wk=now()-7*864e5;
-  const calc=since=>{const m={};DB.games.forEach(g=>{if(g.start<since)return;const r=g.S.end?ranking(g):null;g.S.pids.forEach((id,i)=>{const p=prof(id);if(!p)return;const x=m[id]||(m[id]={p,w:0,g:0});x.g++;if(r&&r.w.includes(i))x.w++})});return Object.values(m).sort((a,b)=>b.w-a.w||b.g-a.g).slice(0,5)};
+  const calc=since=>{const m={};DB.games.forEach(g=>{if(g.start<since||window.BOARD.isCpu(g))return;const r=g.S.end?ranking(g):null;g.S.pids.forEach((id,i)=>{const p=prof(id);if(!p)return;const x=m[id]||(m[id]={p,w:0,g:0});x.g++;if(r&&r.w.includes(i))x.w++})});return Object.values(m).sort((a,b)=>b.w-a.w||b.g-a.g).slice(0,5)};
   let rows=calc(wk);if(rows.some(r=>r.w))return {week:true,rows};rows=calc(0);return {week:false,rows:rows.some(r=>r.g)?rows:[]}}
 
 /* stats */
@@ -295,12 +295,13 @@ function renderStats(){const gs=DB.games,fin=gs.filter(g=>g.S.end);let o='',i=0;
   $('vStats').innerHTML=`<div class="stagger">${o}</div>`}
 function records(){const out=[],best={};
   const top=(k,v,g,i)=>{if(v>0&&(!best[k]||v>best[k].v))best[k]={v,g,i}};
-  DB.games.forEach(g=>{g.S.turns.forEach(x=>top('turn',x.s,g,x.p));if(!g.S.end)return;
+  DB.games.forEach(g=>{if(window.BOARD.isCpu(g))return;g.S.turns.forEach(x=>top('turn',x.s,g,x.p));if(!g.S.end)return;
     const r=ranking(g);top('score',r.best,g,r.w[0]);if(r.w.length==1)top('gap',r.best-r.t[r.o[1]],g,r.w[0])});
   [['score','Highest score',v=>v],['turn','Best single turn',v=>'+'+v],['gap','Biggest win',v=>'by '+v]].forEach(([k,t,f])=>{const b=best[k];if(b)out.push({t,who:b.g.S.players[b.i]+' · '+fmtDate(b.g.start).replace(/, [^,]*$/,''),v:f(b.v),av:gAv(b.g,b.i)})});
   return out}
 /* players */
-function pstats(p){const gs=DB.games.filter(g=>g.S.pids.includes(p.id));let w=0,fin=0,best=0,streak=0,bs=0,bingos=0,big=0;
+// Games against the computer stay in the history but don't count towards wins, records or levels.
+function pstats(p){const gs=DB.games.filter(g=>g.S.pids.includes(p.id)&&!window.BOARD.isCpu(g));let w=0,fin=0,best=0,streak=0,bs=0,bingos=0,big=0;
   gs.slice().sort((a,b)=>a.start-b.start).forEach(g=>{const i=g.S.pids.indexOf(p.id);best=Math.max(best,totals(g)[i]);
     g.S.turns.forEach(x=>{if(x.p==i){big=Math.max(big,x.s);if(x.bingo)bingos++}});
     if(!g.S.end)return;fin++;const r=ranking(g);if(r.w.includes(i)){w++;streak++;bs=Math.max(bs,streak)}else streak=0});
@@ -365,6 +366,8 @@ const PAGEHTML={
       ${pickrow('kp','Size','',[['s','Small'],['m','Medium'],['l','Large']])}
       ${pickrow('hand','Add button side','',[['right','Right'],['left','Left']])}
       ${pickrow('ko','Key order','',[['phone','1 2 3 on top'],['calc','7 8 9 on top']])}</div>`,
+    ssec('Board'),`<div class="glass set">${pickrow('sq','Bonus squares','',[['soft','Soft'],['bold','Bright'],['mono','Plain']])}
+      ${srow('Zoom in when placing','',tg('zoomin','Zoom in when placing'))}</div>`,
     ssec('Around the app'),`<div class="glass set">${pickrow('bar','Bottom bar','',[['auto','Match look'],['open','No box'],['box','Box']])}
       ${srow('Leaderboard on Home','',tg('board','Leaderboard on Home'))}</div>`],
   rules:()=>[`<div class="glass set one">${pickrow('timer','Turn timer','Buzzes at zero',[[0,'Off'],[60,'1 min'],[120,'2 min'],[180,'3 min'],[300,'5 min']])}
@@ -487,11 +490,12 @@ function cardSub(i){if(mode=='rack')return i==rackI?'Counting tiles':racks[i]!=n
   return l.kind=='pass'?'Passed':'Last +'+l.s+(l.bingo?' ★':'')}
 function renderGame(){const box=$('vGame');
   if(!G){box.innerHTML=`<div class="view"><div class="glass empty" style="margin-top:40px"><b>No game open</b><button type="button" class="big pri" style="margin-top:14px" data-tabgo2="new">New game</button></div></div>`;return}
+  if(G.B&&!G.S.end)return window.BOARD.render(box,G);
   if(G.S.end&&SIDE)turnPhone(false);// the winner screen is an upright one
   const S=G.S,r=ranking(G),p=S.end?-1:heroP(),wide=WIDE&&!S.end,pad=!S.end&&canEnter()&&(!wide||padOpen||mode!='turn'),tx=mode=='turn'&&!S.end?timerText():null;
   const title=S.end?'Game over':mode=='rack'?'End of game':mode=='edit'?'Fix a turn':roundLabel(G)+(wide?' · '+esc(S.players[S.cur])+"'s turn":'');
   let o=`<div class="gtop"><button type="button" class="ib" id="gBack" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span class="ttl"><span>${title}</span></span>`;
-  if(canEdit())o+=`<button type="button" class="ib" id="gUndo" aria-label="Undo"${(S.turns.length||S.end)&&mode=='turn'?'':' disabled'}><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>`;
+  if(canEdit()&&!G.B)o+=`<button type="button" class="ib" id="gUndo" aria-label="Undo"${(S.turns.length||S.end)&&mode=='turn'?'':' disabled'}><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>`;
   if(wide&&canEnter()&&mode=='turn')o+=`<button type="button" class="ib${pad?'':' pri mine'}" style="--pc:${pcol(G,p)};--on:${inkOn(pcol(G,p))}" id="gPad">${pad?'Hide keypad':'Enter score'}</button>`;
   if(SIDE&&wide)o+=`<button type="button" class="ib" id="gUp" aria-label="Turn back upright"><svg viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="18" rx="2"/><path d="M4 9v6M20 9v6"/></svg></button>`;
   o+=`<button type="button" class="ib" id="gWords">Check word</button><button type="button" class="ib" id="gMenu" aria-label="More options"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></div><div class="gw${pad?' keyed':''}">`;
@@ -515,14 +519,14 @@ function renderGame(){const box=$('vGame');
 function summaryHTML(){const S=G.S,r=ranking(G),wi=r.w[0];let o='<div class="sum stagger">';
   const names=r.w.map(i=>esc(S.players[i])).join(' & '),next=r.o[r.w.length];
   o+=stag(`<div class="win" style="--pc:${pcol(G,wi)}"><span class="mono">${r.w.length>1?"It's a tie":'Winner'}</span>${gAv(G,wi,'lg')}<b>${names}${r.w.length>1||next===undefined?'':' wins by '+(r.best-r.t[next])}</b>${columnsHTML(r)}</div>`,0);
-  if(canEdit())o+=stag(`<div id="bp" class="glass bp">${photoHTML()}</div>`,5);
+  if(G.B)o+=stag(`<div class="glass fin">${window.BOARD.picture(G)}</div>`,5);else if(canEdit())o+=stag(`<div id="bp" class="glass bp">${photoHTML()}</div>`,5);
   o+=stag(chartHTML(),5);
   const chips=[],bt=S.turns.reduce((b,x)=>x.kind=='play'&&(!b||x.s>b.s)?x:b,null),b=S.turns.filter(x=>x.bingo).length;
-  if(bt)chips.push([bt.s,'best turn · '+S.players[bt.p]]);
+  if(bt)chips.push([bt.s,(bt.w||'best turn')+' · '+S.players[bt.p]]);
   chips.push([b,'bingo'+(b==1?'':'s')],[fmtDur(dur(G)),'game time']);
   o+=stag(`<div class="chips3">${chips.map(([a,l])=>`<div class="glass"><span class="num">${esc(a)}</span><small>${esc(l)}</small></div>`).join('')}</div>`,6);
   o+=stag(`<div class="two"><button type="button" class="glass big" id="gShare">Share results</button>${canEdit()?'<button type="button" class="pri big" id="gRematch">Rematch</button>':'<button type="button" class="glass big" id="gLeave">Leave</button>'}</div>`,7);
-  o+=stag(`<p class="note" style="text-align:center">${canEdit()?'Saved to your games. Undo reopens the game.':'A copy is saved in your games.'}</p>`,8);
+  o+=stag(`<p class="note" style="text-align:center">${G.B?'Saved to your games.'+(window.BOARD.isCpu(G)?' Games against the computer don\'t change your stats.':''):canEdit()?'Saved to your games. Undo reopens the game.':'A copy is saved in your games.'}</p>`,8);
   return o+'</div>'}
 const lum=h=>{const c=[1,3,5].map(i=>parseInt(h.substr(i,2),16)/255).map(v=>v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4));return .2126*c[0]+.7152*c[1]+.0722*c[2]};
 const inkOn=h=>lum(h)>.18?'#0d0d10':'#fff';// the readable text colour on a player's colour
@@ -580,7 +584,7 @@ function finishGame(adj){const had=window.YOU?.earned();G.S.end={adj};G.S.endAt=
   scrollTo?.(0,0);celebrate(G)}
 function celebrate(g){setTimeout(()=>{const r=ranking(g);confetti([pcol(g,r.w[0]),'#fff','#ffc93d']);feel(r.w.length>1?'tie':'win')},200)}
 function editTurn(i){closeSheets();mode='edit';editI=i;delArm=false;const s=G.S.turns[i].s;draft=s?String(s):'';bingo=false;renderGame()}
-$('vGame').addEventListener('click',e=>{if(!G&&e.target.closest('[data-tabgo2]'))return openSetup();
+$('vGame').addEventListener('click',e=>{if(G&&G.B&&!G.S.end&&window.BOARD.click(e))return;if(!G&&e.target.closest('[data-tabgo2]'))return openSetup();
   const k=e.target.closest('[data-k]');if(k&&!k.disabled)return key(k.dataset.k);
   const t=e.target.closest('[data-tool]');if(t)return openTool(t.dataset.tool);
   const f=e.target.closest('[data-fix]');if(f)return editTurn(+f.dataset.fix);
@@ -597,13 +601,13 @@ $('vGame').addEventListener('click',e=>{if(!G&&e.target.closest('[data-tabgo2]')
   if(id=='gShare')return shareScores();
   if(id=='bpSnap'||id=='bpPick')return askPhoto(G,id=='bpSnap');
   if(id=='bpOpen')return openPhoto(G);
-  if(id=='gRematch')return newGame(G.S.pids.filter(prof).length==G.S.pids.length?G.S.pids:G.S.players.map(n=>profileFor(n).id));
+  if(id=='gRematch')return G.B?window.BOARD.again(G):newGame(G.S.pids.filter(prof).length==G.S.pids.length?G.S.pids:G.S.players.map(n=>profileFor(n).id));
   if(id=='gLeave')return leaveRemote();
   if(id=='gClaim')return openClaim()});
-function undo(){if(!canEdit())return;const S=G.S;if(S.end){reopen(G);return}if(mode!='turn'||!S.turns.length)return;
+function undo(){if(!canEdit()||G.B)return;const S=G.S;if(S.end){reopen(G);return}if(mode!='turn'||!S.turns.length)return;
   const x=S.turns.pop();S.cur=x.p;draft='';bingo=false;resetTimer();after();feel('undo');toast('Undid '+S.players[x.p]+"'s turn")}
-function leaveGameView(){padOpen=false;mode='turn';draft='';show('home')}
-document.addEventListener('keydown',e=>{if(view!='game'||!G||G.S.end||$('sheets').children.length||e.target.matches?.('input,textarea'))return;
+function leaveGameView(){window.BOARD.leave();padOpen=false;mode='turn';draft='';show('home')}
+document.addEventListener('keydown',e=>{if(view!='game'||!G||G.S.end||$('sheets').children.length||e.target.matches?.('input,textarea'))return;if(G.B)return window.BOARD.key(e);
   if(/^\d$/.test(e.key)){e.preventDefault();key(e.key)}else if(e.key=='Backspace'){e.preventDefault();key('del')}else if(e.key=='Enter'&&!e.target.closest?.('button')){e.preventDefault();key('go')}});
 /* ---------- share ---------- */
 function scoreSheet(g){const S=g.S,r=ranking(g),d=new Date(g.start);
@@ -674,18 +678,26 @@ window.visualViewport?.addEventListener('resize',()=>{const el=document.activeEl
 let SU=null;
 function openSetup(){closeSheets();const last=DB.games.slice().sort((a,b)=>b.upd-a.upd)[0];
   let pids=last?last.S.pids.filter(prof).slice(0,MAX_PLAYERS):[];if(!pids.length){const me=DB.profiles.find(p=>p.me);if(me)pids=[me.id]}
-  SU={pids,online:false};const w=sheet('',{title:'New game'});w.id='setupS';renderSetup();
+  const me=DB.profiles.find(p=>p.me)?.id||pids[0]||DB.profiles[0]?.id||null,cpu=last?.B?.bots.find(Boolean);
+  SU={pids,online:false,where:last?.B?'app':'table',vs:last?.B&&!cpu?'pass':'cpu',lv:cpu||'easy',me};const w=sheet('',{title:'New game'});w.id='setupS';renderSetup();
   w.addEventListener('click',setupClick);w.addEventListener('keydown',e=>{if(e.target.id=='npName'&&e.key=='Enter'){e.preventDefault();addNewName()}})}
 function renderSetup(){const w=$('setupS');if(!w)return;const sel=SU.pids.map(prof).filter(Boolean),rest=DB.profiles.filter(p=>!SU.pids.includes(p.id)).map(p=>[p,pstats(p).gs.length]).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
   const ok=sel.length>=MIN_PLAYERS,more=sel.length<MAX_PLAYERS;
-  w.querySelector('.body').innerHTML=`<p class="note">${MIN_PLAYERS} to ${MAX_PLAYERS} players, in turn order.</p>
+  const two=(k,o)=>`<div class="pickseg" role="group">${o.map(([v,l])=>`<button type="button" data-su="${k}" data-v="${v}" aria-pressed="${SU[k]==v}">${l}</button>`).join('')}</div>`,app=SU.where=='app';
+  const top=two('where',[['table','Keep score'],['app','Play in the app']])+(app?two('vs',[['cpu','The computer'],['pass','Pass the phone']]):'');
+  if(app&&SU.vs=='cpu'){w.querySelector('.body').innerHTML=top+cpuSetup();return}
+  w.querySelector('.body').innerHTML=top+`<p class="note">${app?`${MIN_PLAYERS} to ${MAX_PLAYERS} people share this phone. Tiles stay hidden between turns.`:`For a real board on the table. ${MIN_PLAYERS} to ${MAX_PLAYERS} players, in turn order.`}</p>
     <div class="sel" style="margin-top:12px">${sel.map((p,i)=>`<div class="selp"><span class="n">${i+1}</span>${pAv(p)}<b>${esc(p.name)}</b><span class="row" style="gap:4px">${i>0?`<button type="button" class="x" data-up="${i}" aria-label="Move ${esc(p.name)} up">↑</button>`:''}<button type="button" class="x" data-rm="${i}" aria-label="Remove ${esc(p.name)}">✕</button></span></div>`).join('')}</div>
     ${more?`<div class="addp"><input type="text" id="npName" maxlength="20" placeholder="New player name" aria-label="New player name" autocomplete="off" enterkeyhint="done"><button type="button" class="glass" id="npAdd">Add</button></div>`:''}
     ${rest.length&&more?`<span class="mono lbl">Saved players</span><div class="pchips">${rest.slice(0,16).map(p=>`<button type="button" data-addp="${p.id}">${pAv(p)}${esc(p.name)}</button>`).join('')}</div>`:''}
     ${sel.length>1?'<div class="row" style="margin-top:12px"><button type="button" class="chip" id="suShuffle">Shuffle order</button></div>':''}
-    <div class="sr" style="margin-top:14px;border-top:1px solid var(--edge)"><span>Share live with friends<small>They join with a code to watch, or enter their own scores</small></span><button type="button" class="tg" role="switch" id="suOnline" aria-checked="${SU.online}" aria-label="Share live with friends"></button></div>
+    ${app?'':`<div class="sr" style="margin-top:14px;border-top:1px solid var(--edge)"><span>Share live with friends<small>They join with a code to watch, or enter their own scores</small></span><button type="button" class="tg" role="switch" id="suOnline" aria-checked="${SU.online}" aria-label="Share live with friends"></button></div>`}
     <button type="button" class="big pri" id="suStart" style="margin-top:16px"${ok?'':' disabled'}>Start game</button>`}
-function addNewName(){const i=$('npName');const n=(i.value||'').trim();if(!n)return i.focus();const p=profileFor(n);if(SU.pids.includes(p.id))oops(p.name+' is already in');else if(SU.pids.length<MAX_PLAYERS)SU.pids.push(p.id);save();renderSetup();setTimeout(()=>$('npName')?.focus(),30)}
+function cpuSetup(){const me=prof(SU.me),rec=me?window.BOARD.record(me.id):{};
+  return `<div class="foes">${Object.entries(window.BOARD.BOTS).map(([k,b])=>{const r=rec[k];return `<button type="button" data-su="lv" data-v="${k}" aria-pressed="${SU.lv==k}">${avHTML(b.name,b.col,'','',b.art)}<span><b>${b.name} <em>${b.label}</em></b><small>${b.note}</small></span>${r?`<span class="num" aria-label="You ${r[0]}, ${b.name} ${r[1]}">${r[0]}–${r[1]}</span>`:''}</button>`}).join('')}</div>
+    ${me?DB.profiles.length>1?`<span class="mono lbl">Playing as</span><div class="pchips">${DB.profiles.slice().sort((a,b)=>(b.id==SU.me)-(a.id==SU.me)).slice(0,8).map(p=>`<button type="button" data-su="me" data-v="${p.id}" aria-pressed="${p.id==SU.me}">${pAv(p)}${esc(p.name)}</button>`).join('')}</div>`:'':`<div class="addp"><input type="text" id="npName" maxlength="20" placeholder="Your name" aria-label="Your name" autocomplete="off" enterkeyhint="done"></div>`}
+    <button type="button" class="big pri" id="suStart" style="margin-top:16px">Start game</button>`}
+function addNewName(){if(SU.where=='app'&&SU.vs=='cpu')return startSetup();const i=$('npName');const n=(i.value||'').trim();if(!n)return i.focus();const p=profileFor(n);if(SU.pids.includes(p.id))oops(p.name+' is already in');else if(SU.pids.length<MAX_PLAYERS)SU.pids.push(p.id);save();renderSetup();setTimeout(()=>$('npName')?.focus(),30)}
 function setupClick(e){const b=e.target.closest('button');if(!b)return;
   if(b.dataset.rm!==undefined)SU.pids.splice(+b.dataset.rm,1);
   else if(b.dataset.up!==undefined){const i=+b.dataset.up;[SU.pids[i-1],SU.pids[i]]=[SU.pids[i],SU.pids[i-1]]}
@@ -693,20 +705,24 @@ function setupClick(e){const b=e.target.closest('button');if(!b)return;
   else if(b.id=='suShuffle'){for(let i=SU.pids.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[SU.pids[i],SU.pids[j]]=[SU.pids[j],SU.pids[i]]}toast(prof(SU.pids[0]).name+' goes first')}
   else if(b.id=='npAdd')return addNewName();
   else if(b.id=='suOnline'){SU.online=!SU.online;feel(SU.online?'on':'off')}
-  else if(b.id=='suStart'){const s=SU;closeSheets();return newGame(s.pids,s.online)}
+  else if(b.dataset.su)SU[b.dataset.su]=b.dataset.v;
+  else if(b.id=='suStart')return startSetup();
   else return;renderSetup()}
+function startSetup(){const s=SU;if(s.where=='app'&&s.vs=='cpu'){if(!prof(s.me)){const i=$('npName'),n=(i?.value||'').trim();if(!n)return i?.focus();const p=profileFor(n);p.me=!DB.profiles.some(x=>x.me);s.me=p.id}
+    closeSheets();return window.BOARD.start(Math.random()<.5?[s.me,{bot:s.lv}]:[{bot:s.lv},s.me])}
+  closeSheets();return s.where=='app'?window.BOARD.start(s.pids):newGame(s.pids,s.online)}
 /* game menu */
-function openMenu(){const S=G.S,ed=canEdit();
+function openMenu(){const S=G.S,ed=canEdit()&&!G.B;
   const w=sheet(`<div class="menu">${ed&&S.turns.length?'<button type="button" id="mHist">History <small>tap a turn to fix it</small></button>':''}
     ${ed&&!S.end?`<button type="button" id="mEnd">End game <small>${set.racks?'count leftover tiles':'see the winner'}</small></button>`:''}
     ${!S.end&&canTurn()?`<button type="button" id="mSide">${SIDE?'Turn back upright':'Sideways scoreboard <small>giant scores for the table</small>'}</button>`:''}
     <button type="button" id="mShare">Share scores <small>send the score sheet</small></button>
-    ${G.remote?'<button type="button" id="mLeave">Leave live game</button>':`<button type="button" id="mOnline">${NET.role=='host'&&NET.rg&&NET.rg.id==G.id?'Live sharing <small>code '+esc(NET.code)+'</small>':'Share live <small>friends watch on their phones</small>'}</button>`}
+    ${G.B?'':G.remote?'<button type="button" id="mLeave">Leave live game</button>':`<button type="button" id="mOnline">${NET.role=='host'&&NET.rg&&NET.rg.id==G.id?'Live sharing <small>code '+esc(NET.code)+'</small>':'Share live <small>friends watch on their phones</small>'}</button>`}
     <button type="button" id="mRules">How to play and score</button></div>`,{title:'Game'});
   w.addEventListener('click',ev=>{const id=(ev.target.closest('button')||{}).id;if(!id)return;closeTop();
     if(id=='mHist')openHist();else if(id=='mEnd'){rackI=0;racks=S.players.map(()=>null);draft='';bingo=false;if(set.racks){mode='rack';renderGame()}else finishGame(S.players.map(()=>0))}
     else if(id=='mSide')turnPhone(!SIDE);else if(id=='mShare')shareScores();else if(id=='mOnline')openHost();else if(id=='mLeave')leaveRemote();else if(id=='mRules')openRules()})}
-function openHist(){const S=G.S,ed=canEdit()&&!S.end;
+function openHist(){const S=G.S,ed=canEdit()&&!S.end&&!G.B;
   const rows=S.turns.map((x,i)=>`<li data-h="${i}"${ed?' tabindex="0" role="button"':''}><span class="n">${i+1}</span>${gAv(G,x.p,'sm')}<span class="w">${esc(S.players[x.p])}${x.kind=='pass'?' <small>passed</small>':''}</span><span class="s">${x.kind=='pass'?'0':'+'+x.s+(x.bingo?' ★':'')}</span></li>`).reverse().join('')||'<li class="fx">No turns yet.</li>';
   const w=sheet(`<p class="note" style="margin-bottom:10px">${ed?'Tap a turn to change or delete it.':S.end&&canEdit()?'Undo the end of the game to change a turn.':'Latest turn first.'}</p><ul id="hist">${rows}</ul>`,{title:'History'});
   w.addEventListener('click',e=>{const li=e.target.closest('[data-h]');if(li&&ed)editTurn(+li.dataset.h)})}
@@ -748,29 +764,29 @@ function openTool(k){if(k=='words')return openWords();
       if(s>=steps||!motionOK()){feel('start');const x=items[win];items.forEach(y=>y.classList.remove('hl'));x.classList.add('hl','win');go.disabled=false;toast(x.querySelector('b').textContent+' goes first!');return}feel('tick');s++;setTimeout(step,50+Math.pow(s/steps,3)*350)};step()})}
 /* word check */
 const LV={A:1,B:3,C:3,D:2,E:1,F:4,G:2,H:4,I:1,J:8,K:5,L:1,M:3,N:1,O:1,P:3,Q:10,R:1,S:1,T:1,U:1,V:4,W:4,X:8,Y:4,Z:10};
-let WL=null,WS=null,wlLoading=false,DF=null,dfLoading=false;
-const wlWait=[];// puzzles waiting for the word list
-function loadWords(cb){if(WL)return cb();if(wlLoading)return;wlLoading=true;const d=$('dres');if(d)d.innerHTML='<span class="note">Loading word list…</span>';
-  const s=document.createElement('script');s.src='words.js';s.onload=()=>{WL=window.WORDS.split(' ');WS=new Set(WL);delete window.WORDS;wlWait.splice(0).forEach(f=>f(WS));cb()};
-  s.onerror=()=>{wlLoading=false;wlWait.splice(0).forEach(f=>f(null));const d=$('dres');if(d)d.innerHTML='<span class="note">Could not load the word list.</span>'};document.head.appendChild(s)}
+let WL=null,WS=null,wlWait=[],DF=null,dfLoading=false;
+// Calls back with the list once it is loaded, or with nothing if it can't be.
+function loadWords(cb){if(WL)return cb(WL);wlWait.push(cb);if(wlWait.length>1)return;const done=()=>{const w=wlWait;wlWait=[];w.forEach(f=>f(WL))};
+  const s=document.createElement('script');s.src='words.js';s.onload=()=>{WL=window.WORDS.split(' ');WS=new Set(WL);delete window.WORDS;done()};s.onerror=()=>{s.remove();done()};document.head.appendChild(s)}
 function loadDefs(){if(DF||dfLoading)return;dfLoading=true;const s=document.createElement('script');s.src='defs.js';s.onload=()=>{DF={d:window.DEFS,r:window.DREFS};delete window.DEFS;delete window.DREFS;if($('dq'))dsearch()};s.onerror=()=>{dfLoading=false};document.head.appendChild(s)}
 function defHTML(q){if(!DF)return '<p class="note">Loading definitions…</p>';const li=a=>'<ol>'+a.map(x=>{const[p,t]=x.split('|');return `<li>${p?`<span class="pos">${esc(p)}</span>`:''}${esc(t)}</li>`}).join('')+'</ol>';
   if(DF.d[q])return li(DF.d[q]);const r=DF.r[q];if(r){const[b,note]=r.split('|');return `<p class="via">${esc(q.toUpperCase())}: ${esc(note)}</p>`+(DF.d[b]?`<p class="note" style="margin:6px 0 2px">${esc(b.toUpperCase())}</p>`+li(DF.d[b]):'')}
   return '<p class="note">No definition available for this word.</p>'}
 function lower(a,x){let l=0,r=a.length;while(l<r){const m=(l+r)>>1;a[m]<x?l=m+1:r=m}return l}
 function chips(arr,max,label){if(!arr.length)return '';return `<span class="mono more">${label} · ${arr.length>max?'first '+max+' of '+arr.length:arr.length}</span>`+arr.slice(0,max).map(w=>`<button type="button" data-w="${w}">${w.toUpperCase()}</button>`).join('')}
+const getWords=()=>loadWords(l=>{if(!$('dq'))return;if(!l){$('dres').innerHTML='<span class="note">Could not load the word list.</span>';return}dsearch();loadDefs()});
 function dsearch(){const el=$('dq');if(!el)return;const q=el.value.toLowerCase().replace(/[^a-z?]/g,'').slice(0,15);if(el.value.toLowerCase()!==q)el.value=q.toUpperCase();
-  if(!q){$('dres').innerHTML='';$('ddef').innerHTML='';$('dlist').innerHTML='';return}if(!WL)return loadWords(dsearch);
+  if(!q){$('dres').innerHTML='';$('ddef').innerHTML='';$('dlist').innerHTML='';return}if(!WL){$('dres').innerHTML='<span class="note">Loading word list…</span>';return getWords()}
   if(q.includes('?')){const re=new RegExp('^'+q.replace(/\?/g,'[a-z]')+'$'),m=WL.filter(w=>w.length==q.length&&re.test(w));$('ddef').innerHTML='';$('dres').innerHTML=`<span class="verdict">${m.length?m.length+' match'+(m.length==1?'':'es'):'No matches'}</span>`;$('dlist').innerHTML=chips(m,120,'Matching words');return}
   const ok=WS.has(q),pts=[...q.toUpperCase()].reduce((a,c)=>a+LV[c],0);$('ddef').innerHTML=ok?defHTML(q):'';
   $('dres').innerHTML=`${ok?`<span class="word" aria-hidden="true">${[...q.toUpperCase()].map(c=>`<i class="ltile">${c}<sub>${LV[c]}</sub></i>`).join('')}</span>`:''}<span class="verdict ${ok?'ok':'no'}">${q.toUpperCase()} ${ok?'is a valid word':'is not in the list'}</span>${ok?`<span class="pts">${pts} pts before bonuses</span>`:''}`;
   const i=lower(WL,q),st=[];for(let j=i;j<WL.length&&WL[j].startsWith(q)&&st.length<500;j++)if(WL[j]!==q)st.push(WL[j]);$('dlist').innerHTML=q.length>1?chips(st,60,'Starting with '+q.toUpperCase()):''}
-function openWords(){const w=sheet(`<form id="dictForm" autocomplete="off" role="search"><input type="search" id="dq" placeholder="Type a word" aria-label="Word to check" autocapitalize="characters" spellcheck="false" enterkeyhint="search"></form>
+function openWords(word){const w=sheet(`<form id="dictForm" autocomplete="off" role="search"><input type="search" id="dq" placeholder="Type a word" aria-label="Word to check" autocapitalize="characters" spellcheck="false" enterkeyhint="search"></form>
   <p class="note" style="margin:8px 6px 0">Use ? for an unknown letter, like Q?</p><div id="dres" aria-live="polite"></div><div id="ddef"></div><div id="dlist"></div>
   <p class="note" id="dsrc" style="margin-top:16px;font-size:12px">Uses the ENABLE word list (about 168,000 words, free to share), plus newer two-letter words like QI, ZA and OK. It is close to the official North American list but not identical. Definitions come from <a href="https://en-word.net/" target="_blank" rel="noopener">Open English WordNet</a> (CC BY 4.0).</p>`,{title:'📖 Word check'});
   w.querySelector('#dq').addEventListener('input',dsearch);w.querySelector('#dictForm').addEventListener('submit',e=>{e.preventDefault();const q=$('dq').value.toLowerCase();if(WS&&q&&!q.includes('?'))feel(WS.has(q)?'add':'err');$('dq').blur()});
   w.addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(b){$('dq').value=b.dataset.w.toUpperCase();dsearch();w.querySelector('.dlg').scrollTop=0}});
-  setTimeout(()=>$('dq')?.focus(),60);loadWords(()=>{loadDefs();dsearch()})}
+  if(word)$('dq').value=word;else setTimeout(()=>$('dq')?.focus(),60);getWords()}
 
 /* rules, about, backup */
 function openRules(){sheet(`<div class="rules"><p class="lead">Make words on the board like a crossword. Most points wins.</p>
@@ -779,12 +795,12 @@ function openRules(){sheet(`<div class="rules"><p class="lead">Make words on the
   <h3>Scoring</h3><ul><li>Add the tile numbers. Blanks are 0 but can be any letter.</li><li><span class="sq dl">DL</span> doubles a letter, <span class="sq tl">TL</span> triples it. <span class="sq dw">DW</span> doubles the word, <span class="sq tw">TW</span> triples it.</li><li>Bonus squares count only on the turn a tile lands on them.</li><li><b>Bingo:</b> use all 7 tiles for an extra 50. Tap +50.</li></ul>
   <h3>Challenges and the end</h3><ul><li>Challenge a word before the next turn, using Check word. If it's not valid, the player scores 0 (fix it in History).</li><li>The game ends when the bag is empty and someone plays their last tile, or when everyone passes twice. Tap ⋯ then End game and the app does the rack maths.</li></ul>
   <h3>Tile values</h3><div>${[['1','A E I L N O R S T U'],['2','D G'],['3','B C M P'],['4','F H V W Y'],['5','K'],['8','J X'],['10','Q Z'],['0','Blank (2 in the bag)']].map(([a,b])=>`<div class="vrow"><b>${a}</b><span>${b}</span></div>`).join('')}</div></div>`,{title:'How to play and score'})}
-function openAbout(){sheet(`<div class="about"><p><b>${APP} ${VERSION}</b>. A score keeper for Scrabble nights with friends, with daily puzzles.</p>
+function openAbout(){sheet(`<div class="about"><p><b>${APP} ${VERSION}</b>. A score keeper and board game for Scrabble nights with friends, with daily puzzles.</p>
   <p><b>Privacy.</b> No ads and no tracking. You don't need an account, and without one your games and players stay on your phone.</p>
   <p>If you <b>sign in</b>, your games, player names and settings are saved online so your other phones can have them, along with your username and email address. Your password is stored scrambled, so nobody can read it. If you use Google or Discord, your name and account number there are saved instead. They are stored with Neon, and the site runs on Vercel. Other people using the app can't see them, but whoever runs Scrabbler could. If you <b>add a friend</b>, the two of you can see each other's username, picture, level, play style, stats and awards, but not your games or the people you play with. Someone you ask sees your username, picture and level. <b>Delete account</b> in Settings removes all of it at once.</p>
   <p>If you choose <b>Share live</b> or <b>Join a friend's game</b>, the game's player names and scores go through a free public relay server (HiveMQ or EMQX) under a random 6-letter code, so friends with the code can see them. Board photos are never saved online or sent anywhere unless you share one. The Android app looks for updates on ${new URL(WEB_URL).host} when you open it, which you can turn off in Settings. Nothing else is sent.</p>
-  <p><b>Credits.</b> Word list: ENABLE (public domain). Common words for puzzles: SCOWL, copyright 2000-2016 by Kevin Atkinson, used with permission and provided "as is" without warranty. Definitions: Open English WordNet (CC BY 4.0). Fonts: Manrope and JetBrains Mono (SIL Open Font License).</p>
-  <p class="note">Scrabble® is a trademark of Hasbro, Inc. in the US and Canada and of Mattel elsewhere. ${APP} is an unofficial fan-made score keeper and is not affiliated with or endorsed by them.</p></div>`,{title:'About'})}
+  <p><b>Credits.</b> Word list: ENABLE (public domain). The computer players' vocabulary and the common words in puzzles come from SCOWL, copyright 2000-2016 by Kevin Atkinson, used with permission and provided as is without warranty. Definitions: Open English WordNet (CC BY 4.0). Fonts: Manrope and JetBrains Mono (SIL Open Font License).</p>
+  <p class="note">Scrabble® is a trademark of Hasbro, Inc. in the US and Canada and of Mattel elsewhere. ${APP} is an unofficial fan-made app and is not affiliated with or endorsed by them.</p></div>`,{title:'About'})}
 const enc64=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o))));
 function openBackup(){const text=backupText;
   const w=sheet(`<p class="note">${window.ACCT?.me?'Your games are saved to your account. For an extra copy, make a backup':'Your games live only on this phone unless you sign in. Copy a backup'} and keep it somewhere safe, like a note or an email to yourself. To restore, paste a backup and tap Restore. Restoring adds games and never deletes any. Scrabble games from a Bonus Square backup work too. Board photos are not part of a backup.</p>
@@ -884,6 +900,7 @@ function leaveRemote(){stopNet();G=null;closeSheets();show('home');toast('Left t
 
 /* ---------- back button and boot ---------- */
 window.backPress=()=>{if($('sheets').children.length){feel('close');closeTop();return 1}
+  if(view=='game'&&G&&G.B&&!G.S.end){if(window.BOARD.back())return 1;window.BOARD.leave()}
   if(view=='game'&&G&&!G.S.end&&mode!='turn'){feel('close');mode='turn';draft='';renderGame();return 1}
   if(view=='settings'&&setPage){feel('close');goSetPage('');return 1}
   if(view=='game'&&padOpen&&WIDE){feel('close');padOpen=false;renderGame();return 1}
@@ -908,7 +925,8 @@ function boot(){checkWide();applyLook();load();const hash=location.hash||'';
     sw.register('sw.js').then(reg=>document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible'&&now()-look>LOOK_GAP){look=now();reg.update().catch(()=>{})}})).catch(()=>{});
     if(had)sw.addEventListener('controllerchange',()=>setAvail({web:true}))}}// a new version took over behind this page
 /* What account.js needs. */
-const kit={words(f){if(WS)return f(WS);wlWait.push(f);loadWords(()=>{})},$,esc,sheet,closeTop,toast,oops,feel,tidy,okId,store,golink,WEB_URL,OLD_HOST,
+const kit={uid,gAv,pcol,countUp,loadWords,openWords,openRules,after,finishGame,inGame:()=>view=='game',addGame(g){DB.games.push(g);DB.curId=g.id;openGame(g.id)},
+  $,esc,sheet,closeTop,toast,oops,feel,tidy,okId,store,golink,WEB_URL,OLD_HOST,
   playing:id=>!!(G&&!G.remote&&G.id==id&&view=='game'&&!G.S.end)||(NET.role=='host'&&NET.rg?.id==id),
   forget(id){DB.games=DB.games.filter(g=>g.id!=id);if(DB.curId==id)DB.curId=null;if(G&&!G.remote&&G.id==id){G=null;if(view=='game'){closeSheets();show('home')}}},
   clear(){if(NET.role=='host')stopNet();DB={v:2,profiles:[],games:[],curId:null};if(G&&!G.remote){G=null;if(view=='game')show('home')}store();sweepPhotos(true)},
