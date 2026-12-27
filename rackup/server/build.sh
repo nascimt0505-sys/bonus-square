@@ -6,6 +6,7 @@ rm -rf "$out"; mkdir -p "$out/static" "$fn"
 cp -r "$1/web/." "$out/static/"
 (cd "$1/server" && npm ci --no-audit --no-fund && npx esbuild index.js --bundle --platform=node --target=node22 --format=esm --external:pg-native \
   --banner:js="import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" --outfile="$fn/index.mjs")
+cp "$1/web/words.js" "$fn/words.js"
 echo '{"runtime":"nodejs22.x","handler":"index.mjs","launcherType":"Nodejs","shouldAddHelpers":false,"maxDuration":30,"regions":["iad1"]}' > "$fn/.vc-config.json"
 cat > "$out/config.json" <<'J'
 {"version":3,

@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 import pg from 'pg';
 import nodemailer from 'nodemailer';
 import { attachDatabasePool } from '@vercel/functions';
+import onlineGames from './matches.js';
 
 const env = process.env;
 const BASE = env.PUBLIC_URL || 'https://scrabbler-app.vercel.app';
@@ -246,13 +247,13 @@ function cleanCard(c) {
     got: Array.isArray(c.got) ? c.got.slice(0, 30).map(word).filter(Boolean) : [], m: /^\d{4}-\d\d$/.test(c.m) ? c.m : '', mw: n(c.mw, 9999), mg: n(c.mg, 9999) };
 }
 const saveCard = (user, card) => q('update users set card=$2 where id=$1 and card is distinct from $2', [user.id, JSON.stringify(cleanCard(card))]);
+const peek = c => c && { c: c.c, e: c.e, a: c.a, t: c.t, xp: c.xp };
 async function friendList(user, body) {
   await limit('fr:' + user.id, 600, 3600);
   if (body.card) await saveCard(user, body.card);
   const rows = await q(`select f.id,f.accepted,f.asker=$1 as mine,u.username,u.card from friends f join users u on u.id=case when f.asker=$1 then f.asked else f.asker end
     where $1 in (f.asker,f.asked) and u.username is not null order by lower(u.username)`, [user.id]);
   // The full card is for friends only. Someone who asks shows their picture and level. Someone who was asked shows nothing yet.
-  const peek = c => c && { c: c.c, e: c.e, a: c.a, t: c.t, xp: c.xp };
   return { friends: rows.filter(r => r.accepted).map(r => ({ id: r.id, username: r.username, card: r.card })),
     asks: rows.filter(r => !r.accepted && !r.mine).map(r => ({ id: r.id, username: r.username, card: peek(r.card) })),
     sent: rows.filter(r => !r.accepted && r.mine).map(r => ({ id: r.id, username: r.username })) };
@@ -283,6 +284,8 @@ async function friendRemove(user, body) {
   return friendList(user, {});
 }
 
+const games = onlineGames({ q, tx, need, limit, peek });
+
 async function deleteAccount(user) {
   const [u] = await q('delete from users where id=$1 returning email', [user.id]);
   if (u?.email) await q('delete from codes where email=$1', [u.email]);
@@ -301,7 +304,7 @@ async function route(req) {
   if (path.join('/') === 'status') { const on = p => !!(env.DATABASE_URL && p.id() && p.secret()); return { password: !!env.DATABASE_URL, email: !!(env.DATABASE_URL && canMail()), google: on(PROVIDERS.google), discord: on(PROVIDERS.discord) }; }
   need(env.DATABASE_URL, 'not_ready', 503);
   // Runs once a day (see build.sh) to clear out expired sign-ins and codes.
-  if (at === 'GET alive') { await sweep(); return { ok: true }; }
+  if (at === 'GET alive') { await sweep(); await games.sweep(); return { ok: true }; }
   if (at === 'POST auth/signup') return signUp(req, await readBody(req));
   if (at === 'POST auth/password') return signIn(req, await readBody(req));
   if (at === 'POST auth/email') return emailStart(req, await readBody(req));
@@ -314,6 +317,9 @@ async function route(req) {
   if (at === 'POST friends/add') { const u = await whoIs(req); return friendAdd(u, await readBody(req)); }
   if (at === 'POST friends/accept') { const u = await whoIs(req); return friendAccept(u, await readBody(req)); }
   if (at === 'POST friends/remove') { const u = await whoIs(req); return friendRemove(u, await readBody(req)); }
+  if (at === 'POST match') { const u = await whoIs(req); return games.list(u, await readBody(req)); }
+  if (at === 'POST match/new') { const u = await whoIs(req); return games.create(u, await readBody(req)); }
+  if (at === 'POST match/play') { const u = await whoIs(req); return games.play(u, await readBody(req)); }
   if (at === 'POST card') { const u = await whoIs(req); await limit('card:' + u.id, 600, 3600); await saveCard(u, (await readBody(req)).card); return { ok: true }; }
   if (at === 'POST username') { const u = await whoIs(req); return setName(u, await readBody(req)); }
   if (at === 'POST signout') { const u = await whoIs(req); await q('delete from sessions where token_hash=$1', [u.tokenHash]); return { ok: true }; }
