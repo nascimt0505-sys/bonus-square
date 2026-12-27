@@ -208,3 +208,12 @@ him###she icon#thud type#hind ###twenty ##aware## ashore### beer#blot leak#your 
 sat###fib area#mire wear#oboe ###rodent #drapery# prints### long#trio else#yard ale###wed
 old##dude for##aria foe#anger #twigged# ###ore### #federal# movie#was oxen##ate pyre##yet
 sat##atom age##wane yes#input #studies# ###pen### #paragon# carol#rob onto##any west##lee`;
+
+// Sunday Cross: theme, then fifteen rows of fifteen. The date picks one a week.
+export const big=`
+Look up: scar#asap###apt cure#mesa#cilia abel#pair#antes basis#raincheck ###cam##satires trustee##bib### hen#yacht##iowa undertheweather soon##oreos#net ###try##entropy scarier##see### cloudnine#rapid horse#sale#side watts#emma#open aka###nest#neat
+Money matters: sheaf#tow##swap aioli#air#swore genie#dna#tames ###breakthebank sluice#show#nay tin#erg##tag### yeti#iowa#rasp# #nickelanddime# #sloe#drew#newt ###nyc##wet#lea ads#wait#letter bottomdollar### buyer#era#sauce ogled#atm#essay them##lee#there
+Food talk: arch#owe#skeins dare#sax#portal eden#lie#oracle pieceofcake#had token###reap### ####deuce##obit shh#elsa#atease coolasacucumber umpire#apex#yen mesa##posse#### ###rise###discs app#smartcookie muesli#err#tile propel#lee#arid senate#yew#stay
+Body language: ###pal#stem#jaw escape#lava#uno atoned#open#jib gems#greenthumb lap#meh##tribal elate#off#adele stream#row##### #headoverheels# #####die#ornate apses#ark#adman solves##its#bus sweettooth#menu ode#tour#atonce rep#lice#widths try#echo#see###
+True colors: ads##lapse#rids pump#atria#idea thou#boors#volt ##greenwithenvy ###pale###otter priors#leers### eats##poems#rho onceinabluemoon nth#rates##able ###pages#cusses splat###soso### whiteelephant## ease#burro#reno espn#brier#year pest#skeet##nyc
+Animal ways: mass#boos##date unit#ulna#duped mere#gets#icing #wildgoosechase ###lay##entered delay#ecstasy## ever#baa#its### wet#ratrace#ham ###bar#eye#lure ##recluse#witch slacken##lot### monkeybusiness# ingot#oral#ripe teens#rent#atom errs##nags#lets`;

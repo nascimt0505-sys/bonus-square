@@ -1,10 +1,10 @@
 {
- "code": 24,
- "name": "3.4",
- "size": 3631287,
- "sha256": "8c7a93605abe959c1faf13beb7fbd0696e2db2ce8803cb022a59dcc68f5e009b",
+ "code": 25,
+ "name": "3.5",
+ "size": 3636711,
+ "sha256": "2d18e9907c40e1beba7affdb4506404c8bdf0bf276f06baa43348ea0c32b67f8",
  "notes": [
-  "A new daily puzzle: Midi Cross, a longer nine by nine crossword",
-  "Twice as many Fours, Word Trails and Quick Cross puzzles, so they take longer to come round again"
+  "Sunday Cross: a full-size crossword with a theme, new every week",
+  "Zoom in on the board or see all the clues at once"
  ]
 }
