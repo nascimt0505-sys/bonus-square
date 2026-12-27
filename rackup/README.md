@@ -13,7 +13,7 @@ Change `APP` in `web/app.js`, plus the names in `web/index.html`, `web/manifest.
 
 ## Puzzles
 
-`web/puzzles.js` holds six daily games and `web/puzzles.css` their look. The date picks the puzzle, so everyone gets the same one and nothing is downloaded. Sudoku, Domino Fit and Layers are made on the phone from the date: changing their makers changes puzzles people may have half finished. The word games read `web/puzdata.js`, made by `tools/make-puzzles.mjs`. Progress is kept in `ru-puz` on the phone; it is not part of backups or accounts yet.
+`web/puzzles.js` holds nine daily games and `web/puzzles.css` their look. The date picks the puzzle, so everyone gets the same one and nothing is downloaded. Sudoku, Domino Fit and Layers are made on the phone from the date: changing their makers changes puzzles people may have half finished. The word games read `web/puzdata.js`, made by `tools/make-puzzles.mjs`. Fours, Word Trails and Quick Cross are written by hand in `tools/handmade.mjs`; `tools/make-handmade.mjs` checks them, lays out the boards and writes `web/puzhand.js`. There are 28 of each, so they come round again after four weeks: add more at the end of the lists. Progress is kept in `ru-puz` on the phone; it is not part of backups or accounts yet.
 
 The rules are common puzzle types, but the names, artwork and puzzles are our own. Never copy a newspaper's puzzles, names or look.
 

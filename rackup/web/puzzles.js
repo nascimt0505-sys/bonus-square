@@ -1,4 +1,4 @@
-/* Puzzles: six daily games. Everyone gets the same puzzles on the same day, worked out on the phone from the date.
+/* Puzzles: nine daily games. Everyone gets the same puzzles on the same day, worked out on the phone from the date.
    Each game in GAMES draws itself from its puzzle (never saved) and its state (saved). Loaded before app.js, which calls window.PUZ. */
 (function(){
 'use strict';
@@ -32,6 +32,7 @@ const KB=['qwertyuiop','asdfghjkl','zxcvbnm'];
 const say=t=>K().toast(t),nope=t=>K().oops(t);
 let WORDS=null;const isWord=w=>WORDS.has(w);
 const btn=(k,label,cls,extra)=>`<button type="button" data-k="${k}" class="${cls||'glass'}"${extra||''}>${label}</button>`;
+const BACKI='<path d="M15 5l-7 7 7 7"/>';
 let anim='';// what changed just now, so only that moves
 
 /* ---------- Hidden Word ---------- */
@@ -107,7 +108,7 @@ const sudoku={id:'sudoku',name:'Sudoku',sub:'One to nine, no repeats',c:'#ffc93d
   icon:'<rect x="3.500" y="3.500" width="17" height="17" rx="2.500"/><path d="M9.200 3.500v17M14.800 3.500v17M3.500 9.200h17M3.500 14.800h17"/>',
   make:(n,l)=>makeSudoku('sudoku'+l+':'+n,l),start:p=>({g:p.q.slice(),n:{},bad:[]}),open(){sel=-1;note=false;past=[]},
   html(p,s){const v=sel>=0?s.g[sel]:0,near=sel>=0?new Set(PEERS[sel]):null;
-    return `<div class="su" role="grid">${s.g.map((x,i)=>{const c=[p.q[i]?'fix':'',i==sel?'sel':near?.has(i)?'near':'',v&&x==v&&i!=sel?'same':'',x&&PEERS[i].some(j=>s.g[j]==x)||s.bad.includes(i)?'bad':'',i%3==2&&i%9<8?'br':'',(i/9|0)%3==2&&i<72?'bb':'',anim=='c'+i?'pop':''].filter(Boolean).join(' ');
+    return `<div class="su" role="grid">${s.g.map((x,i)=>{const c=[p.q[i]?'fix':'',i==sel?'psel':near?.has(i)?'near':'',v&&x==v&&i!=sel?'same':'',x&&PEERS[i].some(j=>s.g[j]==x)||s.bad.includes(i)?'bad':'',i%3==2&&i%9<8?'br':'',(i/9|0)%3==2&&i<72?'bb':'',anim=='c'+i?'pop':''].filter(Boolean).join(' ');
       return `<button type="button" class="${c}" data-k="c${i}" aria-label="Row ${(i/9|0)+1}, column ${i%9+1}, ${x||'empty'}">${x||(s.n[i]?`<small>${range(9).map(k=>`<i>${s.n[i]>>k&1?k+1:''}</i>`).join('')}</small>`:'')}</button>`}).join('')}</div>`},
   pad(p,s){return `<div class="su-t">${btn('undo','Undo','glass',past.length?'':' disabled')}${btn('erase','Erase')}${btn('note','Notes','glass',` aria-pressed="${note}"`)}${btn('check','Check')}</div><div class="su-n">${range(9).map(k=>{const left=9-s.g.filter(x=>x==k+1).length;return btn(k+1,`${k+1}<small>${left>0?left:''}</small>`,'glass',left>0?'':' disabled')}).join('')}</div>`},
   press(k,p,s){const keep=()=>{past.push([s.g.slice(),{...s.n}]);if(past.length>200)past.shift();s.bad=[]};
@@ -209,7 +210,7 @@ const layers={id:'layers',name:'Layers',sub:'Match shapes and clear the board',c
     const tint=range(3).map(()=>r.mix(range(5)));return {pal,t:range(30).map(i=>l.map(d=>d[i])),tint}},
   start:p=>({t:p.t.map(x=>x.slice()),at:-1,run:0,top:0}),
   html(p,s){return `<div class="ly-top"><span><b class="num">${s.run}</b><small>in a row</small></span><span><b class="num">${s.top}</b><small>best run</small></span><span><b class="num">${s.t.flat().filter(x=>x>=0).length}</b><small>shapes left</small></span></div>
-    <div class="ly" style="--lb:${p.pal[0]}">${s.t.map((t,i)=>{const gone=t.every(x=>x<0);return `<button type="button" data-k="t${i}" class="${i==s.at?'sel':''}${gone?' gone':''}${anim=='t'+i?' shake':''}"${gone?' disabled':''} aria-label="Tile ${i+1}${gone?', empty':': '+t.map((x,k)=>x<0?'':['back','ring','middle'][k]+' '+(x+1)).filter(Boolean).join(', ')}"><svg viewBox="0 0 100 100">${t.map((x,k)=>x<0?'':ART3[k][x](p.pal[1+(p.tint[k][x%5])])).join('')}</svg></button>`}).join('')}</div>`},
+    <div class="ly" style="--lb:${p.pal[0]}">${s.t.map((t,i)=>{const gone=t.every(x=>x<0);return `<button type="button" data-k="t${i}" class="${i==s.at?'psel':''}${gone?' gone':''}${anim=='t'+i?' shake':''}"${gone?' disabled':''} aria-label="Tile ${i+1}${gone?', empty':': '+t.map((x,k)=>x<0?'':['back','ring','middle'][k]+' '+(x+1)).filter(Boolean).join(', ')}"><svg viewBox="0 0 100 100">${t.map((x,k)=>x<0?'':ART3[k][x](p.pal[1+(p.tint[k][x%5])])).join('')}</svg></button>`}).join('')}</div>`},
   pad:(p,s)=>`<p class="note" style="text-align:center">${s.at<0?s.run?'That tile is empty, so pick any tile to go on.':'Pick any tile to start.':'Now tap a tile that shares a shape with it.'}</p><button type="button" class="link fs-g" data-k="again">Start over</button>`,
   press(k,p,s){if(k=='again'){Object.assign(s,this.start(p));K().feel('undo');return}
     const i=+k.slice(1);if(!(i>=0)||s.t[i].every(x=>x<0))return;
@@ -221,7 +222,91 @@ const layers={id:'layers',name:'Layers',sub:'Match shapes and clear the board',c
   end:(p,s)=>({t:s.run==s.top?'Board cleared':'Cleared',n:`Your best run was ${s.top} in a row.`,share:`Best run ${s.top} 🔷`}),
   help:`<p class="lead">Clear every shape from the board.</p><ul><li>Each tile has up to three shapes stacked on it. Tap one tile, then another that shares a shape. The shared shapes disappear.</li><li>You carry on from the second tile. If it's now empty, pick any tile.</li><li>A tap with nothing in common ends your run. Try to clear the board in one long run.</li></ul>`};
 
-const GAMES=[word,petals,sudoku,fit,sides,layers];
+/* ---------- Fours ---------- */
+const FC=['#4de0c2','#5ab8ff','#ffb35c','#ff8ab8'],MISS=4;
+const fours={id:'fours',name:'Fours',sub:'Sort 16 words into four groups',c:'#4de0c2',
+  icon:'<rect x="4" y="4" width="7" height="7" rx="2" fill="currentColor"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2" fill="currentColor"/>',
+  make(n){const g=PUZHAND.fours[n%PUZHAND.fours.length];return {g,o:rng('fours:'+n).mix(g.flatMap(x=>x[1]))}},
+  start:p=>({o:p.o.slice(),f:[],s:[],t:[]}),
+  miss:(p,s)=>s.t.filter(t=>!p.g.some(g=>g[1].every(w=>t.includes(w)))).length,
+  html(p,s){const bars=[...s.f,...(s.done?range(4).filter(i=>!s.f.includes(i)):[])],left=s.done?[]:s.o.filter(w=>!s.f.some(i=>p.g[i][1].includes(w)));
+    return `<div class="fo">${bars.map(i=>`<div class="fo-b${anim=='g'+i?' pop':''}" style="--gc:${FC[i]}"><b>${p.g[i][0]}</b><span>${p.g[i][1].join(', ')}</span></div>`).join('')}<div class="fo-g${anim=='bad'?' shake':''}">${left.map(w=>`<button type="button" data-k="w:${w}" aria-pressed="${s.s.includes(w)}" class="${Math.max(...w.split(' ').map(x=>x.length))>8?'xs':w.length>6?'sm':''}">${w}</button>`).join('')}</div></div>`},
+  pad(p,s){const m=MISS-this.miss(p,s);return `<p class="note fo-m" aria-label="${plural(m,'mistake')} left">Mistakes left ${range(MISS).map(i=>`<i class="${i<m?'on':''}"></i>`).join('')}</p><div class="three">${btn('mix','Shuffle')}${btn('clear','Clear','glass',s.s.length?'':' disabled')}${btn('enter','Submit','pri',s.s.length==4?'':' disabled')}</div>`},
+  press(k,p,s){if(k=='mix'){rng(String(Math.random())).mix(s.o);K().feel('tick')}
+    else if(k=='clear'){s.s=[];K().feel('del')}
+    else if(k.startsWith('w:')){const w=k.slice(2),i=s.s.indexOf(w);if(i>=0){s.s.splice(i,1);K().feel('del')}else if(s.s.length<4){s.s.push(w);K().feel('key',s.s.length)}}
+    else if(k=='enter'&&s.s.length==4){const t=s.s.slice().sort();if(s.t.some(x=>x.join()==t.join()))return nope('You already tried those four');s.t.push(t);
+      const n=p.g.map(g=>g[1].filter(w=>t.includes(w)).length),i=n.indexOf(4);
+      if(i>=0){s.f.push(i);s.s=[];anim='g'+i;if(s.f.length==4)return finish(1);K().feel('big');return}
+      anim='bad';if(this.miss(p,s)>=MISS){s.s=[];return finish(2)}nope(n.includes(3)?'So close! Three of those go together':'Those four do not go together')}},
+  end(p,s){const m=this.miss(p,s);return {t:s.done==1?['Perfect','Excellent','Well done','Phew'][m]:'Out of tries',n:s.done==1?m?`Solved with ${plural(m,'mistake')}.`:'Solved without a mistake.':`You found ${s.f.length} of the 4 groups.`,
+    share:(s.done==1?m?plural(m,'mistake'):'no mistakes':`${s.f.length} of 4 groups`)+'\n'+s.t.map(t=>t.map(w=>['🟢','🔵','🟠','🟣'][p.g.findIndex(g=>g[1].includes(w))]).sort().join('')).join('\n')}},
+  help:`<p class="lead">Find four groups of four words that belong together.</p><ul><li>Tap four words, then Submit.</li><li>Some words seem to fit in two places, but there is only one way to sort them all.</li><li>You can make three mistakes. The fourth ends the puzzle.</li><li>A line like <b>Silver ___</b> means each word can go in the gap.</li></ul>`};
+
+/* ---------- Word Trails ---------- */
+const NEXT=3,trailXY=i=>[(i%6+.5)*100/6,((i/6|0)+.5)*100/6],nextTo=(a,b)=>a!=b&&Math.abs(a%6-b%6)<2&&Math.abs((a/6|0)-(b/6|0))<2;
+const trails={id:'trails',name:'Word Trails',sub:'Trace hidden words on a theme',c:'#a98bff',words:true,
+  icon:'<path d="M5 18L10 7l4 9 5-10"/><circle cx="5" cy="18" r="2" fill="currentColor"/><circle cx="19" cy="6" r="2" fill="currentColor"/>',
+  make(n){const [t,l,w]=PUZHAND.trails[n%PUZHAND.trails.length];return {t,l:[...l],w}},start:()=>({f:[],x:[],p:[],u:0,h:''}),
+  html(p,s){const own={};s.f.forEach(w=>{const i=p.w.findIndex(x=>x[0]==w);p.w[i][1].forEach(c=>own[c]=i?'f':'key')});if(s.done)p.w.forEach(([w,q],i)=>{if(!s.f.includes(w))q.forEach(c=>own[c]='miss')});
+    const hint=s.h?p.w.find(x=>x[0]==s.h)[1]:[],line=(q,c)=>`<polyline class="${c}" points="${q.map(i=>trailXY(i).map(v=>v.toFixed(1)).join()).join(' ')}"/>`;
+    return `<div class="tr-top"><span class="mono">Theme</span><b>${p.t}</b><span class="note">${s.f.length} of ${p.w.length} found</span></div>${s.done?'':`<div class="tr-in${anim=='bad'?' shake':''}" id="trIn" aria-live="polite">${s.p.map(i=>up(p.l[i])).join('')||'&nbsp;'}</div>`}
+      <div class="tr" id="tr"><svg viewBox="0 0 100 133.333" aria-hidden="true">${p.w.map(([w,q],i)=>s.f.includes(w)?line(q,i?'':'key'):s.done?line(q,'miss'):'').join('')}<polyline class="cur" id="trCur" points="${s.p.map(i=>trailXY(i).join()).join(' ')}"/></svg>${p.l.map((c,i)=>`<button type="button" data-k="l${i}" class="${own[i]||''}${s.p.includes(i)?' psel':''}${hint.includes(i)?' hint':''}"${own[i]?' disabled':''}>${up(c)}</button>`).join('')}</div>`},
+  pad(p,s){const n=Math.floor(s.x.length/NEXT)-s.u;return `<div class="three">${btn('clear','Clear','glass',s.p.length?'':' disabled')}${btn('hint',n>0?'Hint':`Hint <small>${s.x.length%NEXT}/${NEXT}</small>`,'glass',n>0&&!s.h?'':' disabled')}${btn('enter','Enter','pri',s.p.length?'':' disabled')}</div><button type="button" class="link fs-g" data-k="give">Show the answer</button>`},
+  step(i,p,s){const q=s.p,at=q.indexOf(i);if(p.w.some(([w,c])=>s.f.includes(w)&&c.includes(i)))return false;
+    if(at>=0){if(at==q.length-1)return false;q.length=at+1}else if(!q.length||nextTo(q.at(-1),i))q.push(i);else s.p=[i];K().feel('key',Math.min(9,s.p.length));return true},
+  paint(p,s){document.querySelectorAll('#tr button').forEach((b,i)=>b.classList.toggle('psel',s.p.includes(i)));$('trCur').setAttribute('points',s.p.map(i=>trailXY(i).join()).join(' '));$('trIn').textContent=s.p.map(i=>up(p.l[i])).join('')},
+  press(k,p,s){if(k[0]=='l'){const i=+k.slice(1);if(s.p.length>1&&s.p.at(-1)==i)return this.enter(p,s);if(s.p.length==1&&s.p[0]==i){s.p=[];K().feel('del');return}this.step(i,p,s)}
+    else if(k=='clear'){s.p=[];K().feel('del')}else if(k=='del'){s.p.pop();K().feel('del')}else if(k=='enter')this.enter(p,s);
+    else if(k=='hint'){const w=p.w.slice(1).find(x=>!s.f.includes(x[0]))||p.w[0];s.u++;s.h=w[0];K().feel('on')}
+    else if(k=='give'){if(!s.arm){s.arm=1;return say('Tap again to give up and see the answer')}s.p=[];s.h='';finish(2)}},
+  enter(p,s){const w=s.p.map(i=>p.l[i]).join('');if(!w)return;s.p=[];const i=p.w.findIndex(x=>x[0]==w);
+    if(i>=0){s.f.push(w);if(s.h==w)s.h='';if(s.f.length==p.w.length)return finish(1);K().feel(i?'add':'bingo');if(!i)say('You found the word that names the theme!');return}
+    anim='bad';if(w.length<4)return nope('Use at least four letters');if(!isWord(w))return nope('Not in the word list');if(s.x.includes(w))return nope('You already have that one');
+    anim='';s.x.push(w);K().feel('on');const n=s.x.length%NEXT;say(n?`Not on the theme. ${NEXT-n} more for a hint`:'Not on the theme, but you earned a hint')},
+  end:(p,s)=>({t:s.done==1?s.u?'All found':'All found, no hints':'Next time',n:`The theme was <b>${up(p.w[0][0])}</b>.`,share:`“${p.t}” ${s.done==1?'found all '+p.w.length:s.f.length+' of '+p.w.length}, ${s.u?plural(s.u,'hint'):'no hints'}\n${s.f.map(w=>w==p.w[0][0]?'⭐':'🟣').join('')}`}),
+  help:`<p class="lead">Find all the words that fit the theme.</p><ul><li>Drag through letters that touch, in any direction, to spell a word. You can also tap them one by one, then tap the last letter again.</li><li>Every letter on the board belongs to exactly one word.</li><li>One special word names the theme and goes from one side of the board to the other. It turns gold.</li><li>Other words of four letters or more count toward hints. Three of them earn one.</li></ul>`};
+/* Dragging across the letters. The board isn't redrawn until the finger lifts. */
+document.addEventListener('pointerdown',e=>{const b=e.target.closest?.('#tr [data-k]');if(!b||dragging||cur!=trails||st.done||e.button)return;
+  const i0=+b.dataset.k.slice(1),r=$('tr').getBoundingClientRect(),c=r.width/6;let on=false,last=i0;
+  const at=(x,y)=>{const a=Math.floor((x-r.left)/c),d=Math.floor((y-r.top)/c);if(a<0||d<0||a>5||d>7)return -1;return Math.hypot(x-r.left-(a+.5)*c,y-r.top-(d+.5)*c)<c*.43?d*6+a:-1},// the gaps between letters don't count, so slanted moves are easy
+    move=ev=>{if(ev.pointerId!=e.pointerId)return;const i=at(ev.clientX,ev.clientY);if(i<0||i==last)return;if(!on){on=dragging=true;st.p=[];trails.step(i0,pz,st)}last=i;
+      if(st.p.includes(i)||!st.p.length||nextTo(st.p.at(-1),i)){trails.step(i,pz,st);trails.paint(pz,st)}},
+    stop=ev=>{if(ev.pointerId!=e.pointerId)return;removeEventListener('pointermove',move);removeEventListener('pointerup',stop);removeEventListener('pointercancel',stop);if(!on)return;dragging=false;anim='';
+      if(ev.type=='pointercancel')st.p=[];else trails.enter(pz,st);keep();render();anim=''};
+  addEventListener('pointermove',move);addEventListener('pointerup',stop);addEventListener('pointercancel',stop)});
+
+/* ---------- Quick Cross ---------- */
+let cc=0,down=false;
+const cross={id:'cross',name:'Quick Cross',sub:'A small crossword',c:'#ff9f6b',letters:true,
+  icon:'<rect x="4" y="4" width="16" height="16" rx="2.500"/><path d="M12 4v16M4 12h16"/><path d="M4.500 12.500h7v7H6.500a2 2 0 0 1-2-2z" fill="currentColor"/>',
+  make(n){const [a,A,D]=PUZHAND.cross[n%PUZHAND.cross.length],w=[],num={};let k=0,ai=0,di=0;
+    for(let i=0;i<25;i++){if(a[i]=='#')continue;const l=i%5==0||a[i-1]=='#',t=i<5||a[i-5]=='#',run=s=>{const o=[];for(let j=i;j<25&&a[j]!='#'&&(s==5||(j/5|0)==(i/5|0));j+=s)o.push(j);return o},x=l?run(1):[],y=t?run(5):[];
+      if(x.length>1||y.length>1)num[i]=++k;if(x.length>1)w.push({n:k,d:false,c:x,t:A[ai++]});if(y.length>1)w.push({n:k,d:true,c:y})}
+    // Down clues are written column by column.
+    w.filter(x=>x.d).sort((x,y)=>x.c[0]%5-y.c[0]%5).forEach(x=>x.t=D[di++]);return {a,num,w:[...w.filter(x=>!x.d),...w.filter(x=>x.d)]}},
+  start:()=>({g:Array(25).fill(''),bad:[],u:0}),open(){cc=[...pz.a].findIndex(c=>c!='#');down=false},
+  word(p){return p.w.find(x=>x.d==down&&x.c.includes(cc))||p.w.find(x=>x.c.includes(cc))},
+  html(p,s){const w=this.word(p);return `<div class="cx">${[...p.a].map((c,i)=>c=='#'?'<span></span>':`<button type="button" data-k="@${i}" class="${s.done?'':i==cc?'psel':w.c.includes(i)?'near':''}${s.bad.includes(i)?' bad':''}${anim=='c'+i?' pop':''}" aria-label="Row ${(i/5|0)+1}, column ${i%5+1}, ${up(s.g[i])||'empty'}">${p.num[i]?`<small>${p.num[i]}</small>`:''}${up(s.g[i])}</button>`).join('')}</div>
+      ${s.done?'':`<div class="cx-c"><button type="button" class="ib" data-k="prev" aria-label="Previous clue">${svg(BACKI)}</button><button type="button" class="cx-t" data-k="turn"><b>${w.n} ${w.d?'down':'across'}</b><span>${K().esc(w.t)}</span></button><button type="button" class="ib" data-k="next" aria-label="Next clue">${svg('<path d="M9 5l7 7-7 7"/>')}</button></div>`}`},
+  pad:()=>`<div class="row cx-f">${btn('check','Check')}${btn('show','Show a letter')}</div><div class="kb">${KB.map((r,i)=>`<div>${[...r].map(c=>btn(c,up(c),'')).join('')}${i==2?btn('del','⌫','wide',' aria-label="Delete"'):''}</div>`).join('')}</div>`,
+  go(p,s,d){const w=this.word(p),i=(p.w.indexOf(w)+d+p.w.length)%p.w.length,n=p.w[i];down=n.d;cc=n.c.find(c=>!s.g[c])??n.c[0]},
+  put(p,s,v){s.g[cc]=v;s.bad=s.bad.filter(i=>i!=cc);anim='c'+cc;const w=this.word(p),i=w.c.indexOf(cc);
+    if([...p.a].every((c,j)=>c=='#'||s.g[j]==c))return finish(1);
+    if([...p.a].every((c,j)=>c=='#'||s.g[j]))nope('Full, but something is not right yet');
+    const n=[...w.c.slice(i+1),...w.c.slice(0,i)].find(c=>!s.g[c]);if(n!==undefined)cc=n;else if(w.c[i+1]!==undefined)cc=w.c[i+1];else if(s.g.filter(Boolean).length<[...p.a].filter(c=>c!='#').length)this.go(p,s,1)},
+  press(k,p,s){if(k[0]=='@'){const i=+k.slice(1);if(i==cc)down=!down;else cc=i;down=this.word(p).d;K().feel('tick')}
+    else if(k=='turn'){down=!down;down=this.word(p).d;K().feel('tick')}
+    else if(k=='prev'||k=='next'||k=='enter'){this.go(p,s,k=='prev'?-1:1);K().feel('tick')}
+    else if(k=='del'){const w=this.word(p),i=w.c.indexOf(cc);if(!s.g[cc]&&i)cc=w.c[i-1];s.g[cc]='';s.bad=s.bad.filter(j=>j!=cc);K().feel('del')}
+    else if(k=='check'){s.bad=range(25).filter(i=>s.g[i]&&s.g[i]!=p.a[i]);return s.bad.length?nope(plural(s.bad.length,'letter')+' to fix, in red'):(K().feel('on'),say('No mistakes so far'))}
+    else if(k=='show'){if(s.g[cc]==p.a[cc])cc=this.word(p).c.find(c=>s.g[c]!=p.a[c])??cc;if(s.g[cc]==p.a[cc])return say('This word is already right');s.u++;K().feel('on');this.put(p,s,p.a[cc])}
+    else if(/^[a-z]$/.test(k)){K().feel('key',4);this.put(p,s,k)}},
+  arrow(d){const go=(d[1]!=0);if(go!=down&&pz.w.some(x=>x.d==go&&x.c.includes(cc))){down=go;return}for(let x=cc%5+d[0],y=(cc/5|0)+d[1];x>=0&&y>=0&&x<5&&y<5;x+=d[0],y+=d[1])if(pz.a[y*5+x]!='#'){cc=y*5+x;return}},
+  end:(p,s)=>({t:'Finished',n:`${clock(s.ms)}${s.u?`, with ${plural(s.u,'letter')} shown`:' and no help'}.`,share:`${clock(s.ms)}${s.u?`, ${plural(s.u,'letter')} shown`:''} ✏️`}),
+  help:`<p class="lead">Fill in the small crossword.</p><ul><li>Tap a square to see its clue. Tap it again, or tap the clue, to switch between across and down.</li><li>The arrows go to the next or previous clue.</li><li><b>Check</b> marks wrong letters in red. <b>Show a letter</b> fills in the square you are on.</li></ul>`};
+
+const GAMES=[word,fours,petals,trails,cross,sudoku,fit,sides,layers];
 
 /* ---------- the open puzzle ---------- */
 let cur=null,day=today(),lvl=0,pz=null,st=null,seen=0,dayNow=today(),fresh=false,dragging=false;
@@ -240,15 +325,15 @@ async function share(){const t=`Scrabbler ${cur.name}, ${dateOf(day)}: ${cur.end
   try{await navigator.clipboard.writeText(t);say('Copied. Paste it to a friend')}catch(_){nope('Could not copy it')}}
 
 /* ---------- screens ---------- */
-const BACKI='<path d="M15 5l-7 7 7 7"/>',TICK='<path d="M5 12.500l4.500 4.500L19 7.500"/>';
+const TICK='<path d="M5 12.500l4.500 4.500L19 7.500"/>';
 const doneCount=n=>GAMES.filter(g=>best(g,n)?.done).length;
 function hub(){const d=doneCount(day),s=streak(),t=today();
   return [`<header class="hero pz-h"><div class="row"><div class="mono">${day==t?'Today':day==t-1?'Yesterday':'Earlier'}</div><span class="pz-d"><button type="button" class="ib" data-pz="day" data-d="-1" aria-label="Earlier day"${day<=t-BACK?' disabled':''}>${svg(BACKI)}</button><button type="button" class="ib" data-pz="day" data-d="1" aria-label="Later day"${day>=t?' disabled':''}>${svg('<path d="M9 5l7 7-7 7"/>')}</button></span></div><h1>${day==t?'Puzzles':dateOf(day)}</h1><p>${d} of ${GAMES.length} done${s?` · ${s}-day streak`:''}</p></header>`,
-    `<div class="pz-g">${GAMES.map(g=>{const b=best(g,day);return `<button type="button" class="glass pz-c" data-pz="go" data-id="${g.id}" style="--pc:${g.c}"><span class="pz-i">${svg(g.icon)}</span><b>${g.name}</b><small>${g.sub}</small><span class="pz-s${b?.done==1?' ok':''}">${b?.done==1?svg(TICK)+'Done':b?.done?'Finished':b?'Continue':'Play'}</span></button>`}).join('')}</div>`,
+    `<div class="glass pz-g">${GAMES.map(g=>{const b=best(g,day);return `<button type="button" class="pz-c" data-pz="go" data-id="${g.id}" style="--pc:${g.c}"><span class="pz-i">${svg(g.icon)}</span><span class="pz-n"><b>${g.name}</b><small>${g.sub}</small></span><span class="pz-s${b?.done==1?' ok':''}">${b?.done==1?svg(TICK)+'Done':b?.done?'Finished':b?'Continue':'Play'}</span></button>`}).join('')}</div>`,
     `<p class="fine">New puzzles every day, and the last ${BACK} days stay open. They work without internet, and your friends get the same ones. These are Scrabbler's own puzzles, not from any newspaper.</p>`]}
 function playHTML(){const lv=cur.levels?`<div class="seg pz-l">${cur.levels.map((n,i)=>`<button type="button" data-pz="lv" data-l="${i}" aria-pressed="${i==lvl}">${n}${stateOf(cur,day,i)?.done==1?' ✓':''}</button>`).join('')}</div>`:'';
   return `<div class="gtop pz-t"><button type="button" class="ib" data-pz="back" aria-label="Back to puzzles">${svg(BACKI)}</button><div class="ttl">${cur.name}<small>${dateOf(day)}</small></div><button type="button" class="ib" data-pz="help" aria-label="How to play">?</button></div>
-    <div class="pz-w g-${cur.id}" style="--pc:${cur.c}">${lv}<div class="pz-b">${cur.html(pz,st)}</div><div class="pz-p">${st.done?result():''}${!st.done||(cur.more&&st.done==1)?cur.pad(pz,st):''}</div></div>`}
+    <div class="pz-w g-${cur.id}${st.done?' over-now':''}" style="--pc:${cur.c}">${lv}<div class="pz-b">${cur.html(pz,st)}</div><div class="pz-p">${st.done?result():''}${!st.done||(cur.more&&st.done==1)?cur.pad(pz,st):''}</div></div>`}
 function render(enter){if(dragging)return;const el=$('vPuzzles'),act=document.activeElement?.closest?.('#vPuzzles [data-k]')?.dataset.k;
   if(today()!=dayNow){if(day==dayNow&&!cur)day=today();dayNow=today()}
   document.documentElement.dataset.screen=cur?'puzzle':'main';
@@ -271,8 +356,8 @@ document.addEventListener('click',e=>{const b=e.target.closest?.('#vPuzzles [dat
   const m=e.target.closest?.('#vPuzzles [data-dom]');if(m&&!e.detail&&cur==fit&&!st.done){fit.tap(+m.dataset.dom,pz,st);keep();render()}});
 document.addEventListener('keydown',e=>{if(!cur||$('vPuzzles').hidden||$('sheets').children.length||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key;
   const d={ArrowRight:[1,0],ArrowLeft:[-1,0],ArrowDown:[0,1],ArrowUp:[0,-1]}[k];if(d&&cur.arrow){e.preventDefault();cur.arrow(d);return render()}
-  if(k=='Enter'){if(cur.words){e.preventDefault();press('enter')}}else if(k=='Backspace'){e.preventDefault();press('del')}
-  else if(cur.words?/^[a-zA-Z]$/.test(k):cur==sudoku&&/^[0-9]$/.test(k))press(k.toLowerCase())});
+  if(k=='Enter'){if(cur.words||cur.letters){e.preventDefault();press('enter')}}else if(k=='Backspace'){e.preventDefault();press('del')}
+  else if((cur.words&&cur!=trails)||cur.letters?/^[a-zA-Z]$/.test(k):cur==sudoku&&/^[0-9]$/.test(k))press(k.toLowerCase())});
 
 /* Dragging a domino. Body zoom (large text) scales the page, so the ghost's moves are divided by it. */
 document.addEventListener('pointerdown',e=>{const b=e.target.closest?.('#vPuzzles [data-dom]');if(!b||dragging||cur!=fit||st.done||e.button)return;

@@ -1,10 +1,10 @@
 {
- "code": 21,
- "name": "3.1",
- "size": 3594978,
- "sha256": "c99557c5c5676495bafa796b4a201a9fcfec08deffa92c9ebf1d79bdd19a720f",
+ "code": 22,
+ "name": "3.2",
+ "size": 3609881,
+ "sha256": "4941fc24e0456232848b02ce6d2ae1b7f80e2e770df1f48080f6860c41f9786f",
  "notes": [
-  "New on Home: six daily puzzles. Hidden Word, Petals, Sudoku, Domino Fit, Four Sides and Layers",
-  "They are free, work without internet, and the last 60 days stay open"
+  "Three more daily puzzles: Fours, Word Trails and Quick Cross, a small crossword",
+  "Six puzzles arrived in 3.1: Hidden Word, Petals, Sudoku, Domino Fit, Four Sides and Layers"
  ]
 }
