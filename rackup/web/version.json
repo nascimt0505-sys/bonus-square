@@ -1,10 +1,11 @@
 {
- "code": 17,
- "name": "2.4",
- "size": 3484537,
- "sha256": "9b3e9bfb2587997009bc181fb66daa3d00ff4e3d7f9ad1fe6b9e228371fbc23b",
+ "code": 20,
+ "name": "3.0",
+ "size": 3533084,
+ "sha256": "60f6eefa36d84848412090092dfb3294d94b88a1794e2d9026e19c87f087a5a3",
  "notes": [
-  "Tidier settings: one line per option, and tap a line to change it",
-  "Looks are smaller and split into Gradients and Solids"
+  "Play a full game in the app: against the computer (three levels) or by passing the phone",
+  "Drag tiles, pinch to zoom, swap, and see each word's score before you play it",
+  "Tap New game, then Play in the app"
  ]
 }
