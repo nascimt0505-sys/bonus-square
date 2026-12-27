@@ -11,13 +11,19 @@ The app was first called Rack Up, then Scrabbled. This folder, the storage keys 
 
 Change `APP` in `web/app.js`, plus the names in `web/index.html`, `web/manifest.webmanifest` and `android/app/src/main/res/values/strings.xml`.
 
+## The You page
+
+`web/profile.js` draws the profile page, and `web/art.js` holds the tile characters and everything that can be earned, with its goal. Level, play style, stats and awards are worked out from the games on the phone. Nothing that was free before 2.0 needs earning.
+
+Friends need an account. Each phone sends the server a small card (picture, level, play style, stats, awards, wins this month), and only accepted friends can read it. The card never holds games or the names of other players. An invite link is `#friend=username`.
+
 ## Accounts
 
 Signing in is optional. `web/account.js` is the app's side, and `server/` is the server, which runs as one Vercel function at `/api/` with a Neon Postgres database.
 
-- `server/schema.sql` makes the tables, in a schema called `scrabbler`. The server logs in as `scrabbler_api`, a database user that can only reach that schema.
+- `server/schema.sql` makes the tables, in a schema called `scrabbler`. The server logs in as `scrabbler_api`, a database user that can only reach that schema. After adding a table, run the new part of `schema.sql` as the owner and grant `select, insert, update, delete` on it to `scrabbler_api`.
 - `server/build.sh` packs `web/` and the server for Vercel. It also sets a daily visit to `/api/alive`, which clears out expired sign-ins and codes.
-- `cd server && npm install && TEST_DATABASE_URL=postgres://… npm test` runs the tests. They erase the `scrabbler` schema, so never point them at the real database.
+- `cd server && npm install && TEST_DATABASE_URL=postgres://… npm test` runs the tests. The test login needs `search_path` set to `scrabbler`. The tests erase that schema, so never point them at the real database.
 
 Settings live in the Vercel project's environment variables, never in this repo:
 

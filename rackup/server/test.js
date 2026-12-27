@@ -140,6 +140,24 @@ test('proving an address takes over an unproven password account', async () => {
   assert.equal((await post('auth/password', { login: 'own@x.co', password: 'stranger1' })).error, 'bad_login');
   assert.equal((await post('sync', {}, t)).username, 'owner');
 });
+test('friends: ask, accept, what each side can see, and remove', async () => {
+  const mk = async n => (await post('auth/signup', { email: n + '@fr.co', username: n, password: 'hunter22x' })).token;
+  const [a, b, c] = [await mk('fr_a'), await mk('Fr_B'), await mk('fr_c')], card = { c: 2, e: '', a: 'kit', xp: 300, games: 9, wins: 4, fin: 8, best: 401, big: 80, bingos: 3, style: [80, 20, 40, 60], got: ['win', '<b>'], m: '2026-12', mw: 2, mg: 3, email: 'leak@x.co' };
+  assert.equal((await post('card', { card }, a)).ok, true); assert.equal((await post('friends', { card }, b)).friends.length, 0);
+  assert.equal((await post('friends/add', { username: 'nobody_here' }, a)).error, 'no_user'); assert.equal((await post('friends/add', { username: 'FR_A' }, a)).error, 'self');
+  let r = await post('friends/add', { username: 'fr_b' }, a); assert.deepEqual(r.sent.map(x => [x.username, x.card]), [['Fr_B', undefined]]); assert.equal(r.friends.length, 0);
+  assert.equal((await post('friends/add', { username: 'fr_b' }, a)).sent.length, 1);
+  r = await post('friends', {}, b); assert.deepEqual(r.asks[0].card, { c: 2, e: '', a: 'kit', t: '', xp: 300 }); const { id } = r.asks[0];
+  assert.equal((await post('friends/accept', { id }, a)).error, 'gone'); assert.equal((await post('friends/accept', { id }, c)).error, 'gone'); await post('friends/remove', { id }, c);
+  r = await post('friends/accept', { id }, b); assert.equal(r.friends[0].username, 'fr_a'); assert.equal(r.friends[0].card.best, 401); assert.deepEqual(r.friends[0].card.got, ['win']); assert.equal(r.friends[0].card.email, undefined);
+  assert.equal((await post('friends/add', { username: 'fr_a' }, b)).error, 'already');
+  await Promise.all([post('friends/add', { username: 'fr_c' }, a), post('friends/add', { username: 'fr_a' }, c)]);
+  assert.equal((await post('friends', {}, a)).friends.length, 2);
+  assert.equal((await post('friends/remove', { id }, a)).friends.length, 1); assert.equal((await post('friends', {}, b)).friends.length, 0);
+  await post('delete-account', {}, c); assert.equal((await post('friends', {}, a)).friends.length, 0);
+  assert.equal((await post('friends', {})).status, 401); assert.equal((await post('friends/accept', { id: "x'" }, a)).status, 400); assert.equal((await post('card', { card: [] }, a)).status, 400);
+  await sql.query(`update scrabbler.users set username=null where username='Fr_B'`); assert.equal((await post('friends/add', { username: 'fr_a' }, b)).error, 'need_username');
+});
 test('guessing a password is cut off', async () => {
   let last; for (let i = 0; i < 11; i++) last = await post('auth/password', { login: 'pw@x.co', password: 'guess' + i }); assert.equal(last.error, 'too_many');
 });

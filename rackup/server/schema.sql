@@ -61,3 +61,17 @@ create table if not exists codes (
   tries int not null,
   expires timestamptz not null
 );
+-- What friends may see of a person: the small profile card their phone works out from their games.
+alter table users add column if not exists card jsonb;
+-- A friend request, and the friendship once it is accepted. One row for each pair of people.
+create table if not exists friends (
+  id uuid primary key default gen_random_uuid(),
+  asker uuid not null references users on delete cascade,
+  asked uuid not null references users on delete cascade,
+  accepted boolean not null default false,
+  created timestamptz not null default now(),
+  check (asker <> asked)
+);
+create unique index if not exists friends_pair on friends (least(asker,asked), greatest(asker,asked));
+create index if not exists friends_asked on friends (asked);
+create index if not exists friends_asker on friends (asker);

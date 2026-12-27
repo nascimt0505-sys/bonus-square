@@ -8,7 +8,8 @@ const AKEY='ru-acct',SKEY='ru-sync',PKEY='ru-signin';
 const API=window.TEST_API||(location.protocol=='https:'?location.origin:K.WEB_URL.replace(/\/$/,''))+'/api/';
 const NAMES={google:'Google',discord:'Discord'};
 let me=get(AKEY),state='idle';// state: idle, busy, offline, full, error
-const WHY={bad_login:"That email, username or password isn't right.",bad_password:'Use at least 8 characters for the password.',bad_username:'Use 3 to 20 letters, numbers, dots or underscores for the username.',username_taken:'Someone already has that username. Try another.',email_taken:'That email already has an account. Sign in instead.',bad_email:"That doesn't look like an email address.",bad_code:"That code isn't right. Check it and try again.",code_expired:'That code has run out. Ask for a new one.',too_many:'Too many tries. Wait an hour, then try again.',email_failed:'The email could not be sent. Try again in a minute.',not_ready:'This way to sign in is not switched on yet.',expired:'That sign-in took too long. Try again.',cancelled:'Sign-in was cancelled.',failed:'That sign-in did not work. Try again.',offline:'Could not connect. Check your internet and try again.'};
+const WHY={no_user:'Nobody has that username. Check the spelling.',self:"That's your own username.",already:'You are already friends.',need_username:'Add a username first, so friends can find you.',gone:'That request is no longer there.',too_many_friends:'One of you has too many friends already.',
+  bad_login:"That email, username or password isn't right.",bad_password:'Use at least 8 characters for the password.',bad_username:'Use 3 to 20 letters, numbers, dots or underscores for the username.',username_taken:'Someone already has that username. Try another.',email_taken:'That email already has an account. Sign in instead.',bad_email:"That doesn't look like an email address.",bad_code:"That code isn't right. Check it and try again.",code_expired:'That code has run out. Ask for a new one.',too_many:'Too many tries. Wait an hour, then try again.',email_failed:'The email could not be sent. Try again in a minute.',not_ready:'This way to sign in is not switched on yet.',expired:'That sign-in took too long. Try again.',cancelled:'Sign-in was cancelled.',failed:'That sign-in did not work. Try again.',offline:'Could not connect. Check your internet and try again.'};
 const why=e=>WHY[e]||'Something went wrong. Try again in a minute.';
 async function call(path,body,token){let r;try{r=await fetch(API+path,{method:'POST',headers:{'content-type':'application/json',...(token?{authorization:'Bearer '+token}:{})},body:JSON.stringify(body||{})})}catch(_){throw Error('offline')}
   const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'server');return d}
@@ -45,7 +46,7 @@ function take(items,before){const DB=window.RU.DB,cur=local(),touched=new Set();
   return any?touched:null}
 // The same person added on two phones becomes one player. Both phones pick the same one, the older.
 function joinPlayers(){if($('sheets').children.length&&!$('acctS'))return;const DB=window.RU.DB,by={},to={};
-  DB.profiles.slice().sort((a,b)=>(a.created||0)-(b.created||0)||(a.id<b.id?-1:1)).forEach(p=>{const n=p.name.trim().toLowerCase();if(by[n]){to[p.id]=by[n].id;if(p.me)by[n].me=true;if(!by[n].e&&p.e)by[n].e=p.e}else by[n]=p});
+  DB.profiles.slice().sort((a,b)=>(a.created||0)-(b.created||0)||(a.id<b.id?-1:1)).forEach(p=>{const n=p.name.trim().toLowerCase();if(by[n]){to[p.id]=by[n].id;if(p.me)by[n].me=true;if(!by[n].e&&!by[n].a){if(p.e)by[n].e=p.e;if(p.a)by[n].a=p.a}}else by[n]=p});
   let mine=false;Object.values(by).sort((a,b)=>(a.created||0)-(b.created||0)||(a.id<b.id?-1:1)).forEach(p=>{if(p.me){if(mine)delete p.me;mine=true}});
   if(!Object.keys(to).length)return;DB.profiles=DB.profiles.filter(p=>!to[p.id]);DB.games.forEach(g=>{g.S.pids=g.S.pids.map(id=>to[id]||id)})}
 
@@ -64,15 +65,15 @@ async function run(){const who=me;state='busy';paint();
       if(!K.store())throw Error('storage');writeShadow();
       Object.assign(me,{email:r.email,name:r.name,username:r.username});
       more=(r.more||changes(local()).length>0)&&++rounds<80}
-    me.at=now();put(AKEY,me);state='idle';if(moved.size)K.refresh(moved);return true}
+    me.at=now();put(AKEY,me);state='idle';if(moved.size)K.refresh(moved);window.YOU?.sendCard();return true}
   catch(e){if(me!==who)return false;const m=e.message;
     if(m=='signed_out'){drop();toast('You were signed out. Your games are still on this phone.');K.refresh(new Set());return false}
     state=m=='offline'?'offline':m=='full'||m=='storage'?'full':'error';if(state=='error')console.error(e);return false}}
-function drop(){me=null;put(AKEY,null);put(SKEY,null);shadow={};rev=0;state='idle'}
+function drop(){window.YOU?.signedOut();me=null;put(AKEY,null);put(SKEY,null);shadow={};rev=0;state='idle'}
 
 /* ---------- signing in ---------- */
 async function signedIn(r){me={token:r.token,email:r.email,name:r.name,username:r.username,id:Math.random().toString(36).slice(2)};put(AKEY,me);put(SKEY,null);readShadow();writeShadow();feel('add');while($('acctS'))closeTop();
-  const n=window.RU.DB.games.length;K.refresh(new Set());toast('Signed in. Saving your games…');
+  const n=window.RU.DB.games.length;K.refresh(new Set());toast('Signed in. Saving your games…');window.YOU?.signedIn();
   if(await sync()){const m=window.RU.DB.games.length;toast(m>n?`Signed in. ${m-n} saved game${m-n==1?'':'s'} added to this phone.`:'Signed in. Your games are saved online.')}}
 const b64=u=>btoa(String.fromCharCode(...u)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
 async function leaveFor(p){const secret=b64(crypto.getRandomValues(new Uint8Array(32)));
@@ -116,7 +117,7 @@ function openSignIn(){const w=sheet('<div id="acctS"></div>',{title:'Sign in'}),
     else if(step=='mail'){email=v('acEmail');go(async()=>{await call('auth/email',{email});step='code'})}
     else{const code=v('acCode');go(async()=>signedIn(await call('auth/verify',{email,code})))}});
   w.addEventListener('click',e=>{const id=(e.target.closest('button')||{}).id||'';if(busy)return;const s={acGoIn:'in',acGoUp:'up',acGoMail:'mail'}[id];if(s)to(s);else if(id.startsWith('ac-'))leaveFor(id.slice(3))})}
-function openAccount(){const w=sheet('<div id="acctS"></div>',{title:'Your account'}),box=w.querySelector('#acctS');let ask='',msg='',busy=false;
+function openAccount(wantName){const w=sheet('<div id="acctS"></div>',{title:'Your account'}),box=w.querySelector('#acctS');let ask='',msg='',busy=false;
   const n=()=>window.RU.DB.games.length,photos=()=>window.RU.DB.games.filter(g=>g.photo).length;
   const draw=()=>{box.innerHTML=ask=='out'?`<p class="note">Your online copy stays, and you can sign in again any time. Should the games stay on this phone too?</p><p class="note" role="alert" style="color:var(--bad)">${esc(msg)}</p>
       <button type="button" class="big pri" id="aoKeep" style="margin-top:14px"${busy?' disabled':''}>Sign out and keep games here</button><button type="button" class="glass big" id="aoClear" style="margin-top:10px;color:var(--bad)"${busy?' disabled':''}>Sign out and remove them</button>${photos()?`<p class="note" style="margin-top:8px">Removing them also deletes ${photos()} board photo${photos()==1?'':'s'}, which ${photos()==1?'is':'are'} only on this phone.</p>`:''}`
@@ -125,7 +126,7 @@ function openAccount(){const w=sheet('<div id="acctS"></div>',{title:'Your accou
       <button type="button" class="big pri" id="acNow" style="margin-top:14px">Save now</button><button type="button" class="glass big" id="acOut" style="margin-top:10px">Sign out</button><button type="button" class="link" id="acDel" style="margin:16px auto 0;display:block;color:var(--bad)">Delete account</button>`};
   const name=()=>{const old=me.username||'',s=sheet(`<form id="auF">${field('auN','Username','text',`autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="20" value="${esc(old)}"`)}<p class="note" style="margin-top:8px">3 to 20 letters, numbers, dots or underscores. You can sign in with it instead of your email if your account has a password.</p><p class="note" id="auM" role="alert" style="color:var(--bad)"></p><button class="big pri" style="margin-top:10px">Save username</button></form>`,{title:old?'Change username':'Add a username'});
     s.addEventListener('submit',async e=>{e.preventDefault();const b=s.querySelector('.pri');if(b.disabled)return;b.disabled=true;try{const r=await call('username',{username:s.querySelector('#auN').value},me.token);me.username=r.username;put(AKEY,me);closeTop();feel('add');toast('Username saved');if(box.isConnected)draw();K.refresh(new Set())}catch(x){b.disabled=false;s.querySelector('#auM').textContent=why(x.message);feel('err')}})};
-  draw();
+  if(wantName)name();draw();
   const out=async clear=>{busy=true;msg='';draw();
     if(clear&&!await sync()){busy=false;msg='Your latest games are not saved online yet, so nothing was removed. Check your internet and try again.';return draw()}
     const t=me?.token;drop();if(t)call('signout',{},t).catch(()=>{});if(clear)K.clear();closeTop();K.refresh(new Set());toast(clear?'Signed out. Games removed from this phone.':'Signed out')};
@@ -134,11 +135,13 @@ function openAccount(){const w=sheet('<div id="acctS"></div>',{title:'Your accou
     else if(id=='aoKeep')out(false);else if(id=='aoClear')out(true);
     else if(id=='adGo'){busy=true;draw();try{await call('delete-account',{},me.token);drop();closeTop();K.refresh(new Set());toast('Account deleted. Your games are still on this phone.')}catch(x){busy=false;msg=why(x.message);draw()}}})}
 
-window.ACCT={touch,row,open,sync,get me(){return me},get state(){return state}};
+// Calls for friends, made as the signed-in person.
+async function api(path,body){const who=me;try{return await call(path,body,who?.token)}catch(e){if(e.message=='signed_out'&&me===who&&me){drop();K.refresh(new Set())}throw Error(why(e.message))}}
+window.ACCT={touch,row,open,sync,api,addName:()=>openAccount(true),get me(){return me},get state(){return state}};
 readShadow();
 const resume=window.onAppResume;window.onAppResume=()=>{resume?.();lookForReturn();if(me)sync()};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible'&&!window.Android)me&&sync();else if(document.visibilityState=='hidden'&&me&&changes(local()).length)sync()});
 addEventListener('online',()=>me&&sync());addEventListener('hashchange',lookForReturn);
-lookForReturn();if(me)sync();
+lookForReturn();if(me)sync();window.YOU?.start();
 if(document.querySelector('#vSettings:not([hidden])'))K.refresh(new Set());
 })();

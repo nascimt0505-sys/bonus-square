@@ -234,6 +234,55 @@ async function sync(user, body) {
     return { rev: more ? Number(out[out.length - 1].rev) : rev, more, ...who, items: out.map(r => ({ k: r.k, id: r.id, upd: Number(r.upd), ...(r.del ? { del: true } : { d: r.d }) })) };
   });
 }
+/* ---------- friends ---------- */
+const MAX_FRIENDS = 200;
+// Keeps only the parts of a card that the app shows, so nothing else can be passed to a friend's phone.
+function cleanCard(c) {
+  need(c && typeof c === 'object' && !Array.isArray(c));
+  const n = (v, max) => Number.isFinite(v) ? Math.min(max, Math.max(0, Math.round(v))) : 0, word = v => typeof v === 'string' && /^[a-z0-9]{1,16}$/.test(v) ? v : '';
+  const text = (v, max) => typeof v === 'string' ? [...v].slice(0, max).join('') : '';
+  return { c: n(c.c, 99), e: text(c.e, 16), a: word(c.a), t: word(c.t), xp: n(c.xp, 1e7), games: n(c.games, 1e6), wins: n(c.wins, 1e6), fin: n(c.fin, 1e6), best: n(c.best, 9999), big: n(c.big, 9999), bingos: n(c.bingos, 1e6),
+    style: Array.isArray(c.style) && c.style.length === 4 ? c.style.map(v => n(v, 100)) : null,
+    got: Array.isArray(c.got) ? c.got.slice(0, 30).map(word).filter(Boolean) : [], m: /^\d{4}-\d\d$/.test(c.m) ? c.m : '', mw: n(c.mw, 9999), mg: n(c.mg, 9999) };
+}
+const saveCard = (user, card) => q('update users set card=$2 where id=$1 and card is distinct from $2', [user.id, JSON.stringify(cleanCard(card))]);
+async function friendList(user, body) {
+  await limit('fr:' + user.id, 600, 3600);
+  if (body.card) await saveCard(user, body.card);
+  const rows = await q(`select f.id,f.accepted,f.asker=$1 as mine,u.username,u.card from friends f join users u on u.id=case when f.asker=$1 then f.asked else f.asker end
+    where $1 in (f.asker,f.asked) and u.username is not null order by lower(u.username)`, [user.id]);
+  // The full card is for friends only. Someone who asks shows their picture and level. Someone who was asked shows nothing yet.
+  const peek = c => c && { c: c.c, e: c.e, a: c.a, t: c.t, xp: c.xp };
+  return { friends: rows.filter(r => r.accepted).map(r => ({ id: r.id, username: r.username, card: r.card })),
+    asks: rows.filter(r => !r.accepted && !r.mine).map(r => ({ id: r.id, username: r.username, card: peek(r.card) })),
+    sent: rows.filter(r => !r.accepted && r.mine).map(r => ({ id: r.id, username: r.username })) };
+}
+async function friendAdd(user, body) {
+  await limit('fr-add:' + user.id, 40, 3600);
+  const name = cleanName(body.username);
+  await tx(async t => {
+    const [me] = await t('select username from users where id=$1', [user.id]), [to] = await t('select id from users where lower(username)=lower($1)', [name]);
+    need(me?.username, 'need_username'); need(to, 'no_user', 404); need(to.id !== user.id, 'self');
+    // Locked in a fixed order, so two people adding each other at once can't get stuck or make two rows.
+    for (const id of [user.id, to.id].sort()) await t('select pg_advisory_xact_lock(hashtextextended($1,1))', [id]);
+    const [f] = await t('select id,asker,accepted from friends where least(asker,asked)=least($1::uuid,$2::uuid) and greatest(asker,asked)=greatest($1::uuid,$2::uuid)', [user.id, to.id]);
+    if (f) { need(!f.accepted, 'already', 409); if (f.asker !== user.id) await t('update friends set accepted=true where id=$1', [f.id]); return; }
+    for (const id of [user.id, to.id]) need((await t('select count(*)::int as n from friends where $1 in (asker,asked)', [id]))[0].n < MAX_FRIENDS, 'too_many_friends', 409);
+    await t('insert into friends (asker,asked) values ($1,$2)', [user.id, to.id]);
+  });
+  return friendList(user, {});
+}
+const rowId = v => { need(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(v)); return v; };
+async function friendAccept(user, body) {
+  need((await q('update friends set accepted=true where id=$1 and asked=$2 returning 1', [rowId(body.id), user.id])).length, 'gone', 404);
+  return friendList(user, {});
+}
+// Says no to a request, takes one back, or ends a friendship. Either person can.
+async function friendRemove(user, body) {
+  await q('delete from friends where id=$1 and $2 in (asker,asked)', [rowId(body.id), user.id]);
+  return friendList(user, {});
+}
+
 async function deleteAccount(user) {
   const [u] = await q('delete from users where id=$1 returning email', [user.id]);
   if (u?.email) await q('delete from codes where email=$1', [u.email]);
@@ -261,6 +310,11 @@ async function route(req) {
   if (req.method === 'GET' && path[0] === 'auth' && path[1] === 'start' && path.length === 3) return oauthStart(req, path[2], url);
   if (req.method === 'GET' && path[0] === 'auth' && path[1] === 'callback' && path.length === 3) return (await oauthBack(path[2], url)).page;
   if (at === 'POST sync') { const u = await whoIs(req); return sync(u, await readBody(req)); }
+  if (at === 'POST friends') { const u = await whoIs(req); return friendList(u, await readBody(req)); }
+  if (at === 'POST friends/add') { const u = await whoIs(req); return friendAdd(u, await readBody(req)); }
+  if (at === 'POST friends/accept') { const u = await whoIs(req); return friendAccept(u, await readBody(req)); }
+  if (at === 'POST friends/remove') { const u = await whoIs(req); return friendRemove(u, await readBody(req)); }
+  if (at === 'POST card') { const u = await whoIs(req); await limit('card:' + u.id, 600, 3600); await saveCard(u, (await readBody(req)).card); return { ok: true }; }
   if (at === 'POST username') { const u = await whoIs(req); return setName(u, await readBody(req)); }
   if (at === 'POST signout') { const u = await whoIs(req); await q('delete from sessions where token_hash=$1', [u.tokenHash]); return { ok: true }; }
   if (at === 'POST delete-account') return deleteAccount(await whoIs(req));

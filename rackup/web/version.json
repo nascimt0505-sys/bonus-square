@@ -1,10 +1,11 @@
 {
- "code": 12,
- "name": "1.9",
- "size": 3462599,
- "sha256": "1d3d4cf8f39804a830a3d70e6cb439df3873542bb93bce39fdf722ac8c7fab62",
+ "code": 13,
+ "name": "2.0",
+ "size": 3480185,
+ "sha256": "7b9722c9602a9178b61424ed53bcec418e806ac900cacc81996b541724f82894",
  "notes": [
-  "Accounts now save to a new database",
-  "The Players page says when your players are saved to your account"
+  "A profile page, under You: your level, play style, awards and the people you play with",
+  "Letter-tile avatars, looks, tiles, confetti, crowns and sounds to earn by playing",
+  "Friends: add people by username and compare levels and wins (needs an account)"
  ]
 }

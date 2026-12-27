@@ -2,7 +2,7 @@
    To rename the app, change APP here, the two names in index.html, manifest.webmanifest and android strings.xml. */
 (function(){
 'use strict';
-const APP='Scrabbler',VERSION='1.9';
+const APP='Scrabbler',VERSION='2.0';
 const WEB_URL='https://scrabbler-app.vercel.app/',OLD_HOST='rack-up-friends.vercel.app';  // used in invites sent from the Android app
 const MIN_PLAYERS=2,MAX_PLAYERS=4;
 const $=id=>document.getElementById(id);
@@ -28,7 +28,8 @@ const EMOJI=['','🦊','🐼','🐯','🦁','🐸','🐙','🦄','🐝','🐳','
 const ACCENTS=[['sage','#7fcf9b','#c8efd3'],['ember','#ff7a3d','#ffb35c'],['rose','#ff5c8a','#ffb08a'],['violet','#a98bff','#ffa8e6'],['sky','#5ab8ff','#a5e4ff'],['mint','#4de0c2','#b6ffd9'],['lime','#b6f36b','#e9ff8f'],['gold','#ffc93d','#fff0a0']];
 
 // each theme has a dark and a light version: [name, dark page, dark panels, light page]
-const THEMES={classic:['Classic','#08080a','#121215','#f3f1ee'],graphite:['Graphite','#17181b','#222428','#fafafb'],forest:['Forest','#0b1a13','#14271d','#e6efe6'],navy:['Navy','#0b1426','#15213a','#e5edf6'],plum:['Plum','#1a0f21','#291a32','#f7e9ee'],walnut:['Walnut','#1d130c','#2c1f15','#f2e6d0']};
+const THEMES={classic:['Classic','#08080a','#121215','#f3f1ee'],graphite:['Graphite','#17181b','#222428','#fafafb'],forest:['Forest','#0b1a13','#14271d','#e6efe6'],navy:['Navy','#0b1426','#15213a','#e5edf6'],plum:['Plum','#1a0f21','#291a32','#f7e9ee'],walnut:['Walnut','#1d130c','#2c1f15','#f2e6d0'],
+  ocean:['Ocean','#06191e','#0d2830','#deeff1'],cherry:['Cherry','#1e0a0f','#30141b','#f8e5e3'],honey:['Honey','#1a1404','#2b220d','#faefcd'],midnight:['Midnight','#000000','#0e0e11','#ffffff']};// these four come with looks that are earned
 const FONTS=[['modern','Modern'],['round','Rounded'],['mono','Typewriter']];
 // one-tap looks: each sets several of the options below it
 const LOOKS=[
@@ -37,11 +38,18 @@ const LOOKS=[
   ['Night',{theme:'navy',accent:'sky',font:'modern',numw:'light',corner:'round',card:'line'}],
   ['Candy',{theme:'plum',accent:'rose',font:'round',numw:'bold',corner:'round',card:'fill'}],
   ['Garden',{theme:'forest',accent:'lime',font:'modern',numw:'bold',corner:'soft',card:'line'}],
-  ['Typewriter',{theme:'graphite',accent:'ember',font:'mono',numw:'light',corner:'square',card:'line'}]];
+  ['Typewriter',{theme:'graphite',accent:'ember',font:'mono',numw:'light',corner:'square',card:'line'}],
+  // earned on the profile page; the last word is the id in art.js
+  ['Ocean',{theme:'ocean',accent:'mint',font:'modern',numw:'light',corner:'round',card:'fill'},'ocean'],
+  ['Cherry',{theme:'cherry',accent:'rose',font:'modern',numw:'bold',corner:'soft',card:'line'},'cherry'],
+  ['Honey',{theme:'honey',accent:'gold',font:'round',numw:'bold',corner:'round',card:'line'},'honey'],
+  ['Midnight',{theme:'midnight',accent:'violet',font:'modern',numw:'light',corner:'soft',card:'line'},'midnight']];
+const myLook=l=>!l[2]||!!window.YOU?.owns('looks',l[2]);
+const myTheme=k=>k==set.theme||LOOKS.some(l=>l[1].theme==k&&myLook(l))||!LOOKS.some(l=>l[2]&&l[1].theme==k);
 
 /* ---------- settings ---------- */
 const SKEY='ru-set',DBKEY='ru-v1';
-const DEF={mode:'dark',theme:'classic',accent:'sage',hue:200,font:'modern',numw:'light',corner:'soft',card:'line',size:'m',confetti:true,board:true,crown:true,alerts:true,bingo:true,racks:true,glow:true,motion:'full',lay:'tiles',kp:'m',hand:'right',ko:'phone',timer:0,sound:true,buzz:true,wake:true};
+const DEF={mode:'dark',theme:'classic',accent:'sage',hue:200,font:'modern',numw:'light',corner:'soft',card:'line',size:'m',confetti:true,board:true,crown:true,alerts:true,bingo:true,racks:true,glow:true,motion:'full',lay:'tiles',kp:'m',hand:'right',ko:'phone',timer:0,sound:true,buzz:true,wake:true,tile:'maple',conf:'mix',crownk:'gold',pack:'wood'};
 let set={...DEF};
 try{Object.assign(set,JSON.parse(localStorage.getItem(SKEY)||'{}'))}catch(e){}
 if(set.lay!=='tiles'&&set.lay!=='list'&&set.lay!=='focus')set.lay='tiles';
@@ -50,6 +58,7 @@ const LOOK_KEYS=['motion','lay','kp','hand','font','numw','corner','card','size'
 const isLight=()=>set.mode=='light'||(set.mode=='auto'&&!!window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches);
 function applyLook(){const light=isLight(),t=THEMES[set.theme]||THEMES.classic,bg=light?t[3]:t[1],own=set.accent=='custom',css=(k,v)=>v?R.style.setProperty(k,v):R.style.removeProperty(k);
   R.dataset.mode=light?'light':'dark';R.dataset.acc=set.accent;R.dataset.glow=set.glow?'on':'off';LOOK_KEYS.forEach(k=>R.dataset[k]=set[k]);
+  const tl=ART.pick(ART.tiles,set.tile);css('--tf',tl[3]);css('--te',tl[4]);css('--ti',tl[5]);
   css('--bg',bg);css('--bg2',light?'#ffffff':t[2]);
   css('--acc',own&&`hsl(${+set.hue} ${light?'65% 36%':'72% 68%'})`);css('--acc2',own&&`hsl(${+set.hue} ${light?'60% 62%':'80% 84%'})`);css('--accInk',own&&(light?'#fff':'#0d0d10'));
   document.querySelector('meta[name=theme-color]')?.setAttribute('content',bg);
@@ -62,12 +71,13 @@ let DB={v:2,profiles:[],games:[],curId:null};
 function profileFor(name){const k=String(name).trim().toLowerCase();let p=DB.profiles.find(x=>x.name.trim().toLowerCase()==k);
   if(!p){p={id:uid('p'),name:String(name).trim()||'Player',c:DB.profiles.length%PAL.length,e:'',created:now()};DB.profiles.push(p)}return p}
 // Checks a game that came from a backup, a link or a friend's phone, and fixes or drops anything odd in it.
+const artId=v=>typeof v=='string'&&/^[a-z]{1,12}$/.test(v)?v:'';
 const okId=v=>typeof v=='string'&&/^[\w-]{1,60}$/.test(v),int=v=>Number.isFinite(+v)?Math.round(+v):0;
 function tidy(g){if(!g||!g.S||!Array.isArray(g.S.players)||!Array.isArray(g.S.turns)||!g.S.players.length||g.S.players.length>8)return false;
   const S=g.S,n=S.players.length;if(!okId(g.id))g.id=uid('g');g.start=int(g.start)||now();g.upd=int(g.upd)||g.start;S.players=S.players.map(x=>String(x).slice(0,40));
   S.turns=S.turns.filter(x=>x&&Number.isInteger(x.p)&&x.p>=0&&x.p<n).map(x=>{const o={p:x.p,kind:x.kind=='pass'?'pass':'play',s:int(x.s),t:int(x.t)};if(x.bingo)o.bingo=1;return o});
   S.cur=Number.isInteger(S.cur)&&S.cur>=0&&S.cur<n?S.cur:0;S.end=S.end?{adj:S.players.map((_,i)=>int(S.end.adj&&S.end.adj[i]))}:null;if(S.endAt)S.endAt=int(S.endAt);
-  if(S.cols)S.cols=S.players.map((_,i)=>/^#[0-9a-f]{6}$/i.test(S.cols[i])?S.cols[i]:PAL[i]);if(S.ems)S.ems=S.players.map((_,i)=>String(S.ems[i]||'').slice(0,16));return true}
+  if(S.cols)S.cols=S.players.map((_,i)=>/^#[0-9a-f]{6}$/i.test(S.cols[i])?S.cols[i]:PAL[i]);if(S.ems)S.ems=S.players.map((_,i)=>String(S.ems[i]||'').slice(0,16));if(S.avs)S.avs=S.players.map((_,i)=>artId(S.avs[i]));return true}
 function importGame(g){if(g&&g.type&&g.type!='words')return 'skip';  // Bonus Square backups can hold other games
   if(!tidy(g))return false;delete g.type;delete g.cfg;delete g.bk;delete g.photo;// photos stay on the phone that took them
  
@@ -77,7 +87,7 @@ const backupText=()=>'SSK2:'+enc64({profiles:DB.profiles,games:DB.games.map(({ph
 function readBackup(raw){const d=JSON.parse(decodeURIComponent(escape(atob(raw.trim().replace(/^SSK[12]:/,'')))));return Array.isArray(d)?{profiles:[],games:d}:{profiles:d.profiles||[],games:d.games||[]}}
 function restore(d){const n={add:0,upd:0,skip:0},ids={};// ids maps a backup's player to the same-named player already here
   d.profiles.forEach(p=>{if(!p||!okId(p.id)||prof(p.id))return;const name=String(p.name||'Player').slice(0,20),same=DB.profiles.find(x=>x.name.toLowerCase()==name.toLowerCase());
-    if(same)ids[p.id]=same.id;else DB.profiles.push({id:p.id,name,c:Math.abs(int(p.c)),e:String(p.e||'').slice(0,16),created:int(p.created),...(p.me&&!DB.profiles.some(x=>x.me)?{me:true}:{})})});
+    if(same)ids[p.id]=same.id;else DB.profiles.push({id:p.id,name,c:Math.abs(int(p.c)),e:String(p.e||'').slice(0,16),...(artId(p.a)?{a:p.a}:{}),created:int(p.created),...(p.me&&!DB.profiles.some(x=>x.me)?{me:true}:{})})});
   d.games.forEach(g=>{if(g&&g.S&&Array.isArray(g.S.pids))g.S.pids=g.S.pids.map(id=>ids[id]||id);const r=importGame(g);if(r)n[r]++});save();return n}
 function load(){try{const d=JSON.parse(localStorage.getItem(DBKEY));if(d&&Array.isArray(d.games)&&Array.isArray(d.profiles))DB=d}catch(e){}}
 const store=()=>{try{localStorage.setItem(DBKEY,JSON.stringify(DB));return true}catch(e){return false}};
@@ -89,9 +99,9 @@ function save(){if(G&&!G.remote&&G.id){const g=DB.games.find(x=>x.id==G.id);if(g
 /* ---------- helpers ---------- */
 const prof=id=>DB.profiles.find(p=>p.id==id);
 const pcol=(g,i)=>{const p=g&&!g.remote?prof(g.S.pids[i]):null;return p?PAL[p.c%PAL.length]:(g&&g.S.cols?g.S.cols[i]:PAL[i%PAL.length])};
-function avHTML(name,color,emoji,cls){return `<span class="av${emoji?' e':''}${cls?' '+cls:''}" style="--pc:${color}" aria-hidden="true">${emoji?esc(emoji):esc((String(name).trim()[0]||'?').toUpperCase())}</span>`}
-function gAv(g,i,cls){const p=!g.remote?prof(g.S.pids[i]):null;return avHTML(g.S.players[i],pcol(g,i),p?p.e:(g.S.ems?g.S.ems[i]:''),cls)}
-function pAv(p,cls){return avHTML(p.name,PAL[p.c%PAL.length],p.e,cls)}
+function avHTML(name,color,emoji,cls,art){if(art&&ART.has(art))return `<span class="av t${cls?' '+cls:''}" style="--pc:${color}" aria-hidden="true">${ART.face(art)}</span>`;return `<span class="av${emoji?' e':''}${cls?' '+cls:''}" style="--pc:${color}" aria-hidden="true">${emoji?esc(emoji):esc((String(name).trim()[0]||'?').toUpperCase())}</span>`}
+function gAv(g,i,cls){const p=!g.remote?prof(g.S.pids[i]):null;return avHTML(g.S.players[i],pcol(g,i),p?p.e:(g.S.ems?g.S.ems[i]:''),cls,p?p.a:(g.S.avs?g.S.avs[i]:''))}
+function pAv(p,cls){return avHTML(p.name,PAL[p.c%PAL.length],p.e,cls,p.a)}
 const fmtDate=t=>{const d=new Date(t),n=new Date(),y=new Date(n.getFullYear(),n.getMonth(),n.getDate()-1);
   const day=d.toDateString()==n.toDateString()?'Today':d.toDateString()==y.toDateString()?'Yesterday':d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:d.getFullYear()==n.getFullYear()?undefined:'numeric'});
   return day+', '+d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})};
@@ -117,6 +127,10 @@ function audio(){if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)
 function note(f,at,len,vol,slide){const t=AC.currentTime+.005+at,v=(freq,type,gain,d,end)=>{const o=AC.createOscillator(),g=AC.createGain();
     o.type=type;o.frequency.setValueAtTime(freq,t);if(end)o.frequency.exponentialRampToValueAtTime(end,t+d);
     g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(gain,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(OUT);o.start(t);o.stop(t+d+.02)};
+  // The other packs change only the voice, so every tune stays the same.
+  if(set.pack=='chime'){v(f,'sine',vol*.9,len*1.7,slide);if(!slide)v(f*2.76,'sine',vol*.28,Math.min(len*1.4,.5));return}
+  if(set.pack=='retro')return v(f,'square',vol*.38,len*.8,slide);
+  if(set.pack=='pluck'){v(f,'sawtooth',vol*.42,len*.9,slide);v(f/2,'triangle',vol*.6,len*1.3,slide&&slide/2);return}
   v(f,'triangle',vol,len,slide);if(!slide)v(f*3.93,'sine',vol*.3,Math.min(len,.07))}
 const hz=n=>440*Math.pow(2,(n-69)/12);// n is a MIDI note number: 60 is middle C
 const STEPS=[62,64,66,69,71,74,76,78,81,83];// the digit keys climb a five-note scale, so any score sounds in tune
@@ -153,10 +167,18 @@ const canBuzz=()=>!!(window.Android?.haptic||navigator.vibrate);// iPhones don't
 addEventListener('click',e=>{if(e.target.closest?.('button,[role=button],a'))pend=true},true);
 addEventListener('click',()=>{if(pend)feel('tap')});
 const oops=t=>{toast(t);feel('err')};
+// One piece of confetti, drawn around 0,0. r is its size.
+const PIECES={
+  mix(x,r){x.fillRect(-r,-r/2,r*2,r)},gold(x,r){x.fillRect(-r,-r/2,r*2,r)},
+  dots(x,r){x.beginPath();x.arc(0,0,r*.8,0,7);x.fill()},
+  ribbon(x,r){x.beginPath();x.moveTo(-r*2,0);x.bezierCurveTo(-r,-r*1.6,r,r*1.6,r*2,0);x.lineWidth=r*.55;x.strokeStyle=x.fillStyle;x.stroke()},
+  stars(x,r){x.beginPath();for(let i=0;i<10;i++){const q=i%2?r*.55:r*1.35,a=i*Math.PI/5;x.lineTo(Math.sin(a)*q,-Math.cos(a)*q)}x.fill()},
+  tiles(x,r,ch){const [,,,f,,k]=ART.pick(ART.tiles,set.tile),w=r*2.6;x.fillStyle=f;x.beginPath();x.roundRect?x.roundRect(-w/2,-w/2,w,w,w*.25):x.rect(-w/2,-w/2,w,w);x.fill();x.fillStyle=k;x.font=`800 ${w*.66}px Manrope,sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(ch,0,w*.04)}};
 function confetti(colors){if(!set.confetti||!motionOK())return;const c=$('fx'),x=c.getContext&&c.getContext('2d');if(!x)return;const W=c.width=innerWidth*devicePixelRatio,H=c.height=innerHeight*devicePixelRatio;
-  const ps=Array.from({length:150},()=>({x:W/2+(Math.random()-.5)*W*.3,y:H*.35,vx:(Math.random()-.5)*16*devicePixelRatio,vy:(-Math.random()*16-6)*devicePixelRatio,r:(4+Math.random()*5)*devicePixelRatio,c:colors[Math.random()*colors.length|0],a:Math.random()*6,s:Math.random()*.3-.15}));
-  const t0=performance.now();(function fr(t){const k=(t-t0)/2800;x.clearRect(0,0,W,H);if(k>1)return;
-    ps.forEach(p=>{p.vy+=.45*devicePixelRatio;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.a+=p.s;x.save();x.globalAlpha=1-k;x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.r,-p.r/2,p.r*2,p.r);x.restore()});requestAnimationFrame(fr)})(t0)}
+  const draw=PIECES[set.conf]||PIECES.mix,few=set.conf=='tiles';if(set.conf=='gold')colors=['#ffd35e','#ffe9a8','#e0a92e','#fff6d8'];
+  const ps=Array.from({length:few?80:150},()=>({x:W/2+(Math.random()-.5)*W*.3,y:H*.35,vx:(Math.random()-.5)*16*devicePixelRatio,vy:(-Math.random()*16-6)*devicePixelRatio,r:(4+Math.random()*5)*devicePixelRatio,c:colors[Math.random()*colors.length|0],a:Math.random()*6,s:Math.random()*.3-.15,l:'AEIOURSTNLDGBCMP'[Math.random()*16|0]}));
+  const run=confetti.n=(confetti.n||0)+1,t0=performance.now();(function fr(t){if(run!=confetti.n)return;const k=(t-t0)/2800;x.clearRect(0,0,W,H);if(k>1)return;
+    ps.forEach(p=>{p.vy+=.45*devicePixelRatio;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.a+=p.s;x.save();x.globalAlpha=Math.min(1,Math.max(0,1-k));x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;draw(x,p.r,p.l);x.restore()});requestAnimationFrame(fr)})(t0)}
 const PREV={};
 function countUp(root){root.querySelectorAll('[data-cv]').forEach(el=>{const k=el.dataset.ck,to=+el.dataset.cv,from=PREV[k];PREV[k]=to;
   if(from===undefined||from===to||!motionOK()){el.textContent=to;return}
@@ -180,7 +202,7 @@ setInterval(()=>{if(view!='game'||!G||G.S.end||mode!='turn')return;const e=$('tm
   if(x.late&&!tBuzzed){tBuzzed=true;feel('time');toast("Time's up for "+G.S.players[G.S.cur])}},500);
 
 /* ---------- views ---------- */
-function show(v){view=v;setPage='';if(v!='game')turnPhone(false);R.dataset.screen=v=='game'?'game':'main';
+function show(v){view=v;setPage='';window.YOU?.reset();if(v!='game')turnPhone(false);R.dataset.screen=v=='game'?'game':'main';
   ['home','stats','players','settings','game'].forEach(k=>{const el=$('v'+k[0].toUpperCase()+k.slice(1));el.hidden=k!=v});
   document.querySelectorAll('#tabs [data-tab]').forEach(b=>b.dataset.tab==v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   wake(v=='game'&&!!G&&!G.S.end);render(true);if(v=='game')scrollTo?.(0,0)}
@@ -247,20 +269,14 @@ function pstats(p){const gs=DB.games.filter(g=>g.S.pids.includes(p.id));let w=0,
   gs.slice().sort((a,b)=>a.start-b.start).forEach(g=>{const i=g.S.pids.indexOf(p.id);best=Math.max(best,totals(g)[i]);
     g.S.turns.forEach(x=>{if(x.p==i){big=Math.max(big,x.s);if(x.bingo)bingos++}});
     if(!g.S.end)return;fin++;const r=ranking(g);if(r.w.includes(i)){w++;streak++;bs=Math.max(bs,streak)}else streak=0});
-  return {gs,w,fin,best,bs,bingos,big,rate:fin?Math.round(w/fin*100):0}}
-function achievements(p,st){const gs=st.gs;
-  return [
-    ['🏅','First win','Win a game',st.w>=1],['🎩','Hat trick','Win 3 in a row',st.bs>=3],['🔟','Ten wins','Win 10 games',st.w>=10],
-    ['⭐','Bingo!','Score a 50-point bingo',st.bingos>=1],['💥','Big turn','Score 70+ in one turn',st.big>=70],['💯','400 club','Score 400+ in a game',st.best>=400],
-    ['⏱️','Marathon','Finish a 2-hour game',gs.some(g=>g.S.end&&dur(g)>=2*36e5)],['🦉','Night owl','Start a game after midnight',gs.some(g=>new Date(g.start).getHours()<4)],['🔥','On fire','Play 3 days in a row',dayStreak(gs)>=3]]}
-function renderPlayers(){const ps=DB.profiles.map(p=>({p,st:pstats(p)})).filter(x=>x.st.gs.length||x.p.me||now()-x.p.created<864e5*30).sort((a,b)=>(b.p.me?1:0)-(a.p.me?1:0)||b.st.w-a.st.w||b.st.gs.length-a.st.gs.length);let o='',i=0;
-  o+=stag(`<header class="hero"><div class="mono">On this phone</div><h1>Players</h1><p><span class="num">${ps.length}</span> player${ps.length==1?'':'s'}</p></header>`,i++);
-  o+=stag(`<div class="sec"><span class="mono">Profiles</span><button type="button" class="link" id="newProf">+ New player</button></div>`,i++);
-  o+=ps.length?stag(`<div class="pl">${ps.map(({p,st})=>`<button type="button" class="glass pc" data-prof="${p.id}">${pAv(p)}<span><b>${esc(p.name)}${p.me?'<span class="you">YOU</span>':''}</b><small>${st.gs.length} game${st.gs.length==1?'':'s'} · ${st.w} win${st.w==1?'':'s'}${st.bs>1?' · best streak '+st.bs:''}</small></span><span class="wr"><span class="num">${st.rate}%</span><small style="display:block">win rate</small></span></button>`).join('')}</div>`,i++)
-    :stag(`<div class="glass empty"><b>No players yet</b><p class="note">Players are saved when you start a game, or add one here.</p></div>`,i++);
-  o+=stag(`<p class="fine">${window.ACCT?.me?'Players are saved to your account.':'Profiles live only on this phone.'} Mark one as you to see it first.</p>`,i++);
-  $('vPlayers').innerHTML=`<div class="stagger">${o}</div>`}
-
+  return {gs,w,fin,best,bs,bingos,big,streak,rate:fin?Math.round(w/fin*100):0}}
+// The page itself is in profile.js. This is its list of everyone who has played on this phone.
+function renderPlayers(){window.YOU?.render()}
+const playerList=()=>DB.profiles.map(p=>({p,st:pstats(p)})).filter(x=>x.st.gs.length||x.p.me||now()-x.p.created<864e5*30).sort((a,b)=>(b.p.me?1:0)-(a.p.me?1:0)||b.st.w-a.st.w||b.st.gs.length-a.st.gs.length);
+function playersHTML(){const ps=playerList();return [`<div class="sec"><span class="mono">${ps.length} player${ps.length==1?'':'s'}</span><button type="button" class="link" id="newProf">+ New player</button></div>`,
+  ps.length?`<div class="pl">${ps.map(({p,st})=>`<button type="button" class="glass pc" data-prof="${p.id}">${pAv(p)}<span><b>${esc(p.name)}${p.me?'<span class="you">YOU</span>':''}</b><small>${st.gs.length} game${st.gs.length==1?'':'s'} · ${st.w} win${st.w==1?'':'s'}${st.bs>1?' · best streak '+st.bs:''}</small></span><span class="wr"><span class="num">${st.rate}%</span><small style="display:block">win rate</small></span></button>`).join('')}</div>`
+    :`<div class="glass empty"><b>No players yet</b><p class="note">Players are saved when you start a game, or add one here.</p></div>`,
+  `<p class="fine">${window.ACCT?.me?'Players are saved to your account.':'Players live only on this phone.'} Mark one as you to give them the profile page.</p>`]}
 /* settings */
 const seg=(k,list)=>`<span class="seg" data-opt="${k}">${list.map(([v,l])=>`<button type="button" data-v="${v}" aria-pressed="${String(set[k])==String(v)}">${l}</button>`).join('')}</span>`;
 const tg=(k,label)=>`<button type="button" class="tg" role="switch" data-sw="${k}" aria-checked="${!!set[k]}" aria-label="${label}"></button>`;
@@ -281,10 +297,10 @@ const ssec=t=>`<div class="sec"><span class="mono">${t}</span></div>`;
 const PAGEHTML={
   looks:()=>{const light=isLight(),look=LOOKS.findIndex(([,o])=>Object.keys(o).every(k=>set[k]==o[k]));return [`<div class="looks">${previewHTML()}
     ${ssec('One-tap looks')}
-    <div class="lookg">${LOOKS.map(([n,o],k)=>{const t=THEMES[o.theme],a=ACCENTS.find(x=>x[0]==o.accent);return `<button type="button" data-look="${k}" aria-pressed="${k==look}"><span style="background:${light?t[3]:t[1]}"><i style="background:${a[1]}"></i><i style="background:${light?'#fff':t[2]}"></i></span>${n}</button>`}).join('')}</div>
+    <div class="lookg">${LOOKS.map(([n,o,id],k)=>{if(!myLook([n,o,id])&&k!=look)return '';const t=THEMES[o.theme],a=ACCENTS.find(x=>x[0]==o.accent);return `<button type="button" data-look="${k}" aria-pressed="${k==look}"><span style="background:${light?t[3]:t[1]}"><i style="background:${a[1]}"></i><i style="background:${light?'#fff':t[2]}"></i></span>${n}</button>`}).join('')}</div>
     ${ssec('Colours')}
     <div class="glass set">${scol('Appearance','',seg('mode',[['dark','Dark'],['light','Light'],['auto','Auto']]))}
-      ${scol('Background',THEMES[set.theme][0],`<span class="accs bgs">${Object.entries(THEMES).map(([k,t])=>swatch('data-theme-k',k,set.theme==k,`background:${light?t[3]:t[1]}`,t[0])).join('')}</span>`)}
+      ${scol('Background',THEMES[set.theme][0],`<span class="accs bgs">${Object.entries(THEMES).filter(([k])=>myTheme(k)).map(([k,t])=>swatch('data-theme-k',k,set.theme==k,`background:${light?t[3]:t[1]}`,t[0])).join('')}</span>`)}
       <div class="sr col"><span>Accent colour</span><span class="accs">${ACCENTS.map(([k,a])=>swatch('data-acc',k,set.accent==k,`--a1:${a}`,k)).join('')}</span>
         <label class="hue"><small>Or slide to any colour</small><input type="range" id="hue" min="0" max="359" value="${+set.hue}" aria-label="Accent colour"${set.accent=='custom'?' class="on"':''}></label></div>
       ${srow('Background glow','',tg('glow','Background glow'))}</div></div>`]},
@@ -341,6 +357,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('#vHome,#vStats,#vPla
   const t=e.target.closest('[data-tool]');if(t)return openTool(t.dataset.tool)
   const tg_=e.target.closest('[data-tabgo]');if(tg_)return show(tg_.dataset.tabgo);
   const p=e.target.closest('[data-prof]');if(p)return openProfile(p.dataset.prof);
+  if(e.target.closest('#vPlayers')&&window.YOU?.click(e))return;
   if(e.target.closest('#newProf'))return openProfile(null);
   if(e.target.closest('#joinBtn'))return openJoin();
   if(e.target.closest('#moveBtn'))return moveOut();
@@ -380,7 +397,7 @@ document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement
 
 /* The leader wears a crown once everyone has had a turn, unless all players are level. */
 const crowned=r=>set.crown&&G.S.turns.length>=G.S.players.length&&r.w.length<G.S.players.length?r.w:[];
-const CROWN='<i class="crown" aria-hidden="true"><svg viewBox="0 0 24 18"><path d="M2.5 4.5l5 4L12 2l4.5 6.5 5-4L19.5 16h-15z"/></svg></i>';
+const crownHTML=()=>`<i class="crown" aria-hidden="true">${ART.crown(set.crownk)}</i>`;
 let LAST=null;// the turn and leader last drawn, so only real changes are animated
 function spot(el,root){if(!el)return null;let x=0,y=0,e=el;while(e&&e!==root){x+=e.offsetLeft;y+=e.offsetTop;e=e.offsetParent}return {x,y,w:el.offsetWidth,h:el.offsetHeight}}// where el sits inside root, before any animation
 const crownSpot=()=>spot(document.querySelector('#cards .crown'),$('cards'));
@@ -427,7 +444,7 @@ function renderGame(){const box=$('vGame');
   const lead=crowned(r),crownAt=crownSpot(),typed=spot($('eVal'),box.querySelector('.gw')),ch=Math.max(2,...r.t.map(v=>String(v).length));
   o+=`<div class="cards" id="cards" data-n="${S.players.length}" style="--ch:${ch}">`+S.players.map((nm,i)=>{const on=i==p;
     const tag=!on?'':mode=='turn'?(tx?`<span class="tag${tx.late?' late':''}" id="tmr">${tx.t}</span>`:'<span class="tag">Up</span>'):`<span class="tag">${mode=='edit'?'Fixing':'Counting'}</span>`;
-    return `<button type="button" class="pcard${on?' on':''}" data-p="${i}" style="--pc:${pcol(G,i)}" aria-label="${esc(nm)}, ${r.t[i]}${lead.includes(i)?', in the lead':''}"><span class="top">${lead.includes(i)?`<span class="avw">${gAv(G,i,'sm')}${CROWN}</span>`:gAv(G,i,'sm')}<span class="nm">${esc(nm)}</span>${tag}</span><span class="num sc" data-cv="${r.t[i]}" data-ck="${G.id}:${i}">${r.t[i]}</span><span class="sub">${cardSub(i)}</span></button>`}).join('')+`</div>`;
+    return `<button type="button" class="pcard${on?' on':''}" data-p="${i}" style="--pc:${pcol(G,i)}" aria-label="${esc(nm)}, ${r.t[i]}${lead.includes(i)?', in the lead':''}"><span class="top">${lead.includes(i)?`<span class="avw">${gAv(G,i,'sm')}${crownHTML()}</span>`:gAv(G,i,'sm')}<span class="nm">${esc(nm)}</span>${tag}</span><span class="num sc" data-cv="${r.t[i]}" data-ck="${G.id}:${i}">${r.t[i]}</span><span class="sub">${cardSub(i)}</span></button>`}).join('')+`</div>`;
   if(!canEnter())o+=wide?'':`<div class="glass locked"><b>${NET.mode=='enter'&&NET.me>=0?'Waiting for '+esc(S.players[S.cur]):'Watching live'}</b><p class="note">Scores update by themselves${NET.mode=='enter'?' and your keypad opens on your turn':''}.</p><div class="two" style="margin-top:14px"><button type="button" class="glass" data-tool="words">Word check</button><button type="button" class="glass" id="gLeave">Leave game</button></div>${NET.mode=='enter'&&NET.me<0?'<button type="button" class="big pri" id="gClaim" style="margin-top:10px">Enter my own scores</button>':''}</div>`;
   else if(pad){const lab=mode=='turn'?S.players[p]:mode=='edit'?'Turn '+(editI+1)+', '+S.players[p]:'Tiles left, '+S.players[p];
     const sub=mode=='turn'?(draft?(bingo?'Includes the 50 bingo bonus':'Tap Add to save'):'Type their score'):mode=='edit'?'Type the right score':'Add up their rack. 0 if they went out';
@@ -501,7 +518,7 @@ function key(k){if(!G||G.S.end||!canEnter())return;const S=G.S,max=mode=='rack'?
 function finishRacks(){const S=G.S,v=racks.map(x=>x||0),out=v.map((x,i)=>x===0?i:-1).filter(i=>i>=0),sum=v.reduce((a,b)=>a+b,0),adj=v.map(x=>-x);
   if(out.length==1)adj[out[0]]+=sum;// whoever went out collects everyone else's leftover tiles
   finishGame(adj)}
-function finishGame(adj){G.S.end={adj};G.S.endAt=now();mode='turn';draft='';DB.curId=null;after();
+function finishGame(adj){const had=window.YOU?.earned();G.S.end={adj};G.S.endAt=now();mode='turn';draft='';DB.curId=null;after();window.YOU?.news(had);
   scrollTo?.(0,0);celebrate(G)}
 function celebrate(g){setTimeout(()=>{const r=ranking(g);confetti([pcol(g,r.w[0]),'#fff','#ffc93d']);feel(r.w.length>1?'tie':'win')},200)}
 function editTurn(i){closeSheets();mode='edit';editI=i;delArm=false;const s=G.S.turns[i].s;draft=s?String(s):'';bingo=false;renderGame()}
@@ -638,23 +655,23 @@ function openHist(){const S=G.S,ed=canEdit()&&!S.end;
 /* profiles */
 function openProfile(id){let p=id?prof(id):null;const isNew=!p;if(isNew){p={id:uid('p'),name:'',c:DB.profiles.length%PAL.length,e:'',created:now()}}
   const w=sheet('',{title:isNew?'New player':'Player'});let arm=false;
-  const draw=()=>{const st=pstats(p),ach=achievements(p,st),got=ach.filter(a=>a[3]).length;
+  const draw=()=>{const st=window.YOU.stats(p);
     w.querySelector('.body').innerHTML=`<div style="text-align:center">${pAv(p.name?p:{...p,name:'?'},'lg')}</div>
     <span class="mono lbl">Name</span><input type="text" id="pfName" maxlength="20" value="${esc(p.name)}" placeholder="Player name" aria-label="Player name" autocomplete="off">
     <span class="mono lbl">Colour</span><div class="swatches">${PAL.map((c,i)=>`<button type="button" data-c="${i}" style="--c:${c}" aria-label="Colour ${i+1}" aria-pressed="${p.c%PAL.length==i}"></button>`).join('')}</div>
-    <span class="mono lbl">Avatar</span><div class="emojis">${EMOJI.map(em=>`<button type="button" data-em="${em}" aria-pressed="${p.e==em}" aria-label="${em||'Initial'}">${em||'Aa'}</button>`).join('')}</div>
+    <span class="mono lbl">Avatar</span><div class="faces">${ART.avatars.filter(a=>!a[2]||a[2][1](st)||p.a==a[0]).map(a=>`<button type="button" data-av="${a[0]}" aria-pressed="${p.a==a[0]}" aria-label="${a[1]}">${ART.face(a[0])}</button>`).join('')}</div><div class="emojis" style="margin-top:8px">${EMOJI.map(em=>`<button type="button" data-em="${em}" aria-pressed="${!p.a&&p.e==em}" aria-label="${em||'Initial'}">${em||'Aa'}</button>`).join('')}</div>
     <div class="addp"><input type="text" id="pfEmoji" maxlength="16" placeholder="Or type any emoji" aria-label="Your own emoji" autocomplete="off" value="${EMOJI.includes(p.e)?'':esc(p.e)}"></div>
     <div class="sr" style="margin-top:12px"><span>This is me<small>Shows first and starts new games</small></span><button type="button" class="tg" role="switch" id="pfMe" aria-checked="${!!p.me}" aria-label="This is me"></button></div>
     ${isNew?'<button type="button" class="big pri" id="pfSave" style="margin-top:14px">Save player</button>':`
     <div class="tiles4" style="margin-top:14px"><div class="glass st"><span class="mono">Games</span><span class="num">${st.gs.length}</span><small>${st.fin} finished</small></div><div class="glass st"><span class="mono">Wins</span><span class="num">${st.w}</span><small>best streak ${st.bs}</small></div><div class="glass st"><span class="mono">Win rate</span><span class="num">${st.rate}%</span><div class="bar"><i style="width:${st.rate}%"></i></div></div><div class="glass st"><span class="mono">Best score</span><span class="num">${st.best||'–'}</span><small>${st.bingos} bingo${st.bingos==1?'':'s'}</small></div></div>
     <span class="mono lbl">Activity</span><div class="glass heat">${heatmap(st.gs,14)}</div>
-    <span class="mono lbl">Achievements · ${got} of ${ach.length}</span><div class="ach">${ach.map(([ic,n,d,ok])=>`<div class="${ok?'':'lock'}"><span>${ic}</span><b>${esc(n)}</b><small>${esc(d)}</small></div>`).join('')}</div>
+    ${window.YOU.awards(st)}
     <button type="button" class="glass big" id="pfDel" style="margin-top:16px;color:var(--bad)">${arm?'Tap again to delete':'Delete player'}</button><p class="note" style="margin-top:6px;text-align:center">Deleting keeps their games and scores.</p>`}`};
   draw();
-  w.addEventListener('change',e=>{if(e.target.id!='pfEmoji')return;const v=e.target.value.trim(),one=v&&window.Intl?.Segmenter?[...new Intl.Segmenter().segment(v)][0].segment:[...v][0]||'';p.e=one.slice(0,16);if(!isNew)save();const sc=w.querySelector('.dlg').scrollTop;draw();w.querySelector('.dlg').scrollTop=sc;refreshBehind()});
-  w.addEventListener('input',e=>{if(e.target.id=='pfName'){p.name=e.target.value;if(!isNew){p.name=p.name.trim()?p.name:p.name;save();refreshBehind()}const av=w.querySelector('.av.lg');if(av&&!p.e)av.textContent=(p.name.trim()[0]||'?').toUpperCase()}});
+  w.addEventListener('change',e=>{if(e.target.id!='pfEmoji')return;const v=e.target.value.trim(),one=v&&window.Intl?.Segmenter?[...new Intl.Segmenter().segment(v)][0].segment:[...v][0]||'';p.e=one.slice(0,16);delete p.a;if(!isNew)save();const sc=w.querySelector('.dlg').scrollTop;draw();w.querySelector('.dlg').scrollTop=sc;refreshBehind()});
+  w.addEventListener('input',e=>{if(e.target.id=='pfName'){p.name=e.target.value;if(!isNew){p.name=p.name.trim()?p.name:p.name;save();refreshBehind()}const av=w.querySelector('.av.lg');if(av&&!p.e&&!p.a)av.textContent=(p.name.trim()[0]||'?').toUpperCase()}});
   w.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.close!==undefined)return;
-    if(b.dataset.c!==undefined)p.c=+b.dataset.c;else if(b.dataset.em!==undefined)p.e=b.dataset.em;
+    if(b.dataset.c!==undefined)p.c=+b.dataset.c;else if(b.dataset.em!==undefined){p.e=b.dataset.em;delete p.a}else if(b.dataset.av)p.a=b.dataset.av;
     else if(b.id=='pfMe'){const v=!p.me;DB.profiles.forEach(x=>delete x.me);if(v)p.me=true;feel(v?'on':'off')}
     else if(b.id=='pfSave'){if(!p.name.trim()){oops('Add a name');return}p.name=p.name.trim();const dup=DB.profiles.find(x=>x.name.toLowerCase()==p.name.toLowerCase());if(dup){oops(p.name+' is already a player');return}DB.profiles.push(p);save();closeTop();feel('add');toast('Player added');return refreshBehind()}
     else if(b.id=='pfDel'){if(!arm){arm=true;draw();return}DB.profiles=DB.profiles.filter(x=>x.id!==p.id);save();closeTop();feel('drop');toast('Player deleted');return refreshBehind()}
@@ -666,7 +683,7 @@ function refreshBehind(){if(view!='game')render();else renderGame()}
 /* tools */
 function openTool(k){if(k=='words')return openWords();
   const base=(DB.games.slice().sort((a,b)=>b.upd-a.upd)[0]?.S.pids.map(prof).filter(Boolean))||[];let sel=new Set((base.length?base:DB.profiles.slice(0,MAX_PLAYERS)).map(p=>p.id));
-  const w=sheet('',{title:'Who goes first?'});const draw=()=>{w.querySelector('.body').innerHTML=`<p class="note">Choose who's playing, then pick.</p><div class="pchips" style="margin-top:10px">${DB.profiles.map(p=>`<button type="button" data-tp="${p.id}" aria-pressed="${sel.has(p.id)}" style="${sel.has(p.id)?'background:var(--ink);color:var(--bg)':''}">${pAv(p)}${esc(p.name)}</button>`).join('')||'<p class="note">Add players first, on the Players tab.</p>'}</div><div class="pick" id="pk">${[...sel].map(prof).filter(Boolean).map(p=>`<div data-pk="${p.id}">${pAv(p,'sm')}<b>${esc(p.name)}</b></div>`).join('')}</div><button type="button" class="big pri" id="pkGo"${sel.size<2?' disabled':''}>Pick</button>`};draw();
+  const w=sheet('',{title:'Who goes first?'});const draw=()=>{w.querySelector('.body').innerHTML=`<p class="note">Choose who's playing, then pick.</p><div class="pchips" style="margin-top:10px">${DB.profiles.map(p=>`<button type="button" data-tp="${p.id}" aria-pressed="${sel.has(p.id)}" style="${sel.has(p.id)?'background:var(--ink);color:var(--bg)':''}">${pAv(p)}${esc(p.name)}</button>`).join('')||'<p class="note">Add players first, under You.</p>'}</div><div class="pick" id="pk">${[...sel].map(prof).filter(Boolean).map(p=>`<div data-pk="${p.id}">${pAv(p,'sm')}<b>${esc(p.name)}</b></div>`).join('')}</div><button type="button" class="big pri" id="pkGo"${sel.size<2?' disabled':''}>Pick</button>`};draw();
   w.addEventListener('click',e=>{const b=e.target.closest('[data-tp]');if(b){sel.has(b.dataset.tp)?sel.delete(b.dataset.tp):sel.add(b.dataset.tp);return draw()}
     const go=e.target.closest('#pkGo');if(!go)return;go.disabled=true;const items=[...w.querySelectorAll('[data-pk]')],win=Math.random()*items.length|0,steps=items.length*3+win;let s=0;
     const step=()=>{if(!w.isConnected)return;items.forEach(x=>x.classList.remove('hl','win'));items[s%items.length].classList.add('hl');
@@ -687,7 +704,7 @@ function dsearch(){const el=$('dq');if(!el)return;const q=el.value.toLowerCase()
   if(!q){$('dres').innerHTML='';$('ddef').innerHTML='';$('dlist').innerHTML='';return}if(!WL)return loadWords(dsearch);
   if(q.includes('?')){const re=new RegExp('^'+q.replace(/\?/g,'[a-z]')+'$'),m=WL.filter(w=>w.length==q.length&&re.test(w));$('ddef').innerHTML='';$('dres').innerHTML=`<span class="verdict">${m.length?m.length+' match'+(m.length==1?'':'es'):'No matches'}</span>`;$('dlist').innerHTML=chips(m,120,'Matching words');return}
   const ok=WS.has(q),pts=[...q.toUpperCase()].reduce((a,c)=>a+LV[c],0);$('ddef').innerHTML=ok?defHTML(q):'';
-  $('dres').innerHTML=`<span class="verdict ${ok?'ok':'no'}">${q.toUpperCase()} ${ok?'is a valid word':'is not in the list'}</span>${ok?`<span class="pts">${pts} pts before bonuses</span>`:''}`;
+  $('dres').innerHTML=`${ok?`<span class="word" aria-hidden="true">${[...q.toUpperCase()].map(c=>`<i class="ltile">${c}<sub>${LV[c]}</sub></i>`).join('')}</span>`:''}<span class="verdict ${ok?'ok':'no'}">${q.toUpperCase()} ${ok?'is a valid word':'is not in the list'}</span>${ok?`<span class="pts">${pts} pts before bonuses</span>`:''}`;
   const i=lower(WL,q),st=[];for(let j=i;j<WL.length&&WL[j].startsWith(q)&&st.length<500;j++)if(WL[j]!==q)st.push(WL[j]);$('dlist').innerHTML=q.length>1?chips(st,60,'Starting with '+q.toUpperCase()):''}
 function openWords(){const w=sheet(`<form id="dictForm" autocomplete="off" role="search"><input type="search" id="dq" placeholder="Type a word" aria-label="Word to check" autocapitalize="characters" spellcheck="false" enterkeyhint="search"></form>
   <p class="note" style="margin:8px 6px 0">Use ? for an unknown letter, like Q?</p><div id="dres" aria-live="polite"></div><div id="ddef"></div><div id="dlist"></div>
@@ -705,7 +722,7 @@ function openRules(){sheet(`<div class="rules"><p class="lead">Make words on the
   <h3>Tile values</h3><div>${[['1','A E I L N O R S T U'],['2','D G'],['3','B C M P'],['4','F H V W Y'],['5','K'],['8','J X'],['10','Q Z'],['0','Blank (2 in the bag)']].map(([a,b])=>`<div class="vrow"><b>${a}</b><span>${b}</span></div>`).join('')}</div></div>`,{title:'How to play and score'})}
 function openAbout(){sheet(`<div class="about"><p><b>${APP} ${VERSION}</b>. A score keeper for Scrabble nights with friends.</p>
   <p><b>Privacy.</b> No ads and no tracking. You don't need an account, and without one your games and players stay on your phone.</p>
-  <p>If you <b>sign in</b>, your games, player names and settings are saved online so your other phones can have them, along with your username and email address. Your password is stored scrambled, so nobody can read it. If you use Google or Discord, your name and account number there are saved instead. They are stored with Neon, and the site runs on Vercel. Other people using the app can't see them, but whoever runs Scrabbler could. <b>Delete account</b> in Settings removes all of it at once.</p>
+  <p>If you <b>sign in</b>, your games, player names and settings are saved online so your other phones can have them, along with your username and email address. Your password is stored scrambled, so nobody can read it. If you use Google or Discord, your name and account number there are saved instead. They are stored with Neon, and the site runs on Vercel. Other people using the app can't see them, but whoever runs Scrabbler could. If you <b>add a friend</b>, the two of you can see each other's username, picture, level, play style, stats and awards, but not your games or the people you play with. Someone you ask sees your username, picture and level. <b>Delete account</b> in Settings removes all of it at once.</p>
   <p>If you choose <b>Share live</b> or <b>Join a friend's game</b>, the game's player names and scores go through a free public relay server (HiveMQ or EMQX) under a random 6-letter code, so friends with the code can see them. Board photos are never saved online or sent anywhere unless you share one. The Android app looks for updates on ${new URL(WEB_URL).host} when you open it, which you can turn off in Settings. Nothing else is sent.</p>
   <p><b>Credits.</b> Word list: ENABLE (public domain). Definitions: Open English WordNet (CC BY 4.0). Fonts: Manrope and JetBrains Mono (SIL Open Font License).</p>
   <p class="note">Scrabble® is a trademark of Hasbro, Inc. in the US and Canada and of Mattel elsewhere. ${APP} is an unofficial fan-made score keeper and is not affiliated with or endorsed by them.</p></div>`,{title:'About'})}
@@ -756,8 +773,8 @@ function openMoveIn(raw){let d;try{d=readBackup(decodeURIComponent(raw))}catch(_
 
 /* ---------- online play ---------- */
 function publishState(){if(NET.role!='host'||!NET.mq)return;const g=DB.games.find(x=>x.id==NET.rg.id);if(!g)return;
-  const cols=g.S.pids.map((id,i)=>pcol(g,i)),ems=g.S.pids.map(id=>(prof(id)||{}).e||'');
-  NET.mq.pub(ROOM.topic(NET.code,'state'),{v:1,at:now(),mode:NET.mode,g:{id:g.id,start:g.start,upd:g.upd,S:{...g.S,cols,ems}}},true)}
+  const cols=g.S.pids.map((id,i)=>pcol(g,i)),ems=g.S.pids.map(id=>(prof(id)||{}).e||''),avs=g.S.pids.map(id=>(prof(id)||{}).a||'');
+  NET.mq.pub(ROOM.topic(NET.code,'state'),{v:1,at:now(),mode:NET.mode,g:{id:g.id,start:g.start,upd:g.upd,S:{...g.S,cols,ems,avs}}},true)}
 function startHost(m){const g=G;if(!g||g.remote)return;stopNet();NET.role='host';NET.code=ROOM.makeCode();NET.mode=m;NET.rg={id:g.id};NET.saved=false;
   NET.seen=new Set();NET.mq=ROOM.open(NET.code,(topic,msg)=>{if(!msg||!topic.endsWith('/act'))return;if(msg.aid){if(NET.seen.has(msg.aid))return;NET.seen.add(msg.aid)}const gg=DB.games.find(x=>x.id==NET.rg.id);if(!gg||NET.mode!='enter')return;hostApply(gg,msg)},
     on=>{NET.on=on;if(on){NET.mq.sub(ROOM.topic(NET.code,'act'));publishState()}if(view=='game')renderGame()});render()}
@@ -796,7 +813,7 @@ function join(code){stopNet();NET.lastAt=0;NET.role='guest';NET.code=code;NET.rg
       if(!tidy(msg.g))return;if(msg.at&&NET.lastAt&&msg.at<NET.lastAt)return;if(msg.at&&msg.at===NET.lastAt&&NET.rg)return;NET.lastAt=msg.at||0;const g={...msg.g,remote:true};const pm=NET.mode;NET.mode=msg.mode||'watch';const askClaim=!first&&pm!='enter'&&NET.mode=='enter'&&NET.me<0&&!g.S.end;const prev=NET.rg,prevEnd=prev&&prev.S.end;NET.rg=g;
       if(view=='game'&&G&&G.remote&&g.S.end&&!prevEnd)celebrate(g);
       else if(prev&&!g.S.end&&NET.mode=='enter'&&NET.me>=0&&g.S.cur==NET.me&&prev.S.cur!=NET.me)feel('turn');
-      if(g.S.end&&!NET.saved){NET.saved=true;const copy=JSON.parse(JSON.stringify(msg.g));copy.id='r-'+copy.id;delete copy.remote;copy.S.pids=copy.S.players.map(n=>profileFor(n).id);delete copy.S.cols;delete copy.S.ems;importGame(copy);save()}
+      if(g.S.end&&!NET.saved){NET.saved=true;const copy=JSON.parse(JSON.stringify(msg.g));copy.id='r-'+copy.id;delete copy.remote;copy.S.pids=copy.S.players.map(n=>profileFor(n).id);delete copy.S.cols;delete copy.S.ems;delete copy.S.avs;importGame(copy);save()}
       G=g;if(first){first=false;view='game';closeSheets();show('game');if(NET.mode=='enter')setTimeout(openClaim,400)}else if(view=='game')renderGame();else if(view=='home')renderHome();if(askClaim){toast('The host lets everyone enter scores');setTimeout(openClaim,300)}},
     on=>{NET.on=on;if(on){NET.mq.sub(ROOM.topic(code,'state'))}if(view=='game')renderGame()});
   setTimeout(()=>{if(NET.role=='guest'&&NET.code==code&&!NET.rg){if(NET.on)oops('No game found with that code. Check it, and that the host tapped Start sharing.');else{feel('err');toast('Could not reach the live relays. Check your internet.','Details',openJoinInfo)}}},9000)}
@@ -812,6 +829,7 @@ window.backPress=()=>{if($('sheets').children.length){feel('close');closeTop();r
   if(view=='settings'&&setPage){feel('close');goSetPage('');return 1}
   if(view=='game'&&padOpen&&WIDE){feel('close');padOpen=false;renderGame();return 1}
   if(view=='game'&&SIDE){feel('close');turnPhone(false);return 1}
+  if(view=='players'&&window.YOU?.back())return 1;
   if(view!='home'){feel('close');show('home');return 1}return 0};
 addEventListener('keydown',e=>{if(e.key=='Escape')window.backPress()});
 function boot(){checkWide();applyLook();load();const hash=location.hash||'';
@@ -822,6 +840,8 @@ function boot(){checkWide();applyLook();load();const hash=location.hash||'';
   show(cur?'game':'home');
   if(hash.startsWith('#move=')){history.replaceState?.(null,'',location.pathname);openMoveIn(hash.slice(6))}
   if(m){history.replaceState?.(null,'',location.pathname+location.search);openJoin(ROOM.clean(m[1]))}
+  // An invite to be friends. profile.js opens it once sign-in is ready.
+  const fr=/^#friend=([\w.]{3,20})$/.exec(hash);if(fr){history.replaceState?.(null,'',location.pathname+location.search);try{localStorage.setItem('ru-invite',fr[1])}catch(_){}}
   window.onAppResume();
   rescuePhoto();sweepPhotos();
   if('serviceWorker' in navigator&&location.protocol=='https:'){const sw=navigator.serviceWorker,had=!!sw.controller;let look=now();
@@ -832,7 +852,8 @@ const kit={$,esc,sheet,closeTop,toast,oops,feel,tidy,okId,store,golink,WEB_URL,O
   playing:id=>!!(G&&!G.remote&&G.id==id&&view=='game'&&!G.S.end)||(NET.role=='host'&&NET.rg?.id==id),
   forget(id){DB.games=DB.games.filter(g=>g.id!=id);if(DB.curId==id)DB.curId=null;if(G&&!G.remote&&G.id==id){G=null;if(view=='game'){closeSheets();show('home')}}},
   clear(){if(NET.role=='host')stopNet();DB={v:2,profiles:[],games:[],curId:null};if(G&&!G.remote){G=null;if(view=='game')show('home')}store();sweepPhotos(true)},
-  tidyPlayer:(p,id)=>({id,name:String(p.name||'Player').slice(0,20),c:Math.abs(int(p.c)),e:String(p.e||'').slice(0,16),created:int(p.created),...(p.me===true?{me:true}:{})}),
+  PAL,LOOKS,THEMES,ACCENTS,pstats,totals,ranking,dur,dayStreak,prof,avHTML,pAv,stag,ico,playersHTML,confetti,save,saveSet,applyLook,render:()=>render(),enter:()=>render(true),inView:()=>view=='players',openProfile,profileFor,
+  tidyPlayer:(p,id)=>({id,name:String(p.name||'Player').slice(0,20),c:Math.abs(int(p.c)),e:String(p.e||'').slice(0,16),...(artId(p.a)?{a:p.a}:{}),created:int(p.created),...(p.me===true?{me:true}:{})}),
   useSettings(o){Object.keys(DEF).forEach(k=>{const v=o[k];if(typeof v!=typeof DEF[k]||(typeof v=='string'&&!/^[a-z]{1,12}$/.test(v))||(k=='theme'&&!THEMES[v])||(k=='font'&&!FONTS.some(f=>f[0]==v)))return;set[k]=v});
     try{localStorage.setItem(SKEY,JSON.stringify(set))}catch(e){}applyLook()},
   // Redraws after games arrive from another phone. If the open game changed, drop the half-typed score, since it may belong to a turn already played.
