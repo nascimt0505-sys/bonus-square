@@ -1,4 +1,4 @@
-/* Puzzles: ten daily games and a weekly crossword. Everyone gets the same puzzles on the same day, worked out on the phone from the date.
+/* Puzzles: twelve daily games and a weekly crossword. Everyone gets the same puzzles on the same day, worked out on the phone from the date.
    Each game in GAMES draws itself from its puzzle (never saved) and its state (saved). Loaded before app.js, which calls window.PUZ. */
 (function(){
 'use strict';
@@ -42,7 +42,7 @@ function keyboard({enter,key}={}){const {klay,kent}=K().KB,del=btn('del','⌫','
   return `<div class="kb">${LETTERS[klay].map((row,i)=>`<div>${i==2?l:''}${[...row].map(c=>{const [cls,more]=key?.(c)||[];return btn(c,up(c),cls||'k',more)}).join('')}${i==2?r:''}</div>`).join('')}</div>`}
 const opt=k=>window.RU.set[k];// a choice from Settings; see OPTS
 const say=t=>K().toast(t),nope=t=>K().oops(t);
-let WORDS=null;const isWord=w=>WORDS.has(w);
+let WORDS=null,LIST=null;const isWord=w=>WORDS.has(w);
 const btn=(k,label,cls,extra)=>`<button type="button" data-k="${k}" class="${cls||'glass'}"${extra||''}>${label}</button>`;
 const BACKI='<path d="M15 5l-7 7 7 7"/>';
 let anim='';// what changed just now, so only that moves
@@ -333,6 +333,9 @@ const midi=crossword(9,{id:'midi',name:'Midi Cross',sub:'A longer crossword',c:'
 const big=crossword(15,{id:'big',name:'Sunday Cross',sub:'Full size, a new one every week',c:'#ff8f8f',from:20814,week:true,
   more:'<li>Each one has a theme that ties the three longest answers together. It is named at the top.</li><li><b>Zoom in</b> makes the squares bigger, and <b>Clues</b> lists them all. You have all week.</li>',
   icon:'<rect x="3.500" y="3.500" width="17" height="17" rx="2.500"/><path d="M7.700 3.500v17M12 3.500v17M16.300 3.500v17M3.500 7.700h17M3.500 12h17M3.500 16.300h17"/><path d="M7.700 7.700H12V12H7.700zM12 12h4.300v4.300H12zM16.300 3.500h1.700a2.500 2.500 0 0 1 2.500 2.500v1.700h-4.200zM3.500 16.300h4.200v4.200H6a2.500 2.500 0 0 1-2.500-2.500z" fill="currentColor"/>'});
+/* ---------- Rare Find and Close Call, from quiz.js ---------- */
+const quiz=window.QUIZ({btn,keyboard,finish:h=>finish(h),press:k=>press(k),say,nope,rng,opt,K,svg,words:()=>LIST}),[rare,close]=quiz.games;
+
 /* ---------- choices in Settings ----------
    For each game: [setting, name, small print, what it starts as, choices]. Without choices it is an on/off switch. opt(setting) reads it.
    Add a line here and the switch appears by itself under Settings > Games. */
@@ -344,16 +347,17 @@ const OPTS={
   sudoku:[['pzSuLines','Light up the row and column','',true],['pzSuSame','Light up the same number','',true],['pzSuClash','Show clashes in red','',true],['pzSuWrong','Show every mistake at once','',false],['pzSuTidy','Clear used notes for you','',true],['pzSuLeft','Show how many are left','',true]],
   fit:[['pzFitLift','Float above your finger','While you drag',true],['pzDom','Domino colour','','light',[['light','Light'],['dark','Dark']]]],
   fours:[['pzNear','Say when three fit','',true]],
-  cross:CX,midi:CX,big:[['pzBigZoom','Start zoomed in','',false],...CX]};
+  ...quiz.opts,cross:CX,midi:CX,big:[['pzBigZoom','Start zoomed in','',false],...CX]};
 const showKey=g=>'show'+g.id[0].toUpperCase()+g.id.slice(1),shown=g=>window.RU.set[showKey(g)]!==false;
 const options=g=>[...(OPTS[g.id]||[]).map(o=>CX.includes(o)?[o[0],o[1],o[2]||SAMEX,...o.slice(3)]:o),[showKey(g),'Show this puzzle','On Home and in the list',true]];
-const GAMES=[word,fours,petals,trails,cross,midi,sudoku,fit,sides,layers,big],gamesOn=n=>GAMES.filter(g=>!(g.from>n)&&shown(g)),dailyOn=n=>gamesOn(n).filter(g=>!g.week);// a game added later isn't on the days before it
+const GAMES=[word,rare,close,fours,petals,trails,cross,midi,sudoku,fit,sides,layers,big],gamesOn=n=>GAMES.filter(g=>!(g.from>n)&&shown(g)),dailyOn=n=>gamesOn(n).filter(g=>!g.week);// a game added later isn't on the days before it
 
 /* ---------- the open puzzle ---------- */
 let cur=null,day=today(),lvl=0,pz=null,st=null,seen=0,dayNow=today(),fresh=false,dragging=false;
 function load(){lvl=levelOf(cur);pz=cur.make(day,lvl);st=stateOf(cur,day)||cur.start(pz);cur.open?.();seen=now();fresh=false}
 function open(id){const g=GAMES.find(x=>x.id==id);if(!g)return;const go=()=>{cur=g;load();window.RU.show('puzzles')};
-  if(!g.words||WORDS)return go();say('Loading the word list…');K().loadWords(w=>{if(w){WORDS=new Set(w);$('snack').hidden=true;go()}else nope('Could not load the word list')})}
+  const ready=()=>g.prepare?g.prepare(bad=>bad?nope('Could not load the word list'):go()):go();
+  if(!g.words||WORDS)return ready();say('Loading the word list…');K().loadWords(w=>{if(w){LIST=w;WORDS=new Set(w);$('snack').hidden=true;ready()}else nope('Could not load the word list')})}
 function keep(){const t=now();if(!st.done||!st.ms)st.ms=(st.ms||0)+Math.min(t-seen,6e4);seen=t;P.s[keyOf(cur,slot(cur,day),lvl)]=st;save()}
 function finish(how){st.done=how;st.on=today();fresh=true;keep();
   if(how==1){const c=cur.c;K().feel('win');setTimeout(()=>K().confetti([c,'#ffffff','#ffc93d']),150)}else K().feel('undo')}
@@ -403,7 +407,7 @@ document.addEventListener('click',e=>{const q=e.target.closest?.('[data-clue]');
 document.addEventListener('keydown',e=>{if(!cur||$('vPuzzles').hidden||$('sheets').children.length||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key;
   const d={ArrowRight:[1,0],ArrowLeft:[-1,0],ArrowDown:[0,1],ArrowUp:[0,-1]}[k];if(d&&cur.arrow){e.preventDefault();cur.arrow(d);return render()}
   if(k=='Enter'){if(cur.words||cur.letters){e.preventDefault();press('enter')}}else if(k=='Backspace'){e.preventDefault();press('del')}
-  else if((cur.words&&cur!=trails)||cur.letters?/^[a-zA-Z]$/.test(k):cur==sudoku&&/^[0-9]$/.test(k))press(k.toLowerCase())});
+  else if(cur.digits?/^[a-zA-Z0-9.]$/.test(k):(cur.words&&cur!=trails)||cur.letters?/^[a-zA-Z]$/.test(k):cur==sudoku&&/^[0-9]$/.test(k))press(k.toLowerCase())});
 
 /* Dragging a domino. Body zoom (large text) scales the page, so the ghost's moves are divided by it. */
 document.addEventListener('pointerdown',e=>{const b=e.target.closest?.('#vPuzzles [data-dom]');if(!b||dragging||cur!=fit||st.done||e.button)return;
@@ -420,5 +424,5 @@ document.addEventListener('pointerdown',e=>{const b=e.target.closest?.('#vPuzzle
       keep();render();anim=''};
   addEventListener('pointermove',move,{passive:false});addEventListener('pointerup',stop);addEventListener('pointercancel',stop)});
 
-window.PUZ={defaults:Object.fromEntries([['pzHome',true],['pzClock',false],...GAMES.flatMap(g=>options(g).map(o=>[o[0],o[3]]))]),options,shown,keyboard,render,back,reset,card,open,GAMES,rng,streak,get state(){return st},get puzzle(){return pz},get playing(){return !!cur}};
+window.PUZ={quiz,defaults:Object.fromEntries([['pzHome',true],['pzClock',false],...GAMES.flatMap(g=>options(g).map(o=>[o[0],o[3]]))]),options,shown,keyboard,render,back,reset,card,open,GAMES,rng,streak,get state(){return st},get puzzle(){return pz},get playing(){return !!cur}};
 })();

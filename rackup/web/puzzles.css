@@ -1,7 +1,7 @@
 /* Puzzles: the list, the card on Home, and one block per game. */
 .pz-home{display:block;width:100%;padding:16px 18px;margin:10px 0;text-align:left}
 .pz-home .row{justify-content:space-between}.pz-home b{font-size:17px}.pz-home small{color:var(--mute);font-size:12.5px;font-weight:600}
-.pz-m{display:grid;grid-template-columns:repeat(11,1fr);gap:3px;margin-top:12px}
+.pz-m{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:12px}
 .pz-m i{aspect-ratio:1;max-height:44px;width:100%;border-radius:10px;display:grid;place-items:center;color:var(--pi);background:color-mix(in srgb,var(--pc) 16%,transparent)}
 .pz-m i,.pz-i,.pz-s.ok{--pi:var(--pc)}[data-mode=light] :is(.pz-m i,.pz-i,.pz-s.ok){--pi:color-mix(in srgb,var(--pc) 45%,#141416)}
 .pz-m i.ok{background:var(--pc);color:#0d0d10}
@@ -43,7 +43,7 @@
 .hw-r .m1,.hk.m1{background:var(--near);color:#0b1626;border-color:transparent;border-radius:50%}.kb .m1{background:var(--near);color:#0b1626;border-radius:50px}
 .hw-r .m0,.hk.m0{color:var(--faint);border-color:transparent;background:var(--glass)}.kb .m0{opacity:.32}
 .flip span{animation:pzFlip .45s both;animation-delay:calc(var(--i)*110ms)}@keyframes pzFlip{0%{transform:rotateX(90deg);opacity:0}}
-.g-word,.g-cross,.g-midi,.g-big{--kx:calc(var(--kd)*3 + (var(--kg) - 7px)*2 + var(--lift))}.g-fit,.g-layers{--kx:var(--lift)}
+.g-word,.g-cross,.g-midi,.g-big,.g-rare,.g-close{--kx:calc(var(--kd)*3 + (var(--kg) - 7px)*2 + var(--lift))}.g-fit,.g-layers{--kx:var(--lift)}
 /* the keyboard, as set up for this phone in Settings > Keyboard */
 :root{--kh:var(--khs,clamp(44px,calc(52px + (100vh/var(--z,1) - 844px)*.07),60px));--lift:var(--lifts,0px);--kg:7px;--kf:17px}
 .kb,.su-n,.su-t,.pz-p>.three{margin-left:var(--kl,0);margin-right:var(--kr,0)}
