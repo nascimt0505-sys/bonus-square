@@ -1,11 +1,11 @@
 {
- "code": 15,
- "name": "2.2",
- "size": 3482229,
- "sha256": "3357058c76be3a04a17a5d21984b52ffba56e0db4192ba76325666c34a74cc54",
+ "code": 16,
+ "name": "2.3",
+ "size": 3483913,
+ "sha256": "2b4cfb7e688bfc93fcd3799722ad11ba376c9f02e785143acba1ab9dba9ad7bc",
  "notes": [
-  "Nine gradient looks: Dusk, Lagoon, Orchid, Aurora, Tide, Nebula, Sunset, Ember and Mist",
-  "Softer see-through tiles with a faint edge, and a bottom bar with no box",
-  "Change them in Settings under Looks and colours"
+  "Make your own gradient: pick the top and bottom colours, or tap Surprise me",
+  "Choose how see-through tiles are, their edge and the spacing",
+  "New keypad styles, and a choice of bottom bar"
  ]
 }

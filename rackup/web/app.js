@@ -2,7 +2,7 @@
    To rename the app, change APP here, the two names in index.html, manifest.webmanifest and android strings.xml. */
 (function(){
 'use strict';
-const APP='Scrabbler',VERSION='2.2';
+const APP='Scrabbler',VERSION='2.3';
 const WEB_URL='https://scrabbler-app.vercel.app/',OLD_HOST='rack-up-friends.vercel.app';  // used in invites sent from the Android app
 const MIN_PLAYERS=2,MAX_PLAYERS=4;
 const $=id=>document.getElementById(id);
@@ -38,6 +38,7 @@ const THEMES={dusk:['Dusk','#0b0f19','#1d1c24','#e6edf7',['#0b0f19','#14161f 32%
   sunset:['Sunset','#0f1026','#2c1e36','#e9e8fa',['#0f1026','#291b3b 36%','#482839 66%','#5b3727'],['#e9e8fa','#f8e4ee 48%','#fdebcd']],
   ember:['Ember','#100b11','#29171b','#f1eaf1',['#100b11','#22121a 36%','#3b1c1c 66%','#55301a'],['#f1eaf1','#fae6e2 48%','#fce6c8']],
   mist:['Mist','#0d0f12','#1f2329','#f4f5f7',['#0d0f12','#191c21 36%','#272c33 66%','#383f48'],['#f4f5f7','#e9edf1 48%','#dde4ea']],
+  get own(){return ownTheme()},
   classic:['Classic','#08080a','#121215','#f3f1ee'],graphite:['Graphite','#17181b','#222428','#fafafb'],forest:['Forest','#0b1a13','#14271d','#e6efe6'],navy:['Navy','#0b1426','#15213a','#e5edf6'],plum:['Plum','#1a0f21','#291a32','#f7e9ee'],walnut:['Walnut','#1d130c','#2c1f15','#f2e6d0'],
   ocean:['Ocean','#06191e','#0d2830','#deeff1'],cherry:['Cherry','#1e0a0f','#30141b','#f8e5e3'],honey:['Honey','#1a1404','#2b220d','#faefcd'],midnight:['Midnight','#000000','#0e0e11','#ffffff']};// these four come with looks that are earned
 const FONTS=[['modern','Modern'],['round','Rounded'],['mono','Typewriter']];
@@ -63,30 +64,40 @@ const LOOKS=[
   ['Cherry',{theme:'cherry',accent:'rose',font:'modern',numw:'bold',corner:'soft',card:'line'},'cherry'],
   ['Honey',{theme:'honey',accent:'gold',font:'round',numw:'bold',corner:'round',card:'line'},'honey'],
   ['Midnight',{theme:'midnight',accent:'violet',font:'modern',numw:'light',corner:'soft',card:'line'},'midnight']];
+// "Your own" gradient: two hues and a strength. Lightness is fixed, so text stays easy to read on any colour.
+function hex(h,s,l){const a=s*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0')};return '#'+f(0)+f(8)+f(4)}
+function ownTheme(){const a=Math.abs(int(set.g1))%360,b=Math.abs(int(set.g2))%360,k={soft:.2,mid:.42,rich:.62}[set.grich]??.42;
+  // Yellows and greens look brighter than blues at the same lightness, so they are darkened until pale text is easy to read on them.
+  const bright=c=>[1,3,5].reduce((t,i,n)=>t+[.2126,.7152,.0722][n]*(parseInt(c.slice(i,i+2),16)/255)**2.2,0);
+  const deep=(h,l,top)=>{while(bright(hex(h,k,l))>top)l-=.005;return l};
+  return ['Your own',hex(a,k,.065),hex(a,k*.6,.13),hex(a,k,.94),[hex(a,k,.065),hex(a,k*.9,.115)+' 36%',hex(b,k*.85,deep(b,.15,.022))+' 68%',hex(b,k,deep(b,.21,.036))],[hex(a,k+.2,.94),hex(b,k+.2,.94)+' 55%',hex(b,k+.25,.88)]]}
+// The colours of a gradient from top to bottom, turned over if that setting is on.
+const stops=(t,light)=>{const a=t[light?5:4];return !a||!set.gflip?a:a.map(c=>{const [x,p]=c.split(' ');return p?x+' '+(100-parseInt(p))+'%':x}).reverse()};
 // The page colour of a theme, as a CSS background.
-const pageOf=(t,light)=>t[4]?`linear-gradient(${t[light?5:4].join(',')})`:light?t[3]:t[1];
+const pageOf=(t,light)=>t[4]?`linear-gradient(${stops(t,light).join(',')})`:light?t[3]:t[1];
 const myLook=l=>!l[2]||!!window.YOU?.owns('looks',l[2]);
 const myTheme=k=>k==set.theme||LOOKS.some(l=>l[1].theme==k&&myLook(l))||!LOOKS.some(l=>l[2]&&l[1].theme==k);
 
 /* ---------- settings ---------- */
 const SKEY='ru-set',DBKEY='ru-v1';
-const DEF={dv:2,mode:'dark',theme:'dusk',accent:'sage',hue:200,font:'modern',numw:'light',corner:'round',card:'line',size:'m',confetti:true,board:true,crown:true,alerts:true,bingo:true,racks:true,glow:true,motion:'full',lay:'tiles',kp:'m',hand:'right',ko:'phone',timer:0,sound:true,buzz:true,wake:true,tile:'maple',conf:'mix',crownk:'gold',pack:'wood'};
+const DEF={dv:2,mode:'dark',theme:'dusk',accent:'sage',hue:200,font:'modern',numw:'light',corner:'round',card:'line',size:'m',confetti:true,board:true,crown:true,alerts:true,bingo:true,racks:true,glow:true,motion:'full',lay:'tiles',kp:'m',hand:'right',ko:'phone',timer:0,sound:true,buzz:true,wake:true,tile:'maple',conf:'mix',crownk:'gold',pack:'wood',g1:225,g2:320,grich:'mid',gflip:false,fill:'mid',edge:'auto',space:'mid',keys:'tile',bar:'auto'};
 // Dusk became the default in 2.1. Settings from before that have no dv: if they still had the old default look, they move to Dusk once.
 const newLook=o=>{if(!o.dv){o.dv=2;const [d]=LOOKS,c=LOOKS.find(l=>l[0]=='Classic');if(Object.keys(c[1]).every(k=>(o[k]??c[1][k])==c[1][k]))Object.assign(o,d[1]);else o.corner??='soft',o.theme??='classic'}return o};
 let set={...DEF};
 try{const s=JSON.parse(localStorage.getItem(SKEY));if(s)Object.assign(set,newLook(s))}catch(e){}
 if(set.lay!=='tiles'&&set.lay!=='list'&&set.lay!=='focus')set.lay='tiles';
 const saveSet=()=>{try{localStorage.setItem(SKEY,JSON.stringify(set))}catch(e){}window.ACCT?.touch()};
-const LOOK_KEYS=['motion','lay','kp','hand','font','numw','corner','card','size'];
+const LOOK_KEYS=['fill','space','keys','motion','lay','kp','hand','font','numw','corner','card','size'];
 const isLight=()=>set.mode=='light'||(set.mode=='auto'&&!!window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches);
-function applyLook(){const light=isLight(),t=THEMES[set.theme]||THEMES.classic,bg=light?t[3]:t[1],own=set.accent=='custom',css=(k,v)=>v?R.style.setProperty(k,v):R.style.removeProperty(k);
+function applyLook(){const light=isLight(),t=THEMES[set.theme]||THEMES.classic,st=stops(t,light),bg=st?st[0]:light?t[3]:t[1],end=st?st.at(-1):bg,own=set.accent=='custom',css=(k,v)=>v?R.style.setProperty(k,v):R.style.removeProperty(k);
   R.dataset.mode=light?'light':'dark';R.dataset.acc=set.accent;R.dataset.glow=set.glow?'on':'off';LOOK_KEYS.forEach(k=>R.dataset[k]=set[k]);
   const tl=ART.pick(ART.tiles,set.tile);css('--tf',tl[3]);css('--te',tl[4]);css('--ti',tl[5]);
-  css('--bg',bg);css('--page',t[4]&&pageOf(t,light));css('--end',t[4]&&t[light?5:4].at(-1));R.dataset.bg=t[4]?'grad':'flat';css('--bg2',light?'#ffffff':t[2]);
+  css('--bg',bg);css('--page',t[4]&&pageOf(t,light));css('--end',end);
+  R.dataset.edge=set.edge!='auto'?set.edge:st?'fade':'line';R.dataset.bar=set.bar!='auto'?set.bar:st?'open':'box';R.dataset.bg=t[4]?'grad':'flat';css('--bg2',light?'#ffffff':t[2]);
   css('--acc',own&&`hsl(${+set.hue} ${light?'65% 36%':'72% 68%'})`);css('--acc2',own&&`hsl(${+set.hue} ${light?'60% 62%':'80% 84%'})`);css('--accInk',own&&(light?'#fff':'#0d0d10'));
   document.querySelector('meta[name=theme-color]')?.setAttribute('content',bg);
   try{localStorage.setItem('ru-look',JSON.stringify({css:R.style.cssText,data:{...R.dataset}}))}catch(_){}// index.html uses this to paint the right look at once
-  try{window.Android?.setBars?.(bg,!light);if(t[4])window.Android?.setPage?.(bg,t[light?5:4].at(-1).slice(0,7))}catch(_){}}
+  try{window.Android?.setBars?.(bg,!light);if(st)window.Android?.setPage?.(bg,end)}catch(_){}}
 const motionOK=()=>set.motion!=='reduced'&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
 
 /* ---------- storage ---------- */
@@ -310,7 +321,7 @@ function previewHTML(){const card=(n,v,sub,c,on)=>`<div class="pcard${on?' on':'
 let setPage='',setTop=0;
 const SETPAGES={
   looks:['Looks and colours','look',()=>{const l=LOOKS.find(([,o])=>Object.keys(o).every(k=>set[k]==o[k]));return (l?l[0]:'Your own mix')+' · '+{dark:'Dark',light:'Light',auto:'Auto'}[set.mode]}],
-  style:['Text and cards','type',()=>FONTS.find(f=>f[0]==set.font)[1]+' font · '+{m:'Normal',l:'Large',xl:'Extra large'}[set.size]+' text'],
+  style:['Text and tiles','type',()=>FONTS.find(f=>f[0]==set.font)[1]+' font · '+{m:'Normal',l:'Large',xl:'Extra large'}[set.size]+' text'],
   screen:['Screen layout','screen',()=>({tiles:'Tiles',list:'List',focus:'Focus'})[set.lay]+' · '+{s:'Small',m:'Medium',l:'Large'}[set.kp]+' keypad'],
   rules:['House rules','house',()=>(set.timer?set.timer/60+' min timer':'No timer')+' · '+(set.racks?'Leftover tiles counted':'Leftover tiles skipped')],
   feel:['Sound and motion','sound',()=>'Sounds '+(set.sound?'on':'off')+(canBuzz()?' · Vibration '+(set.buzz?'on':'off'):'')]};
@@ -320,7 +331,7 @@ const ssec=t=>`<div class="sec"><span class="mono">${t}</span></div>`;
 const PAGEHTML={
   looks:()=>{const light=isLight(),look=LOOKS.findIndex(([,o])=>Object.keys(o).every(k=>set[k]==o[k]));return [`<div class="looks">${previewHTML()}
     ${[['Gradient looks',true],['Solid looks',false]].map(([head,grad])=>`${ssec(head)}
-    <div class="lookg">${LOOKS.map(([n,o,id],k)=>{const t=THEMES[o.theme];if(!!t[4]!=grad||(!myLook([n,o,id])&&k!=look))return '';const a=ACCENTS.find(x=>x[0]==o.accent);return `<button type="button" data-look="${k}" aria-pressed="${k==look}"><span style="background:${pageOf(t,light)}"><i style="background:${a[1]}"></i><i style="background:${light?'#fff':t[4]?'rgba(255,255,255,.14)':t[2]}"></i></span>${n}</button>`}).join('')}</div>`).join('')}
+    <div class="lookg">${LOOKS.map(([n,o,id],k)=>{const t=THEMES[o.theme];if(!!t[4]!=grad||(!myLook([n,o,id])&&k!=look))return '';const a=ACCENTS.find(x=>x[0]==o.accent);return `<button type="button" data-look="${k}" aria-pressed="${k==look}"><span style="background:${pageOf(t,light)}"><i style="background:${a[1]}"></i><i style="background:${light?'#fff':t[4]?'rgba(255,255,255,.14)':t[2]}"></i></span>${n}</button>`}).join('')}${grad?`<button type="button" data-theme-k="own" aria-pressed="${set.theme=='own'}"><span style="background:${pageOf(THEMES.own,light)}"><i style="background:${light?'#fff':'rgba(255,255,255,.14)'}"></i></span>Your own</button>`:''}</div>${grad?ownHTML():''}`).join('')}
     ${ssec('Colours')}
     <div class="glass set">${scol('Appearance','',seg('mode',[['dark','Dark'],['light','Light'],['auto','Auto']]))}
       ${scol('Background',THEMES[set.theme][0],`<span class="accs bgs">${Object.entries(THEMES).filter(([k])=>myTheme(k)).map(([k,t])=>swatch('data-theme-k',k,set.theme==k,`background:${pageOf(t,light)}`,t[0])).join('')}</span>`)}
@@ -332,14 +343,20 @@ const PAGEHTML={
       ${scol('Score numbers','',seg('numw',[['light','Thin'],['bold','Bold']]))}
       ${scol('Text size','',seg('size',[['m','Normal'],['l','Large'],['xl','Extra large']]))}
       ${scol('Corners','',seg('corner',[['square','Square'],['soft','Soft'],['round','Round']]))}
-      ${scol("Current player's card",'',seg('card',[['line','Outline'],['fill','Filled']]))}</div></div>`],
+      ${scol("Current player's card",'',seg('card',[['line','Outline'],['fill','Filled']]))}</div>
+    ${ssec('Tiles')}
+    <div class="glass set">${scol('How solid','',seg('fill',[['low','See-through'],['mid','Medium'],['high','Solid']]))}
+      ${scol('Edge','',seg('edge',[['auto','Match look'],['bright','Bright'],['accent','Accent'],['none','None']]))}
+      ${scol('Spacing','',seg('space',[['low','Close'],['mid','Medium'],['high','Roomy']]))}</div></div>`],
   screen:()=>[ssec('In a game'),`<div class="glass set">${scol('Player layout','',seg('lay',[['tiles','Tiles'],['list','List'],['focus','Focus']]))}
       ${srow('Crown on the leader','Shows from round 2',tg('crown','Crown on the leader'))}
       ${srow('Keep screen on','During a game',tg('wake','Keep screen on'))}</div>`,
-    ssec('Keypad'),`<div class="glass set">${scol('Keypad size','',seg('kp',[['s','Small'],['m','Medium'],['l','Large']]))}
+    ssec('Keypad'),`<div class="glass set">${scol('Key style','',seg('keys',[['tile','Tiles'],['line','Outline'],['bare','Plain'],['solid','Solid']]))}
+      ${scol('Keypad size','',seg('kp',[['s','Small'],['m','Medium'],['l','Large']]))}
       ${scol('Add button side','Left suits left-handed play',seg('hand',[['right','Right'],['left','Left']]))}
       ${scol('Key order','',seg('ko',[['phone','1 2 3 on top'],['calc','7 8 9 on top']]))}</div>`,
-    ssec('Home'),`<div class="glass set">${srow('Leaderboard on Home','',tg('board','Leaderboard on Home'))}</div>`],
+    ssec('Home'),`<div class="glass set">${scol('Bottom bar','',seg('bar',[['auto','Match look'],['open','No box'],['box','Box']]))}
+      ${srow('Leaderboard on Home','',tg('board','Leaderboard on Home'))}</div>`],
   rules:()=>[`<div class="glass set" style="margin-top:18px">${scol('Turn timer','Counts down each turn and buzzes at zero',seg('timer',[[0,'Off'],[60,'1 min'],[120,'2 min'],[180,'3 min'],[300,'5 min']]))}
       ${srow('+50 bingo key','Off swaps it for a Clear key',tg('bingo','Bingo key'))}
       ${srow('Count leftover tiles','Asks for each rack when a game ends',tg('racks','Count leftover tiles'))}</div>`],
@@ -347,6 +364,12 @@ const PAGEHTML={
       ${srow('Vibration',canBuzz()?'A small bump with every tap':'Not available in this browser',canBuzz()?tg('buzz','Vibration'):'')}
       ${scol('Animations','',seg('motion',[['full','Full'],['reduced','Reduced']]))}
       ${srow('Confetti for the winner','',tg('confetti','Confetti'))}</div>`]};
+// Shown under the gradient looks while "Your own" is on; the turn-over switch is there for every gradient.
+const hueRow=(k,label)=>`<label class="hue"><small>${label}</small><input type="range" data-hue="${k}" min="0" max="359" value="${+set[k]}" aria-label="${label}" class="on"></label>`;
+function ownHTML(){if(!THEMES[set.theme][4])return '';return `<div class="glass set" style="margin-top:12px">${set.theme=='own'?`<div class="sr col"><span>Your own gradient</span>${hueRow('g1','Top colour')}${hueRow('g2','Bottom colour')}</div>
+  ${scol('Strength','',seg('grich',[['soft','Soft'],['mid','Medium'],['rich','Rich']]))}
+  <button type="button" class="sr" id="sDice"><span>Surprise me<small>Picks two colours at random</small></span><span class="go">›</span></button>`:''}
+  ${srow('Turn the gradient over','Bottom colour goes on top',tg('gflip','Turn the gradient over'))}</div>`}
 const golink=(id,label,note)=>`<button type="button" class="sr" id="${id}"><span>${label}${note?`<small>${note}</small>`:''}</span><span class="go">›</span></button>`;
 function renderSettings(still){const pg=SETPAGES[setPage];
   const parts=pg?[`<header class="hero sub"><button type="button" class="ib" id="sBack" aria-label="Back to Settings"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1>${pg[0]}</h1></header>`,...PAGEHTML[setPage]()]:[
@@ -364,12 +387,13 @@ $('vSettings').addEventListener('click',e=>{const b=e.target.closest('button');i
   if(d.page)return goSetPage(d.page);if(b.id=='sBack')return goSetPage('');
   if(k){set[k]=k=='timer'?+d.v:d.v;if(k=='timer')resetTimer()}
   else if(d.look)Object.assign(set,LOOKS[+d.look][1]);else if(d.themeK)set.theme=d.themeK;else if(d.acc)set.accent=d.acc;
+  else if(b.id=='sDice'){set.g1=Math.random()*360|0;set.g2=(set.g1+40+Math.random()*280|0)%360;feel('tick')}
   else if(d.sw){set[d.sw]=!set[d.sw];feel(set[d.sw]?'on':'off')}
   else if(b.id=='sReset'){const old=set;set={...DEF};toast('Settings reset','Undo',()=>{set=old;saveSet();applyLook();render()})}
   else return;
   saveSet();applyLook();renderSettings(true)});
-$('vSettings').addEventListener('input',e=>{if(e.target.id!='hue')return;if((set.hue/15|0)!=(e.target.value/15|0))feel('tick');set.accent='custom';set.hue=+e.target.value;e.target.classList.add('on');applyLook()});
-$('vSettings').addEventListener('change',e=>{if(e.target.id=='hue'){saveSet();renderSettings(true)}});
+$('vSettings').addEventListener('input',e=>{const h=e.target.dataset.hue;if(h){if((set[h]/15|0)!=(e.target.value/15|0))feel('tick');set[h]=+e.target.value;return applyLook()}if(e.target.id!='hue')return;if((set.hue/15|0)!=(e.target.value/15|0))feel('tick');set.accent='custom';set.hue=+e.target.value;e.target.classList.add('on');applyLook()});
+$('vSettings').addEventListener('change',e=>{if(e.target.id=='hue'||e.target.dataset.hue){saveSet();renderSettings(true)}});
 window.matchMedia?.('(prefers-color-scheme: light)').addEventListener?.('change',()=>{applyLook();if(view=='settings')renderSettings(true)});
 
 /* list clicks (home, stats, players) */

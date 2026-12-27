@@ -390,7 +390,7 @@ button:active{transform:scale(.98)}
 [data-corner=square]{--r:6px;--r2:5px}[data-corner=round]{--r:28px;--r2:24px}
 button,.big,.keys button,.ib,.seg button,.menu button,.selp,.pick div,input[type=text],input[type=email],input[type=password],textarea,#hist li,.chips3 div,.snack,.win{border-radius:var(--r2)}
 .accs button,.swatches button,.tabs button,.x{border-radius:50px}
-[data-corner=square] .tabs,[data-corner=square] .tabs button,[data-corner=square] .x{border-radius:8px}
+[data-corner=square]:not([data-bar=open]) .tabs,[data-corner=square] .tabs button,[data-corner=square] .x{border-radius:8px}
 [data-font=round] body{font-family:"Baloo 2",Manrope,system-ui,sans-serif}
 [data-font=mono] body{font-family:var(--mono);letter-spacing:-.02em}
 [data-numw=bold] .num{font-weight:700}
@@ -603,14 +603,37 @@ div.pc.ask{cursor:default;grid-template-columns:44px minmax(0,1fr) auto;padding:
 [data-bg=grad]:not([data-screen=game]) body::before{opacity:.22}
 /* the hairline on a tile is brightest on its left and fades out to the right */
 :where([data-bg=grad] .glass){position:relative}
-[data-bg=grad] :is(.glass:not([aria-pressed=true]),.pcard:not(.on)){border-color:transparent;background-clip:padding-box}
-[data-bg=grad] :is(.glass:not(.gi,[aria-pressed=true]),.pcard:not(.on))::before{content:"";position:absolute;inset:0;padding:1px;border-radius:inherit;pointer-events:none;background:linear-gradient(90deg,var(--rim),transparent 60%);
+[data-edge=fade] :is(.glass:not([aria-pressed=true]),.pcard:not(.on)){border-color:transparent;background-clip:padding-box}
+[data-edge=fade] :is(.glass:not(.gi,[aria-pressed=true]),.pcard:not(.on))::before{content:"";position:absolute;inset:0;padding:1px;border-radius:inherit;pointer-events:none;background:linear-gradient(90deg,var(--rim),transparent 60%);
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
 [data-bg=grad] :is(.ib,.keys button,.lookg button:not([aria-pressed=true])){border-color:transparent}
 /* the tab bar has no box: icons sit on the page, which fades out what scrolls behind them */
-[data-bg=grad] .tabs{left:0;right:0;bottom:0;transform:none;justify-content:center;gap:clamp(2px,2.6vw,16px);border:0;border-radius:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;pointer-events:none;
+[data-bar=open] .tabs{left:0;right:0;bottom:0;transform:none;justify-content:center;gap:clamp(2px,2.6vw,16px);border:0;border-radius:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;pointer-events:none;
   padding:34px 8px calc(12px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,color-mix(in srgb,var(--end) 88%,transparent) 42%,var(--end) 70%)}
-[data-bg=grad] .tabs button{pointer-events:auto;flex:0 1 60px;min-width:40px;padding:0}[data-bg=grad] .tabs .add{flex:none;width:54px;min-width:0;min-height:54px}
-[data-bg=grad] .tabs [aria-current=page]{background:none;color:var(--ink)}[data-bg=grad] .tabs [aria-current=page] span{display:none}
-[data-bg=grad] .tabs [aria-current=page] svg{stroke-width:2.3}[data-bg=grad] .tabs button:not(.add) svg{width:25px;height:25px}
+[data-bar=open] .tabs button{pointer-events:auto;flex:0 1 60px;min-width:40px;padding:0}[data-bar=open] .tabs .add{flex:none;width:54px;min-width:0;min-height:54px}
+[data-bar=open] .tabs [aria-current=page]{background:none;color:var(--ink)}[data-bar=open] .tabs [aria-current=page] span{display:none}
+[data-bar=open] .tabs [aria-current=page] svg{stroke-width:2.3}[data-bar=open] .tabs button:not(.add) svg{width:25px;height:25px}
 [data-bg=grad] .preview{background:var(--page) 0 0/100% 100vh no-repeat}
+[data-bg=grad][data-bar=box] .tabs{background:color-mix(in srgb,var(--bg2) 72%,transparent);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}
+
+/* ---------- tile, spacing and keypad options ---------- */
+[data-fill=low]{--glass:rgba(255,255,255,.022);--joined:rgba(255,255,255,.03)}
+[data-fill=high]{--glass:rgba(255,255,255,.115);--joined:rgba(255,255,255,.115);--glass2:rgba(255,255,255,.17)}
+[data-mode=light][data-fill=low]{--glass:rgba(255,255,255,.34);--joined:rgba(255,255,255,.34)}
+[data-mode=light][data-fill=high]{--glass:#fff;--joined:#fff}
+[data-mode=light][data-bg=flat][data-fill=high]{--edge:rgba(20,20,22,.16)}
+[data-edge=bright] :is(.glass:not([aria-pressed=true]),.pcard:not(.on)){border-color:rgba(255,255,255,.3)}
+[data-mode=light][data-edge=bright] :is(.glass:not([aria-pressed=true]),.pcard:not(.on)){border-color:rgba(20,20,22,.3)}
+[data-edge=accent] :is(.glass:not([aria-pressed=true]),.pcard:not(.on)){border-color:color-mix(in srgb,var(--acc) 48%,transparent)}
+[data-edge=none] :is(.glass:not([aria-pressed=true]),.pcard:not(.on)){border-color:transparent;background-clip:padding-box}
+[data-space=low]{--gap:5px}[data-space=high]{--gap:16px}
+[data-space=low] .sec{margin-top:18px}[data-space=high] .sec{margin-top:40px}
+[data-keys=line] .keys button:not(.go,.warn){background:none;border-color:var(--edge2)}
+[data-keys=bare] .keys button:not(.go,.warn){background:none;border-color:transparent}
+[data-keys=solid] .keys button:not(.go,.warn){background:color-mix(in srgb,var(--ink) 17%,transparent);border-color:transparent}
+[data-mode=light][data-keys=solid] .keys button:not(.go,.warn){background:#fff;box-shadow:0 1px 3px rgba(20,20,22,.12)}
+.cards,.tiles4,[data-wide] #cards{gap:var(--gap)}#vPlayers .tiles4,.stylec+.tiles4,.glass+.tiles4,.frc{margin-top:var(--gap)}
+[data-space=low] .keys{gap:5px}[data-space=high] .keys{gap:11px}
+[data-space=low] :is(.gl,.pl,.menu,#hist,.tools){gap:2px}[data-space=high] :is(.gl,.pl,.menu,#hist,.tools){gap:8px}
+[data-mode=dark][data-fill=high]{--mute:rgba(246,243,239,.78)}
+@media(max-height:700px){[data-screen=game]{--gap:6px}[data-screen=game] .keys{gap:6px!important}}
