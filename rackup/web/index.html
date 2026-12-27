@@ -15,6 +15,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <script>try{const l=JSON.parse(localStorage.getItem('ru-look')),r=document.documentElement;r.style.cssText=l.css;Object.assign(r.dataset,l.data)}catch(e){}</script>
 <link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="puzzles.css">
 </head>
 <body>
 <div class="app" id="app">
@@ -22,6 +23,7 @@
   <section id="vStats" class="view" hidden></section>
   <section id="vPlayers" class="view" hidden></section>
   <section id="vSettings" class="view" hidden></section>
+  <section id="vPuzzles" class="view" hidden></section>
   <section id="vGame" hidden></section>
 </div>
 <nav class="tabs" id="tabs" aria-label="Sections">
@@ -36,6 +38,8 @@
 <canvas id="fx" aria-hidden="true"></canvas>
 <script src="net.js"></script>
 <script src="art.js"></script>
+<script src="puzdata.js"></script>
+<script src="puzzles.js"></script>
 <script src="app.js"></script>
 <script src="profile.js"></script>
 <script src="account.js"></script>

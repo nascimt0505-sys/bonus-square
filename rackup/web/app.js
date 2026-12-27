@@ -2,7 +2,7 @@
    To rename the app, change APP here, the two names in index.html, manifest.webmanifest and android strings.xml. */
 (function(){
 'use strict';
-const APP='Scrabbler',VERSION='2.4';
+const APP='Scrabbler',VERSION='2.5';
 const WEB_URL='https://scrabbler-app.vercel.app/',OLD_HOST='rack-up-friends.vercel.app';  // used in invites sent from the Android app
 const MIN_PLAYERS=2,MAX_PLAYERS=4;
 const $=id=>document.getElementById(id);
@@ -237,13 +237,13 @@ setInterval(()=>{if(view!='game'||!G||G.S.end||mode!='turn')return;const e=$('tm
 
 /* ---------- views ---------- */
 function show(v){view=v;setPage=openRow=lookTab='';window.YOU?.reset();if(v!='game')turnPhone(false);R.dataset.screen=v=='game'?'game':'main';
-  ['home','stats','players','settings','game'].forEach(k=>{const el=$('v'+k[0].toUpperCase()+k.slice(1));el.hidden=k!=v});
-  document.querySelectorAll('#tabs [data-tab]').forEach(b=>b.dataset.tab==v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  ['home','stats','players','settings','game','puzzles'].forEach(k=>{const el=$('v'+k[0].toUpperCase()+k.slice(1));el.hidden=k!=v});
+  document.querySelectorAll('#tabs [data-tab]').forEach(b=>b.dataset.tab==(v=='puzzles'?'home':v)?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   wake(v=='game'&&!!G&&!G.S.end);render(true);if(v=='game')scrollTo?.(0,0)}
 function render(enter){const el=$('v'+view[0].toUpperCase()+view.slice(1));
-  if(view=='home')renderHome();else if(view=='stats')renderStats();else if(view=='players')renderPlayers();else if(view=='settings')renderSettings();else renderGame();
+  if(view=='home')renderHome();else if(view=='stats')renderStats();else if(view=='players')renderPlayers();else if(view=='settings')renderSettings();else if(view=='puzzles')window.PUZ.render(enter);else renderGame();
   if(enter&&view!='game'){el.classList.remove('in');void el.offsetWidth;el.classList.add('in');scrollTo?.(0,0)}}
-$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;if(b.dataset.tab=='new')return openSetup();closeSheets();show(b.dataset.tab)});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;if(b.dataset.tab=='new')return openSetup();closeSheets();window.PUZ?.reset();show(b.dataset.tab)});
 const stag=(html,i)=>/^<\w+[^>]*?\sstyle="/.test(html)?html.replace(/^(<\w+[^>]*?\sstyle=")/,`$1--i:${i};`):html.replace(/^<(\w+)/,`<$1 style="--i:${i}"`);
 
 /* home */
@@ -260,6 +260,7 @@ function renderHome(){
     o+=stag(`<button type="button" class="cont" id="contLive"><div class="row"><span class="mono"><span class="live-dot"></span>Live · ${esc(NET.code)}</span></div><b>${g.S.end?'Game over':'Watching '+esc(g.S.players.join(', '))}</b>${raceHTML(g)}</button>`,i++)}
   if(cur)o+=stag(`<button type="button" class="cont" data-open="${cur.id}"><div class="row"><span class="mono">${NET.role=='host'&&NET.rg&&NET.rg.id==cur.id?'<span class="live-dot"></span>Live · ':''}Continue</span><span class="mono">${roundLabel(cur)}</span></div><b>${esc(cur.S.players[cur.S.cur])}'s turn</b>${raceHTML(cur)}</button>`,i++);
   o+=stag(`<button type="button" class="big ${cur?'glass':'pri'} start" data-new>New game</button>`,i++);
+  if(window.PUZ)o+=stag(window.PUZ.card(),i++);
   o+=stag(`<div class="tools">${[['words','book','Word check'],['pick','pick',"Who's first"]].map(([k,ic,l])=>`<button type="button" class="tool" data-tool="${k}">${ico(ic)}<span>${l}</span></button>`).join('')}<button type="button" class="tool" id="joinBtn">${ico('link')}<span>Join a game</span></button></div>`,i++);
   const lb=leaderboard();
   if(set.board&&lb.rows.length){o+=stag(`<div class="sec"><span class="mono">${lb.week?'This week':'Leaderboard'}</span></div>`,i++);
@@ -748,9 +749,10 @@ function openTool(k){if(k=='words')return openWords();
 /* word check */
 const LV={A:1,B:3,C:3,D:2,E:1,F:4,G:2,H:4,I:1,J:8,K:5,L:1,M:3,N:1,O:1,P:3,Q:10,R:1,S:1,T:1,U:1,V:4,W:4,X:8,Y:4,Z:10};
 let WL=null,WS=null,wlLoading=false,DF=null,dfLoading=false;
+const wlWait=[];// puzzles waiting for the word list
 function loadWords(cb){if(WL)return cb();if(wlLoading)return;wlLoading=true;const d=$('dres');if(d)d.innerHTML='<span class="note">Loading word list…</span>';
-  const s=document.createElement('script');s.src='words.js';s.onload=()=>{WL=window.WORDS.split(' ');WS=new Set(WL);delete window.WORDS;cb();loadDefs()};
-  s.onerror=()=>{wlLoading=false;const d=$('dres');if(d)d.innerHTML='<span class="note">Could not load the word list.</span>'};document.head.appendChild(s)}
+  const s=document.createElement('script');s.src='words.js';s.onload=()=>{WL=window.WORDS.split(' ');WS=new Set(WL);delete window.WORDS;wlWait.splice(0).forEach(f=>f(WS));cb()};
+  s.onerror=()=>{wlLoading=false;wlWait.splice(0).forEach(f=>f(null));const d=$('dres');if(d)d.innerHTML='<span class="note">Could not load the word list.</span>'};document.head.appendChild(s)}
 function loadDefs(){if(DF||dfLoading)return;dfLoading=true;const s=document.createElement('script');s.src='defs.js';s.onload=()=>{DF={d:window.DEFS,r:window.DREFS};delete window.DEFS;delete window.DREFS;if($('dq'))dsearch()};s.onerror=()=>{dfLoading=false};document.head.appendChild(s)}
 function defHTML(q){if(!DF)return '<p class="note">Loading definitions…</p>';const li=a=>'<ol>'+a.map(x=>{const[p,t]=x.split('|');return `<li>${p?`<span class="pos">${esc(p)}</span>`:''}${esc(t)}</li>`}).join('')+'</ol>';
   if(DF.d[q])return li(DF.d[q]);const r=DF.r[q];if(r){const[b,note]=r.split('|');return `<p class="via">${esc(q.toUpperCase())}: ${esc(note)}</p>`+(DF.d[b]?`<p class="note" style="margin:6px 0 2px">${esc(b.toUpperCase())}</p>`+li(DF.d[b]):'')}
@@ -768,7 +770,7 @@ function openWords(){const w=sheet(`<form id="dictForm" autocomplete="off" role=
   <p class="note" id="dsrc" style="margin-top:16px;font-size:12px">Uses the ENABLE word list (about 168,000 words, free to share), plus newer two-letter words like QI, ZA and OK. It is close to the official North American list but not identical. Definitions come from <a href="https://en-word.net/" target="_blank" rel="noopener">Open English WordNet</a> (CC BY 4.0).</p>`,{title:'📖 Word check'});
   w.querySelector('#dq').addEventListener('input',dsearch);w.querySelector('#dictForm').addEventListener('submit',e=>{e.preventDefault();const q=$('dq').value.toLowerCase();if(WS&&q&&!q.includes('?'))feel(WS.has(q)?'add':'err');$('dq').blur()});
   w.addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(b){$('dq').value=b.dataset.w.toUpperCase();dsearch();w.querySelector('.dlg').scrollTop=0}});
-  setTimeout(()=>$('dq')?.focus(),60);loadWords(dsearch)}
+  setTimeout(()=>$('dq')?.focus(),60);loadWords(()=>{loadDefs();dsearch()})}
 
 /* rules, about, backup */
 function openRules(){sheet(`<div class="rules"><p class="lead">Make words on the board like a crossword. Most points wins.</p>
@@ -777,11 +779,11 @@ function openRules(){sheet(`<div class="rules"><p class="lead">Make words on the
   <h3>Scoring</h3><ul><li>Add the tile numbers. Blanks are 0 but can be any letter.</li><li><span class="sq dl">DL</span> doubles a letter, <span class="sq tl">TL</span> triples it. <span class="sq dw">DW</span> doubles the word, <span class="sq tw">TW</span> triples it.</li><li>Bonus squares count only on the turn a tile lands on them.</li><li><b>Bingo:</b> use all 7 tiles for an extra 50. Tap +50.</li></ul>
   <h3>Challenges and the end</h3><ul><li>Challenge a word before the next turn, using Check word. If it's not valid, the player scores 0 (fix it in History).</li><li>The game ends when the bag is empty and someone plays their last tile, or when everyone passes twice. Tap ⋯ then End game and the app does the rack maths.</li></ul>
   <h3>Tile values</h3><div>${[['1','A E I L N O R S T U'],['2','D G'],['3','B C M P'],['4','F H V W Y'],['5','K'],['8','J X'],['10','Q Z'],['0','Blank (2 in the bag)']].map(([a,b])=>`<div class="vrow"><b>${a}</b><span>${b}</span></div>`).join('')}</div></div>`,{title:'How to play and score'})}
-function openAbout(){sheet(`<div class="about"><p><b>${APP} ${VERSION}</b>. A score keeper for Scrabble nights with friends.</p>
+function openAbout(){sheet(`<div class="about"><p><b>${APP} ${VERSION}</b>. A score keeper for Scrabble nights with friends, with daily puzzles.</p>
   <p><b>Privacy.</b> No ads and no tracking. You don't need an account, and without one your games and players stay on your phone.</p>
   <p>If you <b>sign in</b>, your games, player names and settings are saved online so your other phones can have them, along with your username and email address. Your password is stored scrambled, so nobody can read it. If you use Google or Discord, your name and account number there are saved instead. They are stored with Neon, and the site runs on Vercel. Other people using the app can't see them, but whoever runs Scrabbler could. If you <b>add a friend</b>, the two of you can see each other's username, picture, level, play style, stats and awards, but not your games or the people you play with. Someone you ask sees your username, picture and level. <b>Delete account</b> in Settings removes all of it at once.</p>
   <p>If you choose <b>Share live</b> or <b>Join a friend's game</b>, the game's player names and scores go through a free public relay server (HiveMQ or EMQX) under a random 6-letter code, so friends with the code can see them. Board photos are never saved online or sent anywhere unless you share one. The Android app looks for updates on ${new URL(WEB_URL).host} when you open it, which you can turn off in Settings. Nothing else is sent.</p>
-  <p><b>Credits.</b> Word list: ENABLE (public domain). Definitions: Open English WordNet (CC BY 4.0). Fonts: Manrope and JetBrains Mono (SIL Open Font License).</p>
+  <p><b>Credits.</b> Word list: ENABLE (public domain). Common words for puzzles: SCOWL, copyright 2000-2016 by Kevin Atkinson, used with permission and provided "as is" without warranty. Definitions: Open English WordNet (CC BY 4.0). Fonts: Manrope and JetBrains Mono (SIL Open Font License).</p>
   <p class="note">Scrabble® is a trademark of Hasbro, Inc. in the US and Canada and of Mattel elsewhere. ${APP} is an unofficial fan-made score keeper and is not affiliated with or endorsed by them.</p></div>`,{title:'About'})}
 const enc64=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o))));
 function openBackup(){const text=backupText;
@@ -887,6 +889,7 @@ window.backPress=()=>{if($('sheets').children.length){feel('close');closeTop();r
   if(view=='game'&&padOpen&&WIDE){feel('close');padOpen=false;renderGame();return 1}
   if(view=='game'&&SIDE){feel('close');turnPhone(false);return 1}
   if(view=='players'&&window.YOU?.back())return 1;
+  if(view=='puzzles'&&window.PUZ.back())return 1;
   if(view!='home'){feel('close');show('home');return 1}return 0};
 addEventListener('keydown',e=>{if(e.key=='Escape')window.backPress()});
 function boot(){checkWide();applyLook();load();const hash=location.hash||'';
@@ -905,7 +908,7 @@ function boot(){checkWide();applyLook();load();const hash=location.hash||'';
     sw.register('sw.js').then(reg=>document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible'&&now()-look>LOOK_GAP){look=now();reg.update().catch(()=>{})}})).catch(()=>{});
     if(had)sw.addEventListener('controllerchange',()=>setAvail({web:true}))}}// a new version took over behind this page
 /* What account.js needs. */
-const kit={$,esc,sheet,closeTop,toast,oops,feel,tidy,okId,store,golink,WEB_URL,OLD_HOST,
+const kit={words(f){if(WS)return f(WS);wlWait.push(f);loadWords(()=>{})},$,esc,sheet,closeTop,toast,oops,feel,tidy,okId,store,golink,WEB_URL,OLD_HOST,
   playing:id=>!!(G&&!G.remote&&G.id==id&&view=='game'&&!G.S.end)||(NET.role=='host'&&NET.rg?.id==id),
   forget(id){DB.games=DB.games.filter(g=>g.id!=id);if(DB.curId==id)DB.curId=null;if(G&&!G.remote&&G.id==id){G=null;if(view=='game'){closeSheets();show('home')}}},
   clear(){if(NET.role=='host')stopNet();DB={v:2,profiles:[],games:[],curId:null};if(G&&!G.remote){G=null;if(view=='game')show('home')}store();sweepPhotos(true)},
