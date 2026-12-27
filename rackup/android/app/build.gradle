@@ -7,14 +7,17 @@ android {
   namespace 'app.tilenight.friends'
   compileSdk 36
   buildToolsVersion '36.0.0'
-  defaultConfig { applicationId 'app.tilenight.friends'; minSdk 24; targetSdk 36; versionCode 4; versionName '1.2.1' }
+  defaultConfig { applicationId 'app.tilenight.friends'; minSdk 24; targetSdk 36; versionCode 5; versionName '1.3'
+    // Where updates come from. -PupdateBase=http://… points a test build at a local server.
+    resValue 'string', 'update_base', project.findProperty('updateBase') ?: 'https://scrabbler-app.vercel.app/'
+    manifestPlaceholders = [cleartext: project.hasProperty('updateBase') ? 'true' : 'false'] }
   signingConfigs {
     upload {
       if (ks['storeFile']) { storeFile rootProject.file(ks['storeFile']); storePassword ks['storePassword']; keyAlias ks['keyAlias']; keyPassword ks['keyPassword'] }
     }
   }
   buildTypes { release { minifyEnabled false; signingConfig signingConfigs.upload } }
-  androidResources { ignoreAssetsPattern '*.apk:sw.js:manifest.webmanifest' }  // never pack the download into itself
+  androidResources { ignoreAssetsPattern '*.apk:version.json:sw.js:manifest.webmanifest' }  // never pack the download into itself
   // The web app in rackup/web is the single source for the app's screens.
   sourceSets { main { assets.srcDirs = ['../../web'] } }
   compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }

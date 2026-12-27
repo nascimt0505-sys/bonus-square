@@ -2,8 +2,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <uses-permission android:name="android.permission.VIBRATE"/>
   <uses-permission android:name="android.permission.INTERNET"/>
+  <!-- Lets the app hand its own updates to Android's installer, which always asks first. -->
+  <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+  <permission android:name="${applicationId}.INSTALL_STATUS_PERMISSION" android:protectionLevel="signature"/>
+  <uses-permission android:name="${applicationId}.INSTALL_STATUS_PERMISSION"/>
   <application android:label="@string/app_name" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher"
-      android:theme="@style/AppTheme" android:allowBackup="true" android:enableOnBackInvokedCallback="true">
+      android:theme="@style/AppTheme" android:allowBackup="true" android:usesCleartextTraffic="${cleartext}" android:enableOnBackInvokedCallback="true">
     <activity android:name=".MainActivity" android:exported="true"
         android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|uiMode|smallestScreenSize|density"
         android:windowSoftInputMode="adjustResize">

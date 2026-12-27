@@ -22,6 +22,7 @@ import android.window.OnBackInvokedDispatcher;
 public class MainActivity extends Activity {
   private WebView web;
   private FrameLayout root;
+  private Updater updater;
 
   @Override protected void onCreate(Bundle b) {
     super.onCreate(b);
@@ -31,6 +32,7 @@ public class MainActivity extends Activity {
     s.setJavaScriptEnabled(true);
     s.setDomStorageEnabled(true);
     s.setAllowFileAccess(true);
+    updater = new Updater(this, state -> runOnUiThread(() -> web.evaluateJavascript("window.onAppUpdate&&window.onAppUpdate(" + state + ")", null)));
     web.addJavascriptInterface(new Bridge(), "Android");
     web.setWebViewClient(new WebViewClient() {
       // Open web links (privacy policy, licences) in the browser, not inside the app.
@@ -64,6 +66,14 @@ public class MainActivity extends Activity {
     web.loadUrl("file:///android_asset/index.html");
   }
 
+  @Override protected void onDestroy() { updater.close(); super.onDestroy(); }
+
+  // Coming back from Android's "allow installs" screen: the page carries on with the update.
+  @Override protected void onResume() {
+    super.onResume();
+    web.evaluateJavascript("window.onAppResume&&window.onAppResume()", null);
+  }
+
   private void handleBack() {
     web.evaluateJavascript("window.backPress?window.backPress():0", v -> { if ("0".equals(v)) finish(); });
   }
@@ -72,6 +82,11 @@ public class MainActivity extends Activity {
   @Override public void onBackPressed() { handleBack(); }
 
   class Bridge {
+    // In-app updates. Answers come back through window.onAppUpdate.
+    @JavascriptInterface public void checkUpdate() { updater.check(); }
+    @JavascriptInterface public void installUpdate() { updater.install(); }
+    @JavascriptInterface public boolean canInstall() { return updater.allowed(); }
+    @JavascriptInterface public void allowInstalls() { runOnUiThread(updater::openPermission); }
     // Colours the strips behind the status bar and nav bar to match the app's theme.
     @JavascriptInterface public void setBars(String colour, boolean dark) {
       runOnUiThread(() -> {

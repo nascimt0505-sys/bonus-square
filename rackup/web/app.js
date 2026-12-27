@@ -2,7 +2,7 @@
    To rename the app, change APP here, the two names in index.html, manifest.webmanifest and android strings.xml. */
 (function(){
 'use strict';
-const APP='Scrabbler',VERSION='1.2.1';
+const APP='Scrabbler',VERSION='1.3';
 const WEB_URL='https://scrabbler-app.vercel.app/',OLD_HOST='rack-up-friends.vercel.app';  // used in invites sent from the Android app
 const MIN_PLAYERS=2,MAX_PLAYERS=4;
 const $=id=>document.getElementById(id);
@@ -249,14 +249,14 @@ function renderSettings(still){const light=isLight(),look=LOOKS.findIndex(([,o])
     <div class="sr"><span>Confetti for the winner</span>${tg('confetti','Confetti')}</div><div class="sr"><span>Leaderboard on Home</span>${tg('board','Leaderboard on Home')}</div>
     <div class="sr col"><span>Animations</span>${seg('motion',[['full','Full'],['reduced','Reduced']])}</div></div>`,
   `<div class="sec"><span class="mono">More</span></div>`,
-  `<div class="glass set"><button type="button" class="sr" id="sJoin"><span>Join a friend's game<small>Watch live scores with a code</small></span><span class="go">›</span></button>
+  `<div class="glass set">${window.Android?.checkUpdate?`<button type="button" class="sr" id="sUpdate"><span>Check for updates<small>You have version ${VERSION}</small></span><span class="go">›</span></button>`:''}<button type="button" class="sr" id="sJoin"><span>Join a friend's game<small>Watch live scores with a code</small></span><span class="go">›</span></button>
     <button type="button" class="sr" id="sBackup"><span>Back up or restore<small>Move games to a new phone</small></span><span class="go">›</span></button>
     <button type="button" class="sr" id="sRules"><span>How to play and score</span><span class="go">›</span></button>
     <button type="button" class="sr" id="sAbout"><span>About and privacy</span><span class="go">›</span></button>
     <button type="button" class="sr" id="sReset"><span>Reset settings</span><span class="go">›</span></button></div>`,
   `<p class="fine">${APP} ${VERSION} · made for friends</p>`].map(stag).join('')+`</div>`}
 $('vSettings').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,k=b.closest('[data-opt]')?.dataset.opt;
-  const open={sJoin:openJoin,sBackup:openBackup,sRules:openRules,sAbout:openAbout}[b.id];if(open){buzz();return open()}
+  const open={sJoin:openJoin,sBackup:openBackup,sRules:openRules,sAbout:openAbout,sUpdate:openUpdate}[b.id];if(open){buzz();return open()}
   if(k){set[k]=k=='timer'?+d.v:d.v;if(k=='timer')resetTimer()}
   else if(d.look)Object.assign(set,LOOKS[+d.look][1]);else if(d.themeK)set.theme=d.themeK;else if(d.acc)set.accent=d.acc;
   else if(d.sw){set[d.sw]=!set[d.sw];if(d.sw=='sound')sfx.tap()}
@@ -520,7 +520,7 @@ function openRules(){sheet(`<div class="rules"><p class="lead">Make words on the
   <h3>Challenges and the end</h3><ul><li>Challenge a word before the next turn, using Check word. If it's not valid, the player scores 0 (fix it in History).</li><li>The game ends when the bag is empty and someone plays their last tile, or when everyone passes twice. Tap ⋯ then End game and the app does the rack maths.</li></ul>
   <h3>Tile values</h3><div>${[['1','A E I L N O R S T U'],['2','D G'],['3','B C M P'],['4','F H V W Y'],['5','K'],['8','J X'],['10','Q Z'],['0','Blank (2 in the bag)']].map(([a,b])=>`<div class="vrow"><b>${a}</b><span>${b}</span></div>`).join('')}</div></div>`,{title:'How to play and score'})}
 function openAbout(){sheet(`<div class="about"><p><b>${APP} ${VERSION}</b>. A score keeper for Scrabble nights with friends.</p>
-  <p><b>Privacy.</b> No account, no ads and no tracking. Your games and players stay on your phone. If you choose <b>Share live</b> or <b>Join a friend's game</b>, the game's player names and scores go through a free public relay server (HiveMQ or EMQX) under a random 6-letter code, so friends with the code can see them. Nothing else is sent.</p>
+  <p><b>Privacy.</b> No account, no ads and no tracking. Your games and players stay on your phone. If you choose <b>Share live</b> or <b>Join a friend's game</b>, the game's player names and scores go through a free public relay server (HiveMQ or EMQX) under a random 6-letter code, so friends with the code can see them. <b>Check for updates</b> in the Android app only downloads from ${new URL(WEB_URL).host}. Nothing else is sent.</p>
   <p><b>Credits.</b> Word list: ENABLE (public domain). Definitions: Open English WordNet (CC BY 4.0). Fonts: Manrope and JetBrains Mono (SIL Open Font License).</p>
   <p class="note">Scrabble® is a trademark of Hasbro, Inc. in the US and Canada and of Mattel elsewhere. ${APP} is a private fan-made score keeper and is not affiliated with or endorsed by them.</p></div>`,{title:'About'})}
 const enc64=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o))));
@@ -531,6 +531,28 @@ function openBackup(){const text=backupText;
   w.addEventListener('click',async e=>{const t=w.querySelector('#bkText'),m=w.querySelector('#bkMsg');
     if(e.target.closest('#bkCopy')){t.value=text();try{await navigator.clipboard.writeText(t.value);m.textContent='Copied. Paste it somewhere safe.'}catch(_){t.focus();t.select();m.textContent=document.execCommand('copy')?'Copied. Paste it somewhere safe.':'Select the text above and copy it.'}}
     if(e.target.closest('#bkRestore')){try{const n=restore(readBackup(t.value));m.textContent=`Restored ${n.add} new game${n.add==1?'':'s'}${n.upd?', updated '+n.upd:''}${n.skip?`. Left out ${n.skip} that ${n.skip==1?"isn't":"aren't"} Scrabble`:''}.`;refreshBehind()}catch(_){m.textContent='That text is not a valid backup.'}}})}
+/* ---------- updates inside the Android app ---------- */
+const UPD_WHY={network:'Could not reach the update site. Check your internet and try again.',file:'The download did not arrive in one piece. Try again in a minute.',storage:'Your phone needs more free space for this update.',settings:"Could not open Android's settings. Allow installs from this app there, then try again."};
+const UPD_KEY='ru-update';// set while the person is on Android's "allow installs" screen, which can restart the app
+const updWait=v=>{try{if(v===undefined)return now()-(+localStorage.getItem(UPD_KEY)||0)<6e5;v?localStorage.setItem(UPD_KEY,now()):localStorage.removeItem(UPD_KEY)}catch(_){return false}};
+let UP=null;
+function openUpdate(){if($('updB'))return;updWait(false);UP={state:'checking'};sheet('<div id="updB" aria-live="polite"></div>',{title:'Update '+APP}).addEventListener('click',e=>{const id=(e.target.closest('button')||{}).id;
+    if(id=='upGo')startUpdate();else if(id=='upRetry'){UP={state:'checking'};drawUpdate();window.Android.checkUpdate()}else if(id=='upAllow'){updWait(true);window.Android.allowInstalls()}});
+  drawUpdate();window.Android.checkUpdate()}
+function startUpdate(){if(!window.Android.canInstall()){UP={...UP,state:'allow'};return drawUpdate()}UP={...UP,state:'downloading',percent:0};drawUpdate();window.Android.installUpdate()}
+function drawUpdate(){const b=$('updB');if(!b||!UP)return;const s=UP.state,btn=(id,l)=>`<button type="button" class="big pri" id="${id}" style="margin-top:16px">${l}</button>`,p=t=>`<p class="note">${t}</p>`;
+  b.innerHTML=s=='checking'?p('Checking for a new version…')
+    :s=='current'?`<p class="lead"><b>You're up to date</b></p>`+p(`Version ${VERSION} is the newest.`)
+    :s=='available'||s=='cancelled'?`<p class="lead"><b>Version ${esc(UP.name)} is ready</b></p>`+(Array.isArray(UP.notes)?`<ul class="note upn">${UP.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`:'')+p(`You have ${VERSION}. The download is ${(UP.size/1048576).toFixed(1)} MB, and your games stay.`)+btn('upGo','Update now')
+    :s=='allow'?`<p class="lead"><b>One thing to allow first</b></p>`+p(`Android needs your OK before ${APP} can install its own updates. Turn on “Allow from this source”, then come back here. You only do this once.`)+btn('upAllow','Open Android settings')
+    :s=='downloading'?`<p class="lead"><b>Downloading… ${UP.percent|0}%</b></p><div class="upbar"><i style="width:${UP.percent|0}%"></i></div>`
+    :s=='installing'?p('Getting the update ready…')
+    :s=='confirm'?`<p class="lead"><b>Tap Update when Android asks</b></p>`+p(`${APP} closes to finish. Open it again afterwards.`)+btn('upGo','Ask me again')
+    :`<p class="lead"><b>That didn't work</b></p>`+p(UPD_WHY[UP.why]||'Android could not install the update. Your app and games are unchanged.')+btn('upRetry','Try again')}
+window.onAppUpdate=m=>{if(!$('updB')||!UP)return;const auto=UP.auto&&m.state=='available';UP={...UP,...m,auto:false};auto?startUpdate():drawUpdate()};
+window.onAppResume=()=>{if(!window.Android?.canInstall||!updWait()||!window.Android.canInstall())return;
+  updWait(false);if($('updB')&&UP&&UP.name)return startUpdate();if(!$('updB')){openUpdate();UP.auto=true}};
+
 /* ---------- moving games from the old web address ---------- */
 function moveOut(){const u=WEB_URL+'#move='+backupText();if(u.length>1.5e6){toast('Too many games for a link. Use the backup instead.');return openBackup()}location.href=u}
 function openMoveIn(raw){let d;try{d=readBackup(decodeURIComponent(raw))}catch(_){toast('That link did not hold any games');return}
@@ -601,6 +623,7 @@ function boot(){applyLook();load();const hash=location.hash||'';
   show(cur?'game':'home');
   if(hash.startsWith('#move=')){history.replaceState?.(null,'',location.pathname);openMoveIn(hash.slice(6))}
   if(m){history.replaceState?.(null,'',location.pathname+location.search);openJoin(ROOM.clean(m[1]))}
+  window.onAppResume();
   if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}
 window.RU={get DB(){return DB},get G(){return G},openGame,NET,get set(){return set},key,act,show,openSetup,openTool,openHost,join,startHost,newGame,ranking,totals};
 boot();

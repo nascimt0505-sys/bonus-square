@@ -429,3 +429,6 @@ button,.big,.keys button,.ib,.seg button,.menu button,.selp,.pick div,input[type
 [data-size=xl] .gtop{gap:4px;padding:8px 8px 8px 6px}[data-size=xl] .gtop .ttl{font-size:13px}[data-size=xl] .ib{min-width:40px;padding:0 9px;font-size:12px}
 [data-size=xl] .pcard{min-height:112px;padding:10px 12px}[data-size=xl] .pcard .sc{margin-top:6px;font-size:clamp(38px,12vw,56px)}
 [data-size=xl] .keys button{min-height:clamp(42px,5.4vh,54px)}
+/* in-app update */
+#updB .lead{font-size:17px;margin:0 0 6px}.upn{margin:0 0 10px;padding-left:18px}.upn li{margin:3px 0}
+.upbar{height:8px;border-radius:4px;background:var(--glass2);overflow:hidden;margin-top:12px}.upbar i{display:block;height:100%;background:var(--acc);transition:width .2s}

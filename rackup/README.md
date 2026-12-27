@@ -13,6 +13,8 @@ Change `APP` in `web/app.js`, plus the names in `web/index.html`, `web/manifest.
 
 ## Build the Android app
 
-Put a `keystore.properties` file (never committed) in `android/`, then run `gradle assembleRelease` there. Copy the APK to both `web/Scrabbler.apk`, `web/Scrabbled.apk` and `web/RackUp.apk` (earlier download links friends got).
+Put a `keystore.properties` file (never committed) in `android/`, raise the version, then run `./release.sh "What changed"`. It builds the APK, copies it to the three download names friends have links to, and writes `web/version.json`.
+
+**Check for updates** in the app's Settings reads `version.json` from scrabbler-app.vercel.app, so friends can update as soon as `web/` is published. Every release needs a higher `versionCode` and the same signing key.
 
 Scrabble is a trademark of Hasbro, Inc. in the US and Canada and of Mattel elsewhere. This app is not affiliated with them.
