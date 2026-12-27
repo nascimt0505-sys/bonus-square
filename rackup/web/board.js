@@ -42,10 +42,10 @@ function sync(g){const n=g.S.turns.length,me=seat(g);
   const slots=[...g.B.racks[me]];
   // Tiles laid out while the computer was thinking stay put, unless its word took a square.
   const keep=U.me===me&&U.slots&&U.slots.join('')==slots.join('');
-  if(!keep){U.slots=slots;U.pend=[];U.sel=-1;U.cur=null}
+  if(!keep){U.slots=slots;U.pend=[];U.sel=-1;U.cur=null;U.groups=null;U.untidy=true}
   else if(U.n!=n&&U.pend.some(p=>g.B.cells[p.i]!='.'))U.pend=[];
   U.me=me;if(U.cur&&g.B.cells[U.cur.i]!='.')U.cur=null;
-  if(U.n!=n){U.fresh=U.n>=0&&n==U.n+1&&g.S.turns[n-1].p!=me;U.n=n}}
+  if(U.n!=n){U.tip=null;U.fresh=U.n>=0&&n==U.n+1&&g.S.turns[n-1].p!=me;U.n=n}}
 const at=i=>U.pend.find(p=>p.i==i),usedSlot=s=>U.pend.some(p=>p.s==s);
 const myTurn=g=>!g.S.end&&!(g.M&&window.ONLINE.sending)&&g.S.cur==U.me&&!g.B.bots[g.S.cur];
 const covered=g=>!g.M&&!alone(g.B)&&U.seen!=g.S.turns.length;
@@ -54,13 +54,44 @@ function judge(g){if(!U.pend.length)return null;const v=E.read(g.B.cells,U.pend.
   if(T){v.bad=v.words.filter(w=>!E.has(T,w.w)).map(w=>w.w)}else v.wait=true;return v}
 const SAY={line:'Keep your tiles in one straight line.',gap:'There is a gap between your tiles.',middle:'The first word has to cover the middle square.',short:'The first word needs two letters or more.',touch:'Your word has to touch one on the board.',taken:'That square is taken.'};
 
+/* ---------- learning, against the computer ---------- */
+const teach=g=>isCpu(g)&&!g.S.end;
+// Puts the rack into words it can spell. U.groups holds how long each word is, for the lines under the tiles.
+function arrange(g){const r=E.spell(T,U.slots.join('')),order=[],free=[...U.slots.keys()];for(const ch of r.words.map(x=>x.t).join('')+r.rest)order.push(free.splice(free.findIndex(s=>U.slots[s]==ch),1)[0]);
+  U.slots=order.map(s=>U.slots[s]);U.pend.forEach(p=>p.s=order.indexOf(p.s));U.sel=-1;U.groups=r.words.map(x=>x.w.length);saveRack(g);return r.words.map(x=>x.w)}
+// Does it for new tiles, when that is switched on.
+function autoArrange(g){if(!U.untidy||!T||!teach(g)||!set().barr||U.pend.length)return;U.untidy=false;arrange(g)}
+const groupOf=s=>{let n=0;for(let k=0;k<(U.groups||[]).length;k++){n+=U.groups[k];if(s<n)return s==n-1?'w w-end':'w'}return ''};
+/* The move that Help talks about. It stays the same for the whole turn, so each hint tells more about one word.
+   Ordinary words with a meaning come first, as long as they score nearly as well as the best one. */
+function tip(g,cb){if(U.tip)return cb(U.tip);ready(()=>{const rack=g.B.racks[U.me],n=U.n;let all=[];for(const know of [e=>e==2||e==3,e=>e!=4]){for(const m of E.moves(T,g.B.cells,rack,know))all.push(...m);if(all.length)break}if(cur()!==g||U.n!=n)return;
+  if(!all.length)return K().toast('No word fits. Swapping is your best move.');
+  all.sort((a,b)=>b.score-a.score);const top=all[0].score,main=m=>E.read(g.B.cells,m.tiles).words[0],m=all.slice(0,60).find(m=>m.score>=top*.7&&K().meaning(main(m).w))||all[0],w=main(m);
+  cb(U.tip={tiles:m.tiles,word:w.w,cells:w.cells,score:m.score})})}
+// The rack places holding the tiles of the hint.
+function tipSlots(){if(!U.tip?.lift)return [];const free=[...U.slots.keys()].filter(s=>!usedSlot(s));return U.tip.tiles.filter(([i])=>!at(i)).map(([,ch])=>{const c=E.isBlank(ch)?'?':ch,k=free.findIndex(s=>U.slots[s]==c);return k<0?-1:free.splice(k,1)[0]})}
+const means=(w,lead)=>{const m=K().meaning(w);return `<b>${lead||esc(w)}</b> `+(m?`${m.pos?`<i>${esc(m.pos)}</i> `:''}${esc(m.text)}`:K().defsIn?'is a word, but it has no meaning listed.':'')};
+function clue(t){const m=K().meaning(t.word),n=t.word.length,mine=t.tiles.length,has=n>mine?` Uses ${n-mine} already on the board.`:'';
+  return `<b>Clue</b> ${n} letters.${has} `+(m?esc(m.text.replace(new RegExp('\\b'+t.word+'\\w*','gi'),'…')):`It starts with ${t.word[0]}.`)}
+// What the line above the tiles teaches right now: the word being spelled, a clue, or the last word played.
+function lesson(g,v){if(!T)return {};
+  if(v&&!v.err&&!v.wait){if(!v.bad.length)return {w:v.words[0].w,h:v.words.map(x=>means(x.w)).join(' ')};const w=v.bad[0];return {h:E.starts(T,w)?`Some words start with <b>${esc(w)}</b>, so keep going.`:`No word starts with <b>${esc(w)}</b>. Try another letter.`}}
+  if(U.tip?.clue)return {h:clue(U.tip)};
+  const x=g.S.turns.findLast(x=>x.w);return x?{w:x.w,h:means(x.w)}:{h:'What each word means shows up here.'}}
+function help(){const g=cur(),k=K(),left=set().bhelp-g.B.hints,row=(id,t,note,off)=>`<button type="button" id="${id}"${off?' disabled':''}>${t} <small>${note}</small></button>`;if(!myTurn(g))return;
+  const w=k.sheet(`<p class="note" style="margin-bottom:10px">Each hint tells you a bit more about the same word.</p><div class="menu">${row('hWhere','Where can I play?','lights up a good spot')}${row('hClue','Give me a clue','what the word means')}${row('hTiles','Which tiles?','lifts the ones you need')}${row('hShow','Show me the word',left>50?'puts it on the board':left>0?left+' left this game':'none left',left<=0)}${row('hSort','Arrange my letters','into words you can spell')}</div>`,{title:'Help'});
+  w.addEventListener('click',e=>{const id=e.target.closest('button')?.id;if(!/^h[A-Z]/.test(id||''))return;k.closeTop();if(cur()!==g||!myTurn(g))return;
+    if(id=='hSort')return ready(()=>{if(cur()!==g)return;const l=arrange(g);k.feel('tick');redraw();k.toast(l.length?'Your letters spell '+l.join(' and '):'These letters spell no words by themselves')});
+    tip(g,t=>{U.pend=[];U.cur=null;U.sel=-1;if(id=='hWhere')t.glow=true;else if(id=='hClue')t.clue=true;else if(id=='hTiles')t.lift=true;else{g.B.hints++;const free=[...U.slots.keys()];t.tiles.forEach(([i,ch])=>{const c=E.isBlank(ch)?'?':ch,s=free.findIndex(s=>U.slots[s]==c);U.pend.push({i,s:free.splice(s,1)[0],ch})});K().store()}
+      k.feel('add');if(U.z.k>1)zoomOut();redraw()})})}
+
 /* ---------- drawing ---------- */
 const NAME={'3':'triple word','2':'double word',t:'triple letter',d:'double letter'},TAG={'3':'3W','2':'2W',t:'3L',d:'2L'};
 const tile=(ch,cls)=>{const b=E.isBlank(ch)||ch=='?';return `<i class="ltile${b?' blank':''}${cls?' '+cls:''}">${ch=='?'?'':ch.toUpperCase()}${b?'':`<sub>${E.val(ch)}</sub>`}</i>`};
 const where=i=>`row ${(i/15|0)+1}, column ${i%15+1}`;
 function squares(B,live){let o='';const last=new Set(B.last);for(let i=0;i<225;i++){const ch=B.cells[i],p=live&&at(i),q=E.SQ[i],c=live&&U.cur&&U.cur.i==i;
     const body=ch!='.'?tile(ch,last.has(i)?'last'+(live&&U.fresh?' drop':''):''):p?tile(p.ch,'mine'):c?`<em class="arrow${U.cur.down?' down':''}">➜</em>`:i==E.MID?'<em>★</em>':q?`<em>${TAG[q]}</em>`:'';
-    o+=`<div${live?` data-i="${i}" role="gridcell" aria-label="${where(i)}, ${ch!='.'?ch.toUpperCase():p?'your '+p.ch.toUpperCase():q?NAME[q]:'empty'}"`:''} class="q${q?' q'+q:''}${c?' at':''}">${body}</div>`}return o}
+    o+=`<div${live?` data-i="${i}" role="gridcell" aria-label="${where(i)}, ${ch!='.'?ch.toUpperCase():p?'your '+p.ch.toUpperCase():q?NAME[q]:'empty'}"`:''} class="q${q?' q'+q:''}${c?' at':''}${live&&U.tip?.glow&&ch=='.'&&!p&&U.tip.cells.includes(i)?' tip':''}">${body}</div>`}return o}
 const picture=g=>`<div class="bwrap still" role="img" aria-label="The final board"><div class="bd">${squares(g.B)}</div></div>`;
 const turnWords=x=>x.kind=='pass'?'passed':x.w?`played <b>${esc(x.w)}</b> for ${x.s}`:`scored ${x.s}`;
 function status(g,v){const S=g.S,B=g.B,x=S.turns[S.turns.length-1];
@@ -76,17 +107,17 @@ function strip(g){const S=g.S,t=window.RU.totals(g);return `<div class="bps" dat
 function foot(g){const B=g.B,v=judge(g),ok=!!(v&&!v.err&&!v.wait&&!v.bad.length);
   if(covered(g)){const x=g.S.turns[g.S.turns.length-1],n=esc(g.S.players[g.S.cur]);
     return `<div class="glass pass" style="--pc:${K().pcol(g,g.S.cur)}">${x?`<p class="note">${esc(g.S.players[x.p])} ${turnWords(x)}.</p>`:''}${K().gAv(g,g.S.cur,'lg')}<b>${x?'Pass the phone to '+n:n+' goes first'}</b><button type="button" class="big pri" id="bShow">Show my tiles</button></div>`}
-  const mine=myTurn(g);
-  return `<div class="bsay" id="bSay" aria-live="polite"><span>${status(g,v)}</span><small class="num" aria-label="${B.bag.length} tiles left in the bag">${svg('<path d="M7 8h10l2 9a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3zM9 8c0-3-1-4 3-4s3 1 3 4"/>')}${B.bag.length}</small></div>
-  <div class="brack" id="bRack">${U.slots.map((ch,s)=>`<button type="button" data-s="${s}" class="slot${usedSlot(s)?' out':''}${U.sel==s?' sel':''}" aria-label="${ch=='?'?'Blank tile':ch}"${usedSlot(s)?' disabled':''}>${usedSlot(s)?'':tile(ch)}</button>`).join('')}</div>
-  <div class="bbtn">${U.pend.length?`<button type="button" class="glass" id="bBack">Take back</button>`:`<button type="button" class="glass" id="bMix">Shuffle</button>`}<button type="button" class="glass" id="bSwap"${mine?'':' disabled'}>Swap or pass</button><button type="button" class="pri" id="bPlay"${ok&&mine?'':' disabled'}>${ok?'Play '+v.score:'Play'}</button></div>`}
-function render(box,g){sync(g);const S=g.S;document.body.style.setProperty('--turn',K().pcol(g,S.cur));
+  const mine=myTurn(g),t=teach(g),helps=t&&set().bhelp>0,les=t&&set().bmean?lesson(g,v):null,up=tipSlots();
+  return `<div class="bsay" id="bSay" aria-live="polite"><span>${status(g,v)}</span><small class="num" aria-label="${B.bag.length} tiles left in the bag">${svg('<path d="M7 8h10l2 9a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3zM9 8c0-3-1-4 3-4s3 1 3 4"/>')}${B.bag.length}</small></div>${les?`<button type="button" class="bmean" id="bMean"${les.w?` data-w="${esc(les.w)}"`:' disabled'}><span>${les.h||''}</span></button>`:''}
+  <div class="brack" id="bRack">${U.slots.map((ch,s)=>`<button type="button" data-s="${s}" class="slot${usedSlot(s)?' out':''}${U.sel==s?' sel':''}${up.includes(s)?' up':''} ${groupOf(s)}" aria-label="${ch=='?'?'Blank tile':ch}"${usedSlot(s)?' disabled':''}>${usedSlot(s)?'':tile(ch)}</button>`).join('')}</div>
+  <div class="bbtn${helps?' four':''}">${helps?`<button type="button" class="glass" id="bHelp"${mine?'':' disabled'}>Help</button>`:''}${U.pend.length?`<button type="button" class="glass" id="bBack">Take back</button>`:`<button type="button" class="glass" id="bMix">Shuffle</button>`}<button type="button" class="glass" id="bSwap"${mine?'':' disabled'}${helps?' aria-label="Swap or pass">Swap':'>Swap or pass'}</button><button type="button" class="pri" id="bPlay"${ok&&mine?'':' disabled'}>${ok?'Play '+v.score:'Play'}</button></div>`}
+function render(box,g){sync(g);autoArrange(g);if(teach(g))K().meaning('a',()=>{if(cur()===g&&K().inGame()&&!D)redraw()});const S=g.S;document.body.style.setProperty('--turn',K().pcol(g,S.cur));
   box.innerHTML=`<div class="gtop"><button type="button" class="ib" id="gBack" aria-label="Back">${svg('<path d="M15 5l-7 7 7 7"/>')}</button><span class="ttl"><span>${isCpu(g)||g.M?'You and '+esc(S.players[g.M?1-g.M.me:g.B.bots.findIndex(Boolean)]):'Round '+(Math.floor(S.turns.length/S.players.length)+1)}</span></span><button type="button" class="ib" id="gWords">Check word</button><button type="button" class="ib" id="gMenu" aria-label="More options">${svg('<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>')}</button></div>
-  <div class="gw bgame">${strip(g)}<div class="bwrap" id="bWrap"><div class="bd" id="bd" role="grid" aria-label="Board">${squares(g.B,true)}</div></div><div class="bfoot" id="bFoot">${foot(g)}</div></div>`;
+  <div class="gw bgame${teach(g)&&set().bmean?' learn':''}">${strip(g)}<div class="bwrap" id="bWrap"><div class="bd" id="bd" role="grid" aria-label="Board">${squares(g.B,true)}</div></div><div class="bfoot" id="bFoot">${foot(g)}</div></div>`;
   U.fresh=false;moveZoom(false);K().countUp(box);if(!T)ready(()=>{if(cur()===g&&K().inGame())redraw()});
   if(g.B.bots[S.cur])think(g)}
 // Only the parts that change while tiles are being moved about.
-function redraw(){const g=cur(),b=$('bd');if(!g||!b)return;b.innerHTML=squares(g.B,true);$('bFoot').innerHTML=foot(g)}
+function redraw(){const g=cur(),b=$('bd');if(!g||!b)return;autoArrange(g);b.innerHTML=squares(g.B,true);$('bFoot').innerHTML=foot(g)}
 
 /* ---------- zoom ---------- */
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
@@ -143,9 +174,9 @@ function up(e){pts.delete(e.pointerId);if(pinch){if(pts.size<2)pinch=null;if(U&&
     let to=bs.findIndex(b=>{const r=b.getBoundingClientRect();return e.clientX<r.left+r.width/2});if(to<0)to=bs.length;reorder(d.s,to>d.s?to-1:to);K().feel('tick');saveRack(g);return redraw()}
   if(d.from!==undefined){U.pend=U.pend.filter(p=>p.i!=d.from);if(free)return place(d.s,i,E.isBlank(d.ch)&&i==d.from?d.ch:undefined);K().feel('del');return redraw()}
   if(free)place(d.s,i);else redraw()}
-function reorder(a,b){if(a==b)return;const order=U.slots.map((_,i)=>i),[m]=order.splice(a,1);order.splice(b,0,m);U.slots=order.map(i=>U.slots[i]);U.pend.forEach(p=>p.s=order.indexOf(p.s));U.sel=-1}
+function reorder(a,b){if(a==b)return;const order=U.slots.map((_,i)=>i),[m]=order.splice(a,1);order.splice(b,0,m);U.slots=order.map(i=>U.slots[i]);U.pend.forEach(p=>p.s=order.indexOf(p.s));U.sel=-1;U.groups=null}
 function mix(){const order=[...U.slots.keys()];for(let i=order.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[order[i],order[j]]=[order[j],order[i]]}
-  U.slots=order.map(i=>U.slots[i]);U.sel=-1;K().feel('tick');saveRack(cur());redraw();document.querySelectorAll('.brack .ltile').forEach((t,i)=>{t.classList.add('hop');t.style.animationDelay=i*22+'ms'})}
+  U.slots=order.map(i=>U.slots[i]);U.sel=-1;U.groups=null;K().feel('tick');saveRack(cur());redraw();document.querySelectorAll('.brack .ltile').forEach((t,i)=>{t.classList.add('hop');t.style.animationDelay=i*22+'ms'})}
 
 /* ---------- turns ---------- */
 function commit(g,m){if(g.M)return window.ONLINE.move(g,m&&m.tiles?{do:'play',tiles:m.tiles}:m&&m.swap?{do:'swap',tiles:m.swap}:{do:'pass'},m&&m.tiles?()=>{U.pend=[];U.cur=null;U.z={k:1,x:0,y:0}}:null);// m: {tiles, score, words, bingo}, or {swap:'letters'}, or nothing for a pass
@@ -174,14 +205,11 @@ function openSwap(){const g=cur();if(!myTurn(g))return;U.pend=[];redraw();const 
     <button type="button" class="big glass" id="xPass" style="margin-top:10px">Pass this turn</button>`};draw();
   w.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(b){const s=+b.dataset.x;pick.has(s)?pick.delete(s):pick.add(s);k.feel('tick');return draw()}
     const id=e.target.closest('button')?.id;if(id!='xGo'&&id!='xPass')return;if(cur()!==g||g.S.turns.length!=n)return k.closeTop();const sw=[...pick].map(s=>U.slots[s]).join('');k.closeTop();k.feel('pass');commit(g,id=='xGo'?{swap:sw}:null)})}
-function menu(){const g=cur(),k=K(),left=set().bhints-g.B.hints,cpu=isCpu(g);let arm=false;
-  const w=k.sheet(`<div class="menu">${cpu?`<button type="button" id="mHint"${left>0&&myTurn(g)?'':' disabled'}>Show me a word <small>${left>0?left+' left this game':'none left'}</small></button>`:''}
+function menu(){const g=cur(),k=K(),cpu=isCpu(g);let arm=false;
+  const w=k.sheet(`<div class="menu">${cpu?'<button type="button" id="mLearn">Learning settings <small>meanings, arranging, help</small></button>':''}
     <button type="button" id="mHist"${g.S.turns.length?'':' disabled'}>Words played</button><button type="button" id="mLeft"${covered(g)?' disabled':''}>Tiles still to come</button><button type="button" id="mRules">How to play and score</button>${g.M?window.ONLINE.quiet(g)?'<button type="button" id="mEnd" data-do="end">End this game <small>no turn from them in a week</small></button>':'<button type="button" id="mEnd" data-do="resign">Give up <small>they win</small></button>':'<button type="button" id="mEnd">End this game <small>leftover tiles come off</small></button>'}</div>`,{title:'Game'});
   w.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!b.id)return;if(b.id=='mEnd'&&!arm){arm=true;b.firstChild.textContent=b.dataset.do=='resign'?'Tap again to give up ':'Tap again to end it ';return}
-    k.closeTop();if(b.id=='mHint')hint(g);else if(b.id=='mHist')history(g);else if(b.id=='mLeft')unseen(g);else if(b.id=='mRules')k.openRules();else if(g.M)window.ONLINE.move(g,{do:b.dataset.do},()=>{U.pend=[]});else if(cur()===g&&!g.S.end){job++;finish(g)}})}
-function hint(g){ready(()=>{const rack=g.B.racks[U.me],n=U.n;let all=[];for(const m of E.moves(T,g.B.cells,rack,e=>e!=4))all=all.concat(m);if(cur()!==g||U.n!=n)return;
-  const m=E.choose('hard',all,rack,g.B.bag.length);if(!m)return K().toast('No word fits. Swapping is your best move.');
-  g.B.hints++;U.pend=[];U.cur=null;const free=[...U.slots.keys()];m.tiles.forEach(([i,ch])=>{const c=E.isBlank(ch)?'?':ch,k=free.findIndex(s=>U.slots[s]==c);U.pend.push({i,s:free.splice(k,1)[0],ch})});K().store();K().feel('add');redraw()})}
+    k.closeTop();if(b.id=='mLearn')k.openSettingsAt('games');else if(b.id=='mHist')history(g);else if(b.id=='mLeft')unseen(g);else if(b.id=='mRules')k.openRules();else if(g.M)window.ONLINE.move(g,{do:b.dataset.do},()=>{U.pend=[]});else if(cur()===g&&!g.S.end){job++;finish(g)}})}
 function history(g){const S=g.S,w=K().sheet(`<p class="note" style="margin-bottom:10px">Tap a word to see what it means.</p><ul id="hist">${S.turns.map((x,i)=>`<li${x.w?` data-w="${esc(x.w)}" tabindex="0" role="button"`:''}><span class="n">${i+1}</span>${K().gAv(g,x.p,'sm')}<span class="w">${x.w?esc(x.w):x.kind=='pass'?'<small>Swapped or passed</small>':''}</span><span class="s">${x.kind=='pass'?'0':'+'+x.s+(x.bingo?' ★':'')}</span></li>`).reverse().join('')}</ul>`,{title:'Words played'});
   w.addEventListener('click',e=>{const li=e.target.closest('[data-w]');if(li)K().openWords(li.dataset.w)})}
 // Everything you can't see: the bag and the other racks together, so it gives nothing away.
@@ -192,7 +220,7 @@ function unseen(g){const c={};[...E.FULL].forEach(ch=>c[ch]=(c[ch]||0)+1);[...g.
 function click(e){const id=e.target.closest('button')?.id,g=cur();
   if(id=='gMenu'){menu();return true}
   if(id=='bShow'){U.seen=g.S.turns.length;K().feel('open');redraw();return true}
-  if(id=='bPlay'){play();return true}if(id=='bBack'){recall();return true}if(id=='bMix'){mix();return true}if(id=='bSwap'){openSwap();return true}
+  if(id=='bPlay'){play();return true}if(id=='bBack'){recall();return true}if(id=='bMix'){mix();return true}if(id=='bSwap'){openSwap();return true}if(id=='bHelp'){help();return true}if(id=='bMean'){K().openWords(e.target.closest('button').dataset.w);return true}
   const s=e.target.closest('#bRack [data-s]');if(s){if(!e.detail)tapSlot(+s.dataset.s);return true}// a real tap was handled when the finger lifted; this is a keyboard or screen reader
   return false}
 function key(e){const g=cur();if(!U||covered(g)||e.ctrlKey||e.metaKey||e.altKey)return;const c=U.cur;

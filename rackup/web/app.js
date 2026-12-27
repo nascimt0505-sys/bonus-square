@@ -2,7 +2,7 @@
    To rename the app, change APP here, the two names in index.html, manifest.webmanifest and android strings.xml. */
 (function(){
 'use strict';
-const APP='Scrabbler',VERSION='3.8';
+const APP='Scrabbler',VERSION='3.9';
 const WEB_URL='https://scrabbler-app.vercel.app/',OLD_HOST='rack-up-friends.vercel.app';  // used in invites sent from the Android app
 const MIN_PLAYERS=2,MAX_PLAYERS=4;
 const $=id=>document.getElementById(id);
@@ -82,7 +82,7 @@ const myTheme=k=>k==set.theme||LOOKS.some(l=>l[1].theme==k&&myLook(l))||!LOOKS.s
 
 /* ---------- settings ---------- */
 const SKEY='ru-set',DBKEY='ru-v1';
-const DEF={dv:2,mode:'dark',theme:'dusk',accent:'sage',hue:200,font:'modern',numw:'light',corner:'round',card:'line',size:'m',confetti:true,board:true,crown:true,alerts:true,bingo:true,racks:true,glow:true,motion:'full',lay:'tiles',kp:'m',hand:'right',ko:'phone',timer:0,sound:true,buzz:true,wake:true,zoomin:true,sq:'soft',tile:'maple',conf:'mix',crownk:'gold',pack:'wood',g1:225,g2:320,grich:'mid',gflip:false,fill:'mid',edge:'auto',space:'mid',keys:'tile',bar:'auto',bhints:3,...window.PUZ.defaults};
+const DEF={dv:2,mode:'dark',theme:'dusk',accent:'sage',hue:200,font:'modern',numw:'light',corner:'round',card:'line',size:'m',confetti:true,board:true,crown:true,alerts:true,bingo:true,racks:true,glow:true,motion:'full',lay:'tiles',kp:'m',hand:'right',ko:'phone',timer:0,sound:true,buzz:true,wake:true,zoomin:true,sq:'soft',tile:'maple',conf:'mix',crownk:'gold',pack:'wood',g1:225,g2:320,grich:'mid',gflip:false,fill:'mid',edge:'auto',space:'mid',keys:'tile',bar:'auto',bhelp:99,barr:false,bmean:true,...window.PUZ.defaults};
 // Dusk became the default in 2.1. Settings from before that have no dv: if they still had the old default look, they move to Dusk once.
 const newLook=o=>{if(!o.dv){o.dv=2;const [d]=LOOKS,c=LOOKS.find(l=>l[0]=='Classic');if(Object.keys(c[1]).every(k=>(o[k]??c[1][k])==c[1][k]))Object.assign(o,d[1]);else o.corner??='soft',o.theme??='classic'}return o};
 let set={...DEF};
@@ -93,7 +93,7 @@ try{const o=JSON.parse(localStorage.getItem(KBKEY));if(o)Object.keys(KBDEF).forE
 const optOf=k=>k in KBDEF?KB[k]:set[k];
 function setOpt(k,v){const def=k in KBDEF?KBDEF:DEF;if(typeof def[k]=='number')v=+v;if(def==KBDEF)KB[k]=v;else set[k]=v}
 const saveKB=()=>{try{localStorage.setItem(KBKEY,JSON.stringify(KB))}catch(e){}};
-try{const s=JSON.parse(localStorage.getItem(SKEY));if(s)Object.assign(set,newLook(s))}catch(e){}
+try{const s=JSON.parse(localStorage.getItem(SKEY));if(s){if(s.bhelp===undefined&&s.bhints>=0&&s.bhints!=3)s.bhelp=s.bhints;Object.assign(set,newLook(s))}}catch(e){}
 if(set.lay!=='tiles'&&set.lay!=='list'&&set.lay!=='focus')set.lay='tiles';
 const saveSet=()=>{try{localStorage.setItem(SKEY,JSON.stringify(set))}catch(e){}window.ACCT?.touch()};
 const LOOK_KEYS=['sq','fill','space','keys','motion','lay','kp','hand','font','numw','corner','card','size'];
@@ -391,7 +391,10 @@ const PAGEHTML={
       <button type="button" class="sr" id="sKeys"><span>Put the keyboard back<small>Everything on this phone except number keys and style</small></span><span class="go">›</span></button></div>`],
   games:()=>[ssec('Board game'),`<div class="glass set">${pickrow('sq','Bonus squares','',[['soft','Soft'],['bold','Bright'],['mono','Plain']])}
       ${srow('Zoom in when placing','',tg('zoomin','Zoom in when placing'))}
-      ${pickrow('bhints','Hints per game','Against the computer',[[0,'None'],[3,'3'],[5,'5'],[10,'10']])}</div>`,
+</div>`,
+    ssec('Learning, against the computer'),`<div class="glass set">${srow('Arrange my letters','Puts new tiles into words you can spell',tg('barr','Arrange my letters'))}
+      ${srow('Show what words mean','As you spell them, and after each turn',tg('bmean','Show what words mean'))}
+      ${pickrow('bhelp','Help button','How often it can show you a whole word',[[0,'Off'],[3,'3 times'],[10,'10 times'],[99,'No limit']])}</div>`,
     ssec('All puzzles'),`<div class="glass set">${srow('Puzzles on Home','',tg('pzHome','Puzzles on Home'))}
       ${srow('Clock while playing','',tg('pzClock','Clock while playing'))}</div>`,
     ssec('Each puzzle'),`<div class="glass set">${window.PUZ.GAMES.map(g=>fold('g-'+g.id,g.name,'',window.PUZ.shown(g)?'':'Hidden',()=>`<div class="gopts">${window.PUZ.options(g).map(([k,label,note,,list])=>list?`<div class="sr col"><span>${label}${note?`<small>${note}</small>`:''}</span>${seg(k,list)}</div>`:srow(label,note,tg(k,label))).join('')}</div>`)).join('')}</div>`],
@@ -427,7 +430,7 @@ function renderSettings(still){const pg=SETPAGES[setPage];
   $('vSettings').innerHTML=`<div class="stagger${still===true?' still':''}">`+parts.filter(Boolean).map(stag).join('')+`</div>`+(setPage=='keys'?keysPreview():'');
   R.toggleAttribute('data-keyset',setPage=='keys');if(setPage=='keys'&&!KB.kh){const e=$('s-kh');if(e)e.value=autoKey()}}
 let setFrom='';// where Settings was opened from, when that was an open puzzle
-function openSettingsAt(k,row=''){closeSheets();const from=view;show('settings');setFrom=from=='puzzles'?from:'';goSetPage(k);if(row){openRow=row;renderSettings(true);document.querySelector('.fold.open')?.scrollIntoView({block:'center'})}}
+function openSettingsAt(k,row=''){closeSheets();const from=view;if(from=='game')window.BOARD.leave();show('settings');setFrom=from=='puzzles'||(from=='game'&&G)?from:'';goSetPage(k);if(row){openRow=row;renderSettings(true);document.querySelector('.fold.open')?.scrollIntoView({block:'center'})}}
 function goSetPage(k){if(!k&&setFrom){const v=setFrom;setFrom='';return show(v)}if(k)setTop=scrollY;setPage=k;tryText='';openRow=lookTab='';render(true);scrollTo?.(0,k?0:setTop)}
 $('vSettings').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,k=b.closest('[data-opt]')?.dataset.opt;
   const open={sShare:openShare,sJoin:openJoin,sBackup:openBackup,sRules:openRules,sAbout:openAbout,sUpdate:()=>openUpdate(),sAcct:()=>window.ACCT.open()}[b.id];if(open)return open()
@@ -803,14 +806,22 @@ function openTool(k){if(k=='words')return openWords();
       if(s>=steps||!motionOK()){feel('start');const x=items[win];items.forEach(y=>y.classList.remove('hl'));x.classList.add('hl','win');go.disabled=false;toast(x.querySelector('b').textContent+' goes first!');return}feel('tick');s++;setTimeout(step,50+Math.pow(s/steps,3)*350)};step()})}
 /* word check */
 const LV={A:1,B:3,C:3,D:2,E:1,F:4,G:2,H:4,I:1,J:8,K:5,L:1,M:3,N:1,O:1,P:3,Q:10,R:1,S:1,T:1,U:1,V:4,W:4,X:8,Y:4,Z:10};
-let WL=null,WS=null,wlWait=[],DF=null,dfLoading=false;
+let WL=null,WS=null,wlWait=[],DF=null,dfLoading=false,dfWait=null;
 // Calls back with the list once it is loaded, or with nothing if it can't be.
 function loadWords(cb){if(WL)return cb(WL);wlWait.push(cb);if(wlWait.length>1)return;const done=()=>{const w=wlWait;wlWait=[];w.forEach(f=>f(WL))};
   const s=document.createElement('script');s.src='words.js';s.onload=()=>{WL=window.WORDS.split(' ');WS=new Set(WL);delete window.WORDS;done()};s.onerror=()=>{s.remove();done()};document.head.appendChild(s)}
-function loadDefs(){if(DF||dfLoading)return;dfLoading=true;const s=document.createElement('script');s.src='defs.js';s.onload=()=>{DF={d:window.DEFS,r:window.DREFS};delete window.DEFS;delete window.DREFS;if($('dq'))dsearch()};s.onerror=()=>{dfLoading=false};document.head.appendChild(s)}
-function defHTML(q){if(!DF)return '<p class="note">Loading definitions…</p>';const li=a=>'<ol>'+a.map(x=>{const[p,t]=x.split('|');return `<li>${p?`<span class="pos">${esc(p)}</span>`:''}${esc(t)}</li>`}).join('')+'</ol>';
-  if(DF.d[q])return li(DF.d[q]);const r=DF.r[q];if(r){const[b,note]=r.split('|');return `<p class="via">${esc(q.toUpperCase())}: ${esc(note)}</p>`+(DF.d[b]?`<p class="note" style="margin:6px 0 2px">${esc(b.toUpperCase())}</p>`+li(DF.d[b]):'')}
+function loadDefs(){if(DF||dfLoading)return;dfLoading=true;const s=document.createElement('script');s.src='defs.js';s.onload=()=>{DF={d:window.DEFS,r:window.DREFS};delete window.DEFS;delete window.DREFS;if($('dq'))dsearch();dfWait?.();dfWait=null};s.onerror=()=>{dfLoading=false;s.remove()};document.head.appendChild(s)}
+function defHTML(q){if(!DF)return '<p class="note">Loading definitions…</p>';const li=a=>'<ol>'+a.map(x=>{const[p,t]=x.includes("|")?x.split("|"):["",x];return `<li>${p?`<span class="pos">${esc(p)}</span>`:''}${esc(t)}</li>`}).join('')+'</ol>';
+  if(Object.hasOwn(PLAIN,q))return li([PLAIN[q],...(DF.d[q]||[])]);if(DF.d[q])return li(DF.d[q]);const r=DF.r[q];if(r){const[b,note]=r.split('|');return `<p class="via">${esc(q.toUpperCase())}: ${esc(note)}</p>`+(DF.d[b]?`<p class="note" style="margin:6px 0 2px">${esc(b.toUpperCase())}</p>`+li(DF.d[b]):'')}
   return '<p class="note">No definition available for this word.</p>'}
+// Plain meanings for the commonest little words, where the dictionary starts with something odd (IT as computing, ATE as a goddess).
+const PLAIN={a:'the word used before one thing: a cat, a house',an:'the word a before a vowel sound: an apple',ate:'had some food; the past of eat',it:'the thing already mentioned',he:'that man or boy',she:'that woman or girl',we:'you and I together',me:'the person speaking',my:'belonging to me',us:'you and me, when something happens to us',him:'that man or boy, when something happens to him',her:'that woman or girl, or belonging to her',his:'belonging to him',its:'belonging to it',our:'belonging to us',you:'the person being spoken to',your:'belonging to you',they:'those people or things',them:'those people or things, when something happens to them',their:'belonging to them',who:'which person',what:'which thing',this:'the one here',that:'the one over there',these:'the ones here',those:'the ones over there',and:'joins two things together: salt and pepper',or:'gives a choice: tea or coffee',but:'however; except',if:'in case something happens',so:'for that reason; very',as:'in the same way; while',at:'in a place or at a time: at home, at noon',by:'near; made or done through someone',in:'inside something',on:'touching the top of something; switched to work',of:'belonging to or made from',off:'away from; not switched on',to:'in the direction of',for:'meant to help or be given to',from:'starting at',with:'together; having',up:'to a higher place',no:'not any; the opposite of yes',not:'makes a sentence say the opposite',now:'at this moment',is:'exists or has a quality; a form of be',am:'the form of be used with I',are:'the form of be used with you, we and they',was:'the past of is',were:'the past of are',be:'to exist or to have a quality',been:'a form of be: I have been there',do:'to carry out an action',does:'carries out an action; a form of do',did:'the past of do',done:'finished',go:'to move from one place to another',goes:'moves from one place to another',gone:'no longer here; a form of go',went:'the past of go',come:'to move toward the speaker',came:'the past of come',make:'to build or create something',made:'built or created; the past of make',have:'to own or hold something',has:'owns or holds something; a form of have',had:'owned or held; the past of have',get:'to receive or fetch something',got:'received or fetched; the past of get',give:'to hand something to someone',take:'to pick up and carry away',see:'to notice with your eyes',saw:'a tool with teeth for cutting wood; also the past of see',say:'to speak words',can:'to be able to; also a metal container for food',will:'is going to; also a paper that says who inherits things',may:'is allowed to; might',let:'to allow',put:'to place something somewhere',run:'to move fast on foot',ran:'moved fast on foot; the past of run',sit:'to rest on your bottom, as on a chair',set:'to put in place; also a group of things that belong together',all:'every one; the whole amount',any:'one or some, no matter which',one:'the number 1',two:'the number 2',ten:'the number 10',new:'made or found a short time ago',old:'having lived or existed for a long time',out:'not inside',over:'above; finished',under:'below',here:'in this place',there:'in that place',then:'at that time; next',when:'at what time',where:'in what place',how:'in what way',why:'for what reason',eat:'to put food in your mouth and swallow it',too:'also; more than enough',very:'to a high degree',some:'an amount that is not exact',more:'a larger amount',than:'used to compare two things: taller than me',like:'to enjoy; similar to',use:'to do something with a tool or thing'};
+const ADULT=/\b(sex\w*|copulat\w*|genital\w*|penis|vagina\w*|semen|spermatozoa|orgasm\w*|masturbat\w*|prostitut\w*|erotic\w*|intercourse|obscene|vulgar|offensive|ethnic slur|disparag\w*|derogat\w*|street names?)\b/i;
+// One short meaning of a word, for the board game: {pos, text}, or nothing if there is none. ready() is called if it has to load first.
+function meaning(word,ready){if(!DF){if(ready){loadDefs();dfWait=ready}return null}const q=word.toLowerCase(),r=DF.r[q];
+  const pick=(list,kind)=>{const a=(list||[]).map(x=>x.split('|')),ok=a.filter(x=>!ADULT.test(x[1])),l=ok.length?ok:a,[pos,text]=l.find(x=>x[0]==kind)||l[0]||[];return text?{pos,text:text.replace(/[:;,.\s]+$/,'')}:null};
+  if(Object.hasOwn(PLAIN,q))return {pos:'',text:PLAIN[q]};if(DF.d[q])return pick(DF.d[q]);if(!r)return null;
+  const [b,note]=r.split('|'),o=Object.hasOwn(PLAIN,b)?{text:PLAIN[b]}:pick(DF.d[b],/^plural/.test(note)?'noun':/^(form|past|-ing)/.test(note)?'verb':/^(more|most|in a way|being)/.test(note)?'adj':'');return {pos:'',text:note+(o?': '+o.text:'')}}
 function lower(a,x){let l=0,r=a.length;while(l<r){const m=(l+r)>>1;a[m]<x?l=m+1:r=m}return l}
 function chips(arr,max,label){if(!arr.length)return '';return `<span class="mono more">${label} · ${arr.length>max?'first '+max+' of '+arr.length:arr.length}</span>`+arr.slice(0,max).map(w=>`<button type="button" data-w="${w}">${w.toUpperCase()}</button>`).join('')}
 const getWords=()=>loadWords(l=>{if(!$('dq'))return;if(!l){$('dres').innerHTML='<span class="note">Could not load the word list.</span>';return}dsearch();loadDefs()});
@@ -972,7 +983,7 @@ function boot(){checkWide();applyLook();load();const hash=location.hash||'';
     sw.register('sw.js').then(reg=>document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible'&&now()-look>LOOK_GAP){look=now();reg.update().catch(()=>{})}})).catch(()=>{});
     if(had)sw.addEventListener('controllerchange',()=>setAvail({web:true}))}}// a new version took over behind this page
 /* What account.js needs. */
-const kit={get KB(){return KB},openSettingsAt,uid,gAv,pcol,countUp,loadWords,openWords,openRules,after,finishGame,inGame:()=>view=='game',addGame(g){DB.games.push(g);DB.curId=g.id;openGame(g.id)},openGame,closeSheets,
+const kit={get KB(){return KB},openSettingsAt,meaning,get defsIn(){return !!DF},uid,gAv,pcol,countUp,loadWords,openWords,openRules,after,finishGame,inGame:()=>view=='game',addGame(g){DB.games.push(g);DB.curId=g.id;openGame(g.id)},openGame,closeSheets,
   // for online.js: show a game that isn't one of the saved ones, or draw things again after news
   swap(g){const same=G&&G.id==g.id;if(!same)closeSheets();G=g;mode='turn';view=='game'?renderGame():show('game')},
   finished(g,had){closeSheets();G=g;mode='turn';show('game');window.YOU?.news(had);celebrate(g)},

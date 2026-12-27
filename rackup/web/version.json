@@ -1,10 +1,11 @@
 {
- "code": 28,
- "name": "3.8",
- "size": 3772613,
- "sha256": "f865997e333f58afbc19dba8d00f0397852aa15472a613a745ca1e2f16674f3c",
+ "code": 29,
+ "name": "3.9",
+ "size": 3777457,
+ "sha256": "2f02081b63bfb83b436e9872b7f0c30e1ca8fd3e12cf2bac6703a8eb589135fd",
  "notes": [
-  "Rare Find: seven prompts a day, and the answer nobody else would think of scores most",
-  "Close Call: name something real that matches a number, or guess the number yourself"
+  "Learn as you play the computer: see what each word means as you spell it",
+  "Help button: where to play, a clue, which tiles, or the whole word",
+  "Arrange my letters: turns your rack into words, in Settings > Games"
  ]
 }

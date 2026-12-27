@@ -17,6 +17,8 @@ Change `APP` in `web/app.js`, plus the names in `web/index.html`, `web/manifest.
 
 Each game's choices are listed in `OPTS` in `web/puzzles.js`. A line there adds the switch to Settings > Games and its starting value; read it with `opt(name)`. Every game in `GAMES` also gets a "Show this puzzle" switch. Draw letter keys with `keyboard({enter, key})`, and set `--kx` in `puzzles.css` for a game with three rows of keys, so the board gives way when the keyboard is taller or raised. The keyboard's own settings (`KB` in `web/app.js`, saved as `ru-kb`) stay on the phone and are not synced.
 
+Games against the computer can teach: `board.js` has a Help button (`tip` picks one move a turn, and each hint tells more about it), the meaning of the word being spelled (`lesson`, with `meaning` in `app.js`), and racks sorted into words (`spell` in `engine.js`). The switches are under Settings > Games.
+
 Rare Find and Close Call are in `web/quiz.js` and `web/quiz.css`. Their prompts and answers are in `web/quizdata.js` and their facts in `web/quizfacts.js`; run `node tools/check-quiz.mjs` after changing either. The chosen rounds are saved with a started puzzle, so new prompts never change one that is half finished, but they do reshuffle days nobody has opened yet.
 
 The rules are common puzzle types, but the names, artwork and puzzles are our own. Never copy a newspaper's puzzles, names or look.

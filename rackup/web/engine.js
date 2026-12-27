@@ -95,8 +95,21 @@ function choose(level,all,rack,bagSize,rnd){rnd=rnd||Math.random;if(!all.length)
 // Which tiles a stuck computer player swaps: it keeps the useful ones.
 function swapPick(rack){return [...rack].sort((a,b)=>KEEP[b]-KEEP[a]).slice(2).join('')}
 
+// Whether any word goes on from these letters.
+const starts=(T,w)=>{let n=0;for(const ch of w.toLowerCase()){n=step(T,n,ch.charCodeAt(0)-97);if(!n)return false}return !!T.K[n]};
+/* Sorts a rack into words it can spell by itself: long and well-known ones first, then more from what is left.
+   Gives the words, each with the tiles it uses, and the tiles left over. */
+function spell(T,rack){const memo=new Map(),abc=s=>[...s].sort().join('');
+  const best=r=>{if(memo.has(r))return memo.get(r);const cnt=new Int8Array(27),found=new Map();for(const ch of r)cnt[ch=='?'?26:ch.charCodeAt(0)-65]++;
+    const go=(node,w,t)=>{for(let c=T.K[node];c;c=T.X[c]){const l=T.L[c],ch=String.fromCharCode(l+65);
+        for(const z of cnt[l]?[l]:[26]){if(!cnt[z])continue;cnt[z]--;const w2=w+ch,t2=t+(z==26?'?':ch),e=T.E[c];if(e&&e!=4&&w2.length>1&&!found.has(w2))found.set(w2,{w:w2,t:t2,e});go(c,w2,t2);cnt[z]++}}};
+    go(0,'','');let top={v:0,words:[]};
+    for(const x of found.values()){const v=2*x.w.length**2+[0,-30,3,8][x.e]-(x.t.includes('?')?4:0),rest=best(abc(without(r,x.t)));if(v+rest.v>top.v)top={v:v+rest.v,words:[x,...rest.words]}}
+    memo.set(r,top);return top};
+  const words=best(abc(rack)).words.slice().sort((a,b)=>b.w.length-a.w.length);return {words:words.map(({w,t})=>({w,t})),rest:abc(without(rack,words.map(x=>x.t).join('')))}}
+
 /* Leftover tiles at the end. Everyone loses their own; whoever went out also gains what the others held. */
 function leftovers(racks){const v=racks.map(r=>[...r].reduce((a,c)=>a+val(c),0)),sum=v.reduce((a,b)=>a+b,0),out=racks.findIndex(r=>!r.length);return v.map((x,i)=>i==out?sum:x?-x:0)}
-const api={N,MID,RACK,VAL,FULL,SQ,EMPTY,isBlank,val,shuffle,deal,without,put,read,tree,has,moves,choose,swapPick,leftovers,LEVELS};
+const api={N,MID,RACK,VAL,FULL,SQ,EMPTY,isBlank,val,shuffle,deal,without,put,read,tree,has,moves,choose,swapPick,starts,spell,leftovers,LEVELS};
 if(typeof module=='object')module.exports=api;else root.ENGINE=api;
 })(typeof window=='object'?window:globalThis);
