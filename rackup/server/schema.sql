@@ -75,3 +75,23 @@ create table if not exists friends (
 create unique index if not exists friends_pair on friends (least(asker,asked), greatest(asker,asked));
 create index if not exists friends_asked on friends (asked);
 create index if not exists friends_asker on friends (asker);
+-- An online game between two friends. The bag and racks stay here: each phone is only told its own rack.
+create table if not exists matches (
+  id uuid primary key default gen_random_uuid(),
+  p0 uuid not null references users on delete cascade,  -- started the game and plays first
+  p1 uuid not null references users on delete cascade,
+  cur int not null default 0,      -- whose turn: 0 or 1
+  cells text not null,             -- the board, see web/engine.js
+  bag text not null,
+  racks jsonb not null,
+  turns jsonb not null default '[]',
+  skips int not null default 0,    -- turns in a row without a word
+  last jsonb not null default '[]',
+  over text,                       -- how it ended: out, pass, resign or quiet
+  adj jsonb,                       -- points added or taken off at the end
+  created timestamptz not null default now(),
+  updated timestamptz not null default now(),
+  check (p0 <> p1)
+);
+create index if not exists matches_p0 on matches (p0, updated);
+create index if not exists matches_p1 on matches (p1, updated);

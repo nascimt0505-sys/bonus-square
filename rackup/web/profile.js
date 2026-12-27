@@ -130,7 +130,7 @@ function collection(k){const c=COLL[k],l=c.list(),s=ST.s,on=chosen(c),yes=l.filt
 const FKEY='ru-friends',IKEY='ru-invite';
 let FR=null,frAt=0,frBusy=false,frErr='';
 const loadFr=()=>{const f=get(FKEY);FR=f&&window.ACCT?.me&&f.of==window.ACCT.me.id?f:null};
-const keep=r=>{FR={of:window.ACCT.me.id,friends:r.friends||[],asks:r.asks||[],sent:r.sent||[]};frAt=now();frErr='';put(FKEY,FR)};
+const keep=r=>{FR={of:window.ACCT.me.id,friends:r.friends||[],asks:r.asks||[],sent:r.sent||[]};frAt=now();frErr='';put(FKEY,FR);K.setupAgain()};
 const redraw=()=>{if(K.inView()&&(!page||page=='friends'||page=='friend')){const v=$('frN')?.value,f=document.activeElement?.id=='frN';K.render();if(v&&$('frN')){$('frN').value=v}if(f)$('frN')?.focus()}};
 async function ask(path,body,done){const who=window.ACCT?.me;if(!who||frBusy)return;frBusy=true;
   try{const r=await window.ACCT.api(path,body);if(window.ACCT.me!==who)return;keep(r);if(friend)friend=FR.friends.find(f=>f.id==friend.id)||null;done?.(r)}
@@ -196,7 +196,7 @@ $('vPlayers').addEventListener('submit',e=>{e.preventDefault();
   else if(e.target.id=='frF'){const n=$('frN').value.trim().replace(/^@/,'');if(!n)return $('frN').focus();const was=FR?.friends.length||0;
     ask('friends/add',{username:n},r=>{INV='';dropInvite();$('frN')&&($('frN').value='');feel('add');toast(r.friends.length>was?'You are friends now':'Request sent to '+n)})}});
 
-window.YOU={render,reset,back,click,stats,awards,owns,earned,news,sendCard,
+window.YOU={friends(){refresh();return FR?FR.friends:null},openFriends(){window.RU.show('players');go('friends')},render,reset,back,click,stats,awards,owns,earned,news,sendCard,
   signedIn(){loadFr();frAt=0;if(!openInvite())redraw()},
   signedOut(){FR=null;frAt=0;frErr='';sent='';friend=null;put(FKEY,null);if(page=='friend')page='friends'},
   // account.js has loaded: show who is waiting, and open an invite link.

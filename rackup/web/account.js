@@ -69,11 +69,11 @@ async function run(){const who=me;state='busy';paint();
   catch(e){if(me!==who)return false;const m=e.message;
     if(m=='signed_out'){drop();toast('You were signed out. Your games are still on this phone.');K.refresh(new Set());return false}
     state=m=='offline'?'offline':m=='full'||m=='storage'?'full':'error';if(state=='error')console.error(e);return false}}
-function drop(){window.YOU?.signedOut();me=null;put(AKEY,null);put(SKEY,null);shadow={};rev=0;state='idle'}
+function drop(){window.YOU?.signedOut();me=null;window.ONLINE?.signedOut();put(AKEY,null);put(SKEY,null);shadow={};rev=0;state='idle'}
 
 /* ---------- signing in ---------- */
 async function signedIn(r){me={token:r.token,email:r.email,name:r.name,username:r.username,id:Math.random().toString(36).slice(2)};put(AKEY,me);put(SKEY,null);readShadow();writeShadow();feel('add');while($('acctS'))closeTop();
-  const n=window.RU.DB.games.length;K.refresh(new Set());toast('Signed in. Saving your games…');window.YOU?.signedIn();
+  const n=window.RU.DB.games.length;K.refresh(new Set());toast('Signed in. Saving your games…');window.YOU?.signedIn();window.ONLINE?.signedIn();
   if(await sync()){const m=window.RU.DB.games.length;toast(m>n?`Signed in. ${m-n} saved game${m-n==1?'':'s'} added to this phone.`:'Signed in. Your games are saved online.')}}
 const b64=u=>btoa(String.fromCharCode(...u)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
 async function leaveFor(p){const secret=b64(crypto.getRandomValues(new Uint8Array(32)));
@@ -136,7 +136,7 @@ function openAccount(wantName){const w=sheet('<div id="acctS"></div>',{title:'Yo
     else if(id=='adGo'){busy=true;draw();try{await call('delete-account',{},me.token);drop();closeTop();K.refresh(new Set());toast('Account deleted. Your games are still on this phone.')}catch(x){busy=false;msg=why(x.message);draw()}}})}
 
 // Calls for friends, made as the signed-in person.
-async function api(path,body){const who=me;try{return await call(path,body,who?.token)}catch(e){if(e.message=='signed_out'&&me===who&&me){drop();K.refresh(new Set())}throw Error(why(e.message))}}
+async function api(path,body){const who=me;try{return await call(path,body,who?.token)}catch(e){if(e.message=='signed_out'&&me===who&&me){drop();K.refresh(new Set())}throw Object.assign(Error(why(e.message)),{code:e.message})}}
 window.ACCT={touch,row,open,sync,api,addName:()=>openAccount(true),get me(){return me},get state(){return state}};
 readShadow();
 const resume=window.onAppResume;window.onAppResume=()=>{resume?.();lookForReturn();if(me)sync()};

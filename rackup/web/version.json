@@ -1,10 +1,10 @@
 {
- "code": 22,
- "name": "3.2",
- "size": 3609881,
- "sha256": "4941fc24e0456232848b02ce6d2ae1b7f80e2e770df1f48080f6860c41f9786f",
+ "code": 23,
+ "name": "3.3",
+ "size": 3615451,
+ "sha256": "b36ae5385152838a52cfa10c08f81027ac1aca2f2b6dc1376dcfaf01ff117ea8",
  "notes": [
   "Three more daily puzzles: Fours, Word Trails and Quick Cross, a small crossword",
-  "Six puzzles arrived in 3.1: Hidden Word, Petals, Sudoku, Domino Fit, Four Sides and Layers"
+  "That makes nine free puzzles a day, on Home under Puzzles"
  ]
 }

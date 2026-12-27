@@ -158,6 +158,39 @@ test('friends: ask, accept, what each side can see, and remove', async () => {
   assert.equal((await post('friends', {})).status, 401); assert.equal((await post('friends/accept', { id: "x'" }, a)).status, 400); assert.equal((await post('card', { card: [] }, a)).status, 400);
   await sql.query(`update scrabbler.users set username=null where username='Fr_B'`); assert.equal((await post('friends/add', { username: 'fr_a' }, b)).error, 'need_username');
 });
+test('online games: only friends, hidden racks, checked moves, and every way to end', async () => {
+  const mk = async n => (await post('auth/signup', { email: n + '@m.co', username: n, password: 'hunter22x' })).token;
+  const [a, b, c] = [await mk('m_a'), await mk('m_b'), await mk('m_c')], one = async (id, t) => (await post('match', { id }, t)).list[0];
+  assert.equal((await post('match/new', { username: 'm_b' }, a)).error, 'not_friends');
+  await post('friends/add', { username: 'm_b' }, a); assert.equal((await post('match/new', { username: 'm_b' }, a)).error, 'not_friends'); await post('friends/add', { username: 'm_a' }, b);
+  const start = async () => (await post('match/new', { username: 'M_B' }, a)).list[0], fix = (id, o) => sql.query('update scrabbler.matches set ' + Object.keys(o).map((k, i) => k + '=$' + (i + 2)).join() + ' where id=$1', [id, ...Object.values(o).map(v => typeof v === 'object' ? JSON.stringify(v) : v)]);
+  let g = await start(); const { id } = g; assert.deepEqual([g.me, g.cur, g.rack.length, g.bag, g.foeTiles, g.foe.username, g.left], [0, 0, 7, 86, 7, 'm_b', undefined]);
+  let o = await one(id, b); assert.equal(o.me, 1); assert.notEqual(JSON.stringify(o).includes(g.rack) && o.rack !== g.rack, true); assert.equal((await one(id, b)).left, undefined);
+  assert.equal((await post('match', { id }, c)).error, 'gone'); assert.equal((await post('match/play', { id, n: 0, do: 'pass' }, c)).error, 'gone'); assert.equal((await post('match', { id })).status, 401);
+  assert.equal((await post('match/play', { id, n: 0, do: 'pass' }, b)).error, 'not_your_turn');
+  await fix(id, { racks: ['CATSEE?', 'AAAAAAA'] });
+  const play = (n, tiles, t) => post('match/play', { id, n, do: 'play', tiles }, t);
+  assert.equal((await play(0, [[111, 'C'], [112, 'X']], a)).error, 'not_your_tiles'); assert.equal((await play(0, [[1, 'C'], [2, 'A']], a)).error, 'bad_move'); assert.equal((await play(0, [[111, 'C'], [112, 'T']], a)).error, 'bad_word');
+  for (const bad of [null, [], 'CAT', [[111, 'CA']], [[-1, 'C']], [[111.5, 'C']], [[111, 'C'], [111, 'A']], [['112', 'C']], [[112, '.']]]) assert.equal((await play(0, bad, a)).status, 400);
+  g = (await play(0, [[111, 'C'], [112, 'A'], [113, 'T']], a)).list[0]; assert.deepEqual([g.cur, g.turns.length, g.turns[0].s, g.turns[0].w, g.rack.length, g.bag, g.cells.slice(111, 114)], [1, 1, 10, 'CAT', 7, 83, 'CAT']);
+  assert.equal((await play(0, [[114, 'S']], a)).error, 'moved'); assert.equal((await play(1, [[114, 'S']], a)).error, 'not_your_turn');
+  assert.equal((await post('match/play', { id, n: 1, do: 'swap', tiles: 'Z' }, b)).error, 'not_your_tiles');
+  o = (await post('match/play', { id, n: 1, do: 'swap', tiles: 'AAA' }, b)).list[0]; assert.deepEqual([o.rack.length, o.bag, o.cur], [7, 83, 0]);
+  // two sends of the same turn at once: one wins
+  await fix(id, { racks: ['S??????', 'AAAAAAA'] }); const two = await Promise.all([play(2, [[114, 'S']], a), play(2, [[114, 'S']], a)]); assert.deepEqual(two.map(r => r.error || 'ok').sort(), ['moved', 'ok']);
+  // going out ends it and hands over the other player's points
+  await fix(id, { racks: ['AAQ', 'A'], bag: '', cur: 1, skips: 0 }); o = (await play(3, [[97, 'A']], b)).list[0];
+  assert.deepEqual([o.over, o.adj, o.left], ['out', [-12, 12], ['AAQ', '']]); assert.equal((await post('match/play', { id, n: 4, do: 'pass' }, a)).error, 'over');
+  // four turns without a word
+  g = await start(); for (let n = 0; n < 4; n++) o = await post('match/play', { id: g.id, n, do: 'pass' }, n % 2 ? b : a); assert.equal(o.list[0].over, 'pass'); assert.ok(o.list[0].adj.every(x => x <= 0));
+  // giving up from in front still loses; a quiet game can be ended only after a week
+  g = await start(); await fix(g.id, { turns: [{ p: 0, kind: 'play', s: 50, t: 1 }, { p: 1, kind: 'play', s: 20, t: 2 }] }); o = (await post('match/play', { id: g.id, n: 2, do: 'resign' }, a)).list[0]; assert.deepEqual([o.over, o.adj], ['resign', [-31, 0]]);
+  g = await start(); assert.equal((await post('match/play', { id: g.id, n: 0, do: 'end' }, b)).error, 'too_soon'); await fix(g.id, { updated: new Date(Date.now() - 8 * 864e5) }); assert.equal((await post('match/play', { id: g.id, n: 0, do: 'end' }, a)).error, 'too_soon'); assert.equal((await post('match/play', { id: g.id, n: 0, do: 'end' }, b)).list[0].over, 'quiet');
+  // the list only sends what changed, and names the games still going
+  let l = await post('match', {}, a); assert.equal(l.list.length, 4); assert.equal(l.on.length, 0); await sql.query(`update scrabbler.matches set updated=now()-interval '1 minute'`);
+  for (let i = 0; i < 5; i++) await start(); assert.equal((await post('match/new', { username: 'm_a' }, b)).error, 'too_many_pair'); l = await post('match', { since: l.at }, b); assert.deepEqual([l.list.length, l.on.length], [5, 5]);
+  await post('delete-account', {}, b); assert.equal((await post('match', {}, a)).list.length, 0);
+});
 test('guessing a password is cut off', async () => {
   let last; for (let i = 0; i < 11; i++) last = await post('auth/password', { login: 'pw@x.co', password: 'guess' + i }); assert.equal(last.error, 'too_many');
 });
