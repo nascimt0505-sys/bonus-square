@@ -1,10 +1,10 @@
 {
- "code": 30,
- "name": "3.10",
- "size": 3988755,
- "sha256": "9119ac76bd4691266faf98200b4929a7c2f2725908a84d356d85e2ab84a93db8",
+ "code": 31,
+ "name": "3.11",
+ "size": 3990375,
+ "sha256": "4ec57d6486758868eb5c30d1141ba3d21024dc6de7be8414a14a922dee6acfbf",
  "notes": [
-  "Hear how a word is said: tap the speaker in Word check, twice for slow",
-  "An easy spelling shows how to say it, like KAM-ee-oh"
+  "Rare Find and Close Call fix your spelling, or ask what you meant",
+  "Turn autocorrect off in Settings, Games"
  ]
 }

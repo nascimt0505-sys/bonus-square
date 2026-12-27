@@ -396,7 +396,7 @@ Woodrow Wilson=wilson;2;1913
 Warren G. Harding=harding=warren harding;4;1921
 Calvin Coolidge=coolidge;3;1923
 Herbert Hoover=hoover;3;1929
-Franklin D. Roosevelt=fdr=franklin roosevelt=franklin delano roosevelt;1;1933
+Franklin D. Roosevelt=roosevelt=fdr=franklin roosevelt=franklin delano roosevelt;1;1933
 Harry S. Truman=truman=harry truman;2;1945
 Dwight D. Eisenhower=eisenhower=dwight eisenhower=ike;2;1953
 John F. Kennedy=jfk=kennedy=john kennedy;1;1961
