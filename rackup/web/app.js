@@ -2,7 +2,7 @@
    To rename the app, change APP here, the two names in index.html, manifest.webmanifest and android strings.xml. */
 (function(){
 'use strict';
-const APP='Scrabbler',VERSION='3.1';
+const APP='Scrabbler',VERSION='3.2';
 const WEB_URL='https://scrabbler-app.vercel.app/',OLD_HOST='rack-up-friends.vercel.app';  // used in invites sent from the Android app
 const MIN_PLAYERS=2,MAX_PLAYERS=4;
 const $=id=>document.getElementById(id);
@@ -259,6 +259,7 @@ function renderHome(){
   if(NET.role=='guest'&&NET.rg){const g=NET.rg;
     o+=stag(`<button type="button" class="cont" id="contLive"><div class="row"><span class="mono"><span class="live-dot"></span>Live · ${esc(NET.code)}</span></div><b>${g.S.end?'Game over':'Watching '+esc(g.S.players.join(', '))}</b>${raceHTML(g)}</button>`,i++)}
   if(cur)o+=stag(`<button type="button" class="cont" data-open="${cur.id}"><div class="row"><span class="mono">${NET.role=='host'&&NET.rg&&NET.rg.id==cur.id?'<span class="live-dot"></span>Live · ':''}Continue</span><span class="mono">${roundLabel(cur)}</span></div><b>${esc(cur.S.players[cur.S.cur])}'s turn</b>${raceHTML(cur)}</button>`,i++);
+  const onl=window.ONLINE?.home();if(onl)o+=stag(onl,i++);
   o+=stag(`<button type="button" class="big ${cur?'glass':'pri'} start" data-new>New game</button>`,i++);
   if(window.PUZ)o+=stag(window.PUZ.card(),i++);
   o+=stag(`<div class="tools">${[['words','book','Word check'],['pick','pick',"Who's first"]].map(([k,ic,l])=>`<button type="button" class="tool" data-tool="${k}">${ico(ic)}<span>${l}</span></button>`).join('')}<button type="button" class="tool" id="joinBtn">${ico('link')}<span>Join a game</span></button></div>`,i++);
@@ -679,12 +680,13 @@ let SU=null;
 function openSetup(){closeSheets();const last=DB.games.slice().sort((a,b)=>b.upd-a.upd)[0];
   let pids=last?last.S.pids.filter(prof).slice(0,MAX_PLAYERS):[];if(!pids.length){const me=DB.profiles.find(p=>p.me);if(me)pids=[me.id]}
   const me=DB.profiles.find(p=>p.me)?.id||pids[0]||DB.profiles[0]?.id||null,cpu=last?.B?.bots.find(Boolean);
-  SU={pids,online:false,where:last?.B?'app':'table',vs:last?.B&&!cpu?'pass':'cpu',lv:cpu||'easy',me};const w=sheet('',{title:'New game'});w.id='setupS';renderSetup();
+  SU={pids,online:false,where:last?.B?'app':'table',vs:last?.M?'net':last?.B&&!cpu?'pass':'cpu',foe:last?.M?.foe,lv:cpu||'easy',me};const w=sheet('',{title:'New game'});w.id='setupS';renderSetup();
   w.addEventListener('click',setupClick);w.addEventListener('keydown',e=>{if(e.target.id=='npName'&&e.key=='Enter'){e.preventDefault();addNewName()}})}
 function renderSetup(){const w=$('setupS');if(!w)return;const sel=SU.pids.map(prof).filter(Boolean),rest=DB.profiles.filter(p=>!SU.pids.includes(p.id)).map(p=>[p,pstats(p).gs.length]).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
   const ok=sel.length>=MIN_PLAYERS,more=sel.length<MAX_PLAYERS;
   const two=(k,o)=>`<div class="pickseg" role="group">${o.map(([v,l])=>`<button type="button" data-su="${k}" data-v="${v}" aria-pressed="${SU[k]==v}">${l}</button>`).join('')}</div>`,app=SU.where=='app';
-  const top=two('where',[['table','Keep score'],['app','Play in the app']])+(app?two('vs',[['cpu','The computer'],['pass','Pass the phone']]):'');
+  const top=two('where',[['table','Keep score'],['app','Play in the app']])+(app?two('vs',[['cpu','Computer'],['net','Friend online'],['pass','Pass phone']]):'');
+  if(app&&SU.vs=='net'){w.querySelector('.body').innerHTML=top+window.ONLINE.setup(SU.foe);return}
   if(app&&SU.vs=='cpu'){w.querySelector('.body').innerHTML=top+cpuSetup();return}
   w.querySelector('.body').innerHTML=top+`<p class="note">${app?`${MIN_PLAYERS} to ${MAX_PLAYERS} people share this phone. Tiles stay hidden between turns.`:`For a real board on the table. ${MIN_PLAYERS} to ${MAX_PLAYERS} players, in turn order.`}</p>
     <div class="sel" style="margin-top:12px">${sel.map((p,i)=>`<div class="selp"><span class="n">${i+1}</span>${pAv(p)}<b>${esc(p.name)}</b><span class="row" style="gap:4px">${i>0?`<button type="button" class="x" data-up="${i}" aria-label="Move ${esc(p.name)} up">↑</button>`:''}<button type="button" class="x" data-rm="${i}" aria-label="Remove ${esc(p.name)}">✕</button></span></div>`).join('')}</div>
@@ -708,7 +710,7 @@ function setupClick(e){const b=e.target.closest('button');if(!b)return;
   else if(b.dataset.su)SU[b.dataset.su]=b.dataset.v;
   else if(b.id=='suStart')return startSetup();
   else return;renderSetup()}
-function startSetup(){const s=SU;if(s.where=='app'&&s.vs=='cpu'){if(!prof(s.me)){const i=$('npName'),n=(i?.value||'').trim();if(!n)return i?.focus();const p=profileFor(n);p.me=!DB.profiles.some(x=>x.me);s.me=p.id}
+function startSetup(){const s=SU;if(s.where=='app'&&s.vs=='net')return window.ONLINE.start(s.foe);if(s.where=='app'&&s.vs=='cpu'){if(!prof(s.me)){const i=$('npName'),n=(i?.value||'').trim();if(!n)return i?.focus();const p=profileFor(n);p.me=!DB.profiles.some(x=>x.me);s.me=p.id}
     closeSheets();return window.BOARD.start(Math.random()<.5?[s.me,{bot:s.lv}]:[{bot:s.lv},s.me])}
   closeSheets();return s.where=='app'?window.BOARD.start(s.pids):newGame(s.pids,s.online)}
 /* game menu */
@@ -797,7 +799,7 @@ function openRules(){sheet(`<div class="rules"><p class="lead">Make words on the
   <h3>Tile values</h3><div>${[['1','A E I L N O R S T U'],['2','D G'],['3','B C M P'],['4','F H V W Y'],['5','K'],['8','J X'],['10','Q Z'],['0','Blank (2 in the bag)']].map(([a,b])=>`<div class="vrow"><b>${a}</b><span>${b}</span></div>`).join('')}</div></div>`,{title:'How to play and score'})}
 function openAbout(){sheet(`<div class="about"><p><b>${APP} ${VERSION}</b>. A score keeper and board game for Scrabble nights with friends, with daily puzzles.</p>
   <p><b>Privacy.</b> No ads and no tracking. You don't need an account, and without one your games and players stay on your phone.</p>
-  <p>If you <b>sign in</b>, your games, player names and settings are saved online so your other phones can have them, along with your username and email address. Your password is stored scrambled, so nobody can read it. If you use Google or Discord, your name and account number there are saved instead. They are stored with Neon, and the site runs on Vercel. Other people using the app can't see them, but whoever runs Scrabbler could. If you <b>add a friend</b>, the two of you can see each other's username, picture, level, play style, stats and awards, but not your games or the people you play with. Someone you ask sees your username, picture and level. <b>Delete account</b> in Settings removes all of it at once.</p>
+  <p>If you <b>sign in</b>, your games, player names and settings are saved online so your other phones can have them, along with your username and email address. Your password is stored scrambled, so nobody can read it. If you use Google or Discord, your name and account number there are saved instead. They are stored with Neon, and the site runs on Vercel. Other people using the app can't see them, but whoever runs Scrabbler could. If you <b>add a friend</b>, the two of you can see each other's username, picture, level, play style, stats and awards, but not your games or the people you play with. Someone you ask sees your username, picture and level. If you <b>play a friend online</b>, that game is kept online too, and the two of you see its board, words and scores, but never each other's tiles. <b>Delete account</b> in Settings removes all of it at once.</p>
   <p>If you choose <b>Share live</b> or <b>Join a friend's game</b>, the game's player names and scores go through a free public relay server (HiveMQ or EMQX) under a random 6-letter code, so friends with the code can see them. Board photos are never saved online or sent anywhere unless you share one. The Android app looks for updates on ${new URL(WEB_URL).host} when you open it, which you can turn off in Settings. Nothing else is sent.</p>
   <p><b>Credits.</b> Word list: ENABLE (public domain). The computer players' vocabulary and the common words in puzzles come from SCOWL, copyright 2000-2016 by Kevin Atkinson, used with permission and provided as is without warranty. Definitions: Open English WordNet (CC BY 4.0). Fonts: Manrope and JetBrains Mono (SIL Open Font License).</p>
   <p class="note">Scrabble® is a trademark of Hasbro, Inc. in the US and Canada and of Mattel elsewhere. ${APP} is an unofficial fan-made app and is not affiliated with or endorsed by them.</p></div>`,{title:'About'})}
@@ -925,7 +927,12 @@ function boot(){checkWide();applyLook();load();const hash=location.hash||'';
     sw.register('sw.js').then(reg=>document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible'&&now()-look>LOOK_GAP){look=now();reg.update().catch(()=>{})}})).catch(()=>{});
     if(had)sw.addEventListener('controllerchange',()=>setAvail({web:true}))}}// a new version took over behind this page
 /* What account.js needs. */
-const kit={uid,gAv,pcol,countUp,loadWords,openWords,openRules,after,finishGame,inGame:()=>view=='game',addGame(g){DB.games.push(g);DB.curId=g.id;openGame(g.id)},
+const kit={uid,gAv,pcol,countUp,loadWords,openWords,openRules,after,finishGame,inGame:()=>view=='game',addGame(g){DB.games.push(g);DB.curId=g.id;openGame(g.id)},openGame,closeSheets,
+  // for online.js: show a game that isn't one of the saved ones, or draw things again after news
+  swap(g){const same=G&&G.id==g.id;if(!same)closeSheets();G=g;mode='turn';view=='game'?renderGame():show('game')},
+  finished(g,had){closeSheets();G=g;mode='turn';show('game');window.YOU?.news(had);celebrate(g)},
+  boardAgain(){if(view=='game'&&G?.M&&!G.S.end)renderGame()},home(){closeSheets();G=null;show('home')},setupAgain(){if($('setupS'))renderSetup()},
+  homeAgain(){if(view=='home'){renderHome();$('vHome').firstElementChild.classList.add('still')}},
   $,esc,sheet,closeTop,toast,oops,feel,tidy,okId,store,golink,WEB_URL,OLD_HOST,
   playing:id=>!!(G&&!G.remote&&G.id==id&&view=='game'&&!G.S.end)||(NET.role=='host'&&NET.rg?.id==id),
   forget(id){DB.games=DB.games.filter(g=>g.id!=id);if(DB.curId==id)DB.curId=null;if(G&&!G.remote&&G.id==id){G=null;if(view=='game'){closeSheets();show('home')}}},

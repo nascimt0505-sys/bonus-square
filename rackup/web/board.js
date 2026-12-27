@@ -19,7 +19,7 @@ function ready(cb){if(T)return cb();waiting.push(cb);if(waiting.length>1)return;
 
 /* ---------- starting and saving ---------- */
 // Checks the board part of a game that came from somewhere else. Anything odd and it is dropped, leaving the scores.
-function tidy(g){const B=g.B;if(!B)return;const n=g.S.players.length,str=(v,re)=>typeof v=='string'&&re.test(v);
+function tidy(g){if(g.M){if(/^[\w.]{3,20}$/.test(g.M.foe))g.M={foe:g.M.foe};else delete g.M}const B=g.B;if(!B)return;const n=g.S.players.length,str=(v,re)=>typeof v=='string'&&re.test(v);
   if(!str(B.cells,/^[.A-Za-z]{225}$/)||!str(B.bag,/^[A-Z?]{0,100}$/)||!Array.isArray(B.racks)||B.racks.length!=n||!B.racks.every(r=>str(r,/^[A-Z?]{0,7}$/))||!Array.isArray(B.bots)||B.bots.length!=n){delete g.B;return}
   const int=(v,max)=>Number.isInteger(v)&&v>=0?Math.min(v,max):0;
   g.B={cells:B.cells,bag:B.bag,racks:B.racks.slice(),bots:B.bots.map(b=>BOTS[b]?b:''),skips:int(B.skips,99),hints:int(B.hints,99),last:Array.isArray(B.last)?B.last.filter(i=>Number.isInteger(i)&&i>=0&&i<225).slice(0,7):[]}}
@@ -29,14 +29,14 @@ function start(who){const k=K(),ps=who.map(w=>w.bot?null:k.prof(w)),d=E.deal(who
     S:{players:who.map((w,i)=>w.bot?BOTS[w.bot].name:ps[i].name),pids:who.map(w=>w.bot?'bot-'+w.bot:w),cur:0,turns:[],end:null}};
   if(isCpu(g)){g.S.cols=who.map((w,i)=>w.bot?BOTS[w.bot].col:k.PAL[ps[i].c%k.PAL.length]);g.S.ems=who.map((w,i)=>w.bot?'':ps[i].e||'');g.S.avs=who.map((w,i)=>w.bot?BOTS[w.bot].art:ps[i].a||'')}
   k.addGame(g);k.feel('start');ready(()=>{})}
-function again(g){const who=g.S.pids.map((id,i)=>g.B.bots[i]?{bot:g.B.bots[i]}:K().prof(id)?id:K().profileFor(g.S.players[i]).id);
+function again(g){if(g.M)return window.ONLINE.start(g.M.foe);const who=g.S.pids.map((id,i)=>g.B.bots[i]?{bot:g.B.bots[i]}:K().prof(id)?id:K().profileFor(g.S.players[i]).id);
   who.push(who.shift());start(who)}// whoever went second starts the next one
 // How this player has done against each computer player.
 function record(pid){const out={};window.RU.DB.games.forEach(g=>{if(!isCpu(g)||!g.S.end||!g.S.pids.includes(pid))return;const b=g.B.bots.find(Boolean),r=window.RU.ranking(g),me=g.S.pids.indexOf(pid),o=out[b]||(out[b]=[0,0]);if(r.w.length==1)o[r.w[0]==me?0:1]++});return out}
 
 /* ---------- what is on screen but not played yet ---------- */
 let U=null;// {id, n, slots:[letters in rack order], pend:[{i,s,ch}], sel, cur, seen, z}
-const seat=g=>{const B=g.B;return alone(B)?B.bots.indexOf(''):g.S.cur};
+const seat=g=>{const B=g.B;return g.M?g.M.me:alone(B)?B.bots.indexOf(''):g.S.cur};
 function sync(g){const n=g.S.turns.length,me=seat(g);
   if(!U||U.id!=g.id)U={id:g.id,n:-1,z:{k:1,x:0,y:0},seen:-1};
   const slots=[...g.B.racks[me]];
@@ -47,9 +47,9 @@ function sync(g){const n=g.S.turns.length,me=seat(g);
   U.me=me;if(U.cur&&g.B.cells[U.cur.i]!='.')U.cur=null;
   if(U.n!=n){U.fresh=U.n>=0&&n==U.n+1&&g.S.turns[n-1].p!=me;U.n=n}}
 const at=i=>U.pend.find(p=>p.i==i),usedSlot=s=>U.pend.some(p=>p.s==s);
-const myTurn=g=>!g.S.end&&g.S.cur==U.me&&!g.B.bots[g.S.cur];
-const covered=g=>!alone(g.B)&&U.seen!=g.S.turns.length;
-const saveRack=g=>{g.B.racks[U.me]=U.slots.join('');K().store()};
+const myTurn=g=>!g.S.end&&!(g.M&&window.ONLINE.sending)&&g.S.cur==U.me&&!g.B.bots[g.S.cur];
+const covered=g=>!g.M&&!alone(g.B)&&U.seen!=g.S.turns.length;
+const saveRack=g=>{const s=g.B.racks[U.me]=U.slots.join('');g.M?window.ONLINE.keepOrder(g.M.id,s):K().store()};
 function judge(g){if(!U.pend.length)return null;const v=E.read(g.B.cells,U.pend.map(p=>[p.i,p.ch]));if(v.err)return v;
   if(T){v.bad=v.words.filter(w=>!E.has(T,w.w)).map(w=>w.w)}else v.wait=true;return v}
 const SAY={line:'Keep your tiles in one straight line.',gap:'There is a gap between your tiles.',middle:'The first word has to cover the middle square.',short:'The first word needs two letters or more.',touch:'Your word has to touch one on the board.',taken:'That square is taken.'};
@@ -67,8 +67,11 @@ function status(g,v){const S=g.S,B=g.B,x=S.turns[S.turns.length-1];
   if(v){if(v.err)return `<span class="soft">${SAY[v.err]}</span>`;if(v.wait)return '<span class="soft">Loading the word list…</span>';
     if(v.bad.length)return `<b class="no">${esc(v.bad[0])}</b> is not in the word list`;return v.words.map(w=>`<b>${esc(w.w)}</b> <span class="soft">${w.s}</span>`).join(', ')+(v.bingo?' <span class="soft">+50 for all seven</span>':'')}
   if(B.bots[S.cur])return `<span class="soft">${esc(S.players[S.cur])} is thinking<i class="dots"><i></i><i></i><i></i></i></span>`;
+  const wait=g.M&&S.cur!=U.me?` <span class="soft">Waiting for ${esc(S.players[S.cur])}.</span>`:'';
+  if(g.M&&window.ONLINE.sending)return '<span class="soft">Sending your turn…</span>';
+  if(!x&&wait)return wait;
   if(!x)return '<span class="soft">Drag tiles onto the board. The first word covers the star.</span>';
-  return `<span class="soft">${x.p==U.me?'You':esc(S.players[x.p])}</span> ${turnWords(x)}${x.bingo?' ★':''}`}
+  return `<span class="soft">${x.p==U.me?'You':esc(S.players[x.p])}</span> ${turnWords(x)}${x.bingo?' ★':''}${wait?'.'+wait:''}`}
 function strip(g){const S=g.S,t=window.RU.totals(g);return `<div class="bps" data-n="${S.players.length}">${S.players.map((n,i)=>`<div class="bp1${i==S.cur?' on':''}" style="--pc:${K().pcol(g,i)}">${K().gAv(g,i,'sm')}<span>${esc(n)}</span><b class="num" data-cv="${t[i]}" data-ck="${g.id}:${i}">${t[i]}</b></div>`).join('')}</div>`}
 function foot(g){const B=g.B,v=judge(g),ok=!!(v&&!v.err&&!v.wait&&!v.bad.length);
   if(covered(g)){const x=g.S.turns[g.S.turns.length-1],n=esc(g.S.players[g.S.cur]);
@@ -78,7 +81,7 @@ function foot(g){const B=g.B,v=judge(g),ok=!!(v&&!v.err&&!v.wait&&!v.bad.length)
   <div class="brack" id="bRack">${U.slots.map((ch,s)=>`<button type="button" data-s="${s}" class="slot${usedSlot(s)?' out':''}${U.sel==s?' sel':''}" aria-label="${ch=='?'?'Blank tile':ch}"${usedSlot(s)?' disabled':''}>${usedSlot(s)?'':tile(ch)}</button>`).join('')}</div>
   <div class="bbtn">${U.pend.length?`<button type="button" class="glass" id="bBack">Take back</button>`:`<button type="button" class="glass" id="bMix">Shuffle</button>`}<button type="button" class="glass" id="bSwap"${mine?'':' disabled'}>Swap or pass</button><button type="button" class="pri" id="bPlay"${ok&&mine?'':' disabled'}>${ok?'Play '+v.score:'Play'}</button></div>`}
 function render(box,g){sync(g);const S=g.S;document.body.style.setProperty('--turn',K().pcol(g,S.cur));
-  box.innerHTML=`<div class="gtop"><button type="button" class="ib" id="gBack" aria-label="Back">${svg('<path d="M15 5l-7 7 7 7"/>')}</button><span class="ttl"><span>${isCpu(g)?'You and '+esc(S.players[g.B.bots.findIndex(Boolean)]):'Round '+(Math.floor(S.turns.length/S.players.length)+1)}</span></span><button type="button" class="ib" id="gWords">Check word</button><button type="button" class="ib" id="gMenu" aria-label="More options">${svg('<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>')}</button></div>
+  box.innerHTML=`<div class="gtop"><button type="button" class="ib" id="gBack" aria-label="Back">${svg('<path d="M15 5l-7 7 7 7"/>')}</button><span class="ttl"><span>${isCpu(g)||g.M?'You and '+esc(S.players[g.M?1-g.M.me:g.B.bots.findIndex(Boolean)]):'Round '+(Math.floor(S.turns.length/S.players.length)+1)}</span></span><button type="button" class="ib" id="gWords">Check word</button><button type="button" class="ib" id="gMenu" aria-label="More options">${svg('<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>')}</button></div>
   <div class="gw bgame">${strip(g)}<div class="bwrap" id="bWrap"><div class="bd" id="bd" role="grid" aria-label="Board">${squares(g.B,true)}</div></div><div class="bfoot" id="bFoot">${foot(g)}</div></div>`;
   U.fresh=false;moveZoom(false);K().countUp(box);if(!T)ready(()=>{if(cur()===g&&K().inGame())redraw()});
   if(g.B.bots[S.cur])think(g)}
@@ -145,7 +148,7 @@ function mix(){const order=[...U.slots.keys()];for(let i=order.length-1;i>0;i--)
   U.slots=order.map(i=>U.slots[i]);U.sel=-1;K().feel('tick');saveRack(cur());redraw();document.querySelectorAll('.brack .ltile').forEach((t,i)=>{t.classList.add('hop');t.style.animationDelay=i*22+'ms'})}
 
 /* ---------- turns ---------- */
-function commit(g,m){// m: {tiles, score, words, bingo}, or {swap:'letters'}, or nothing for a pass
+function commit(g,m){if(g.M)return window.ONLINE.move(g,m&&m.tiles?{do:'play',tiles:m.tiles}:m&&m.swap?{do:'swap',tiles:m.swap}:{do:'pass'},m&&m.tiles?()=>{U.pend=[];U.cur=null;U.z={k:1,x:0,y:0}}:null);// m: {tiles, score, words, bingo}, or {swap:'letters'}, or nothing for a pass
   const B=g.B,S=g.S,p=S.cur;let rack=B.racks[p];
   if(m&&m.tiles){B.cells=E.put(B.cells,m.tiles);B.last=m.tiles.map(t=>t[0]);rack=E.without(rack,m.tiles.map(t=>t[1]).join(''));const n=E.RACK-rack.length;rack+=B.bag.slice(0,n);B.bag=B.bag.slice(n);B.skips=0}
   else{if(m&&m.swap){rack=E.without(rack,m.swap);const n=m.swap.length;rack+=B.bag.slice(0,n);B.bag=E.shuffle(B.bag.slice(n)+m.swap)}B.skips++;B.last=[]}
@@ -155,7 +158,7 @@ function commit(g,m){// m: {tiles, score, words, bingo}, or {swap:'letters'}, or
   K().after()}
 function finish(g){U=null;K().finishGame(E.leftovers(g.B.racks))}
 function play(){const g=cur(),v=judge(g);if(!v||v.err||v.wait||v.bad.length||!myTurn(g))return;const tiles=U.pend.map(p=>[p.i,p.ch]);
-  K().feel(v.bingo?'bingo':v.score>=40?'big':'add');U.pend=[];U.cur=null;U.z={k:1,x:0,y:0};commit(g,{tiles,...v})}
+  K().feel(v.bingo?'bingo':v.score>=40?'big':'add');if(g.M)return commit(g,{tiles});U.pend=[];U.cur=null;U.z={k:1,x:0,y:0};commit(g,{tiles,...v})}
 let job=0;
 function think(g){const n=g.S.turns.length,mine=++job,live=()=>mine==job&&cur()===g&&K().inGame()&&!g.S.end&&g.S.turns.length==n,t0=Date.now();
   ready(()=>{if(!live())return;const lv=g.B.bots[g.S.cur],rack=g.B.racks[g.S.cur],it=E.moves(T,g.B.cells,rack,E.LEVELS[lv].know),all=[];
@@ -173,16 +176,16 @@ function openSwap(){const g=cur();if(!myTurn(g))return;U.pend=[];redraw();const 
     const id=e.target.closest('button')?.id;if(id!='xGo'&&id!='xPass')return;if(cur()!==g||g.S.turns.length!=n)return k.closeTop();const sw=[...pick].map(s=>U.slots[s]).join('');k.closeTop();k.feel('pass');commit(g,id=='xGo'?{swap:sw}:null)})}
 function menu(){const g=cur(),k=K(),left=HINTS-g.B.hints,cpu=isCpu(g);let arm=false;
   const w=k.sheet(`<div class="menu">${cpu?`<button type="button" id="mHint"${left>0&&myTurn(g)?'':' disabled'}>Show me a word <small>${left>0?left+' left this game':'none left'}</small></button>`:''}
-    <button type="button" id="mHist"${g.S.turns.length?'':' disabled'}>Words played</button><button type="button" id="mLeft"${covered(g)?' disabled':''}>Tiles still to come</button><button type="button" id="mRules">How to play and score</button><button type="button" id="mEnd">End this game <small>leftover tiles come off</small></button></div>`,{title:'Game'});
-  w.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!b.id)return;if(b.id=='mEnd'&&!arm){arm=true;b.firstChild.textContent='Tap again to end it ';return}
-    k.closeTop();if(b.id=='mHint')hint(g);else if(b.id=='mHist')history(g);else if(b.id=='mLeft')unseen(g);else if(b.id=='mRules')k.openRules();else if(cur()===g&&!g.S.end){job++;finish(g)}})}
+    <button type="button" id="mHist"${g.S.turns.length?'':' disabled'}>Words played</button><button type="button" id="mLeft"${covered(g)?' disabled':''}>Tiles still to come</button><button type="button" id="mRules">How to play and score</button>${g.M?window.ONLINE.quiet(g)?'<button type="button" id="mEnd" data-do="end">End this game <small>no turn from them in a week</small></button>':'<button type="button" id="mEnd" data-do="resign">Give up <small>they win</small></button>':'<button type="button" id="mEnd">End this game <small>leftover tiles come off</small></button>'}</div>`,{title:'Game'});
+  w.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!b.id)return;if(b.id=='mEnd'&&!arm){arm=true;b.firstChild.textContent=b.dataset.do=='resign'?'Tap again to give up ':'Tap again to end it ';return}
+    k.closeTop();if(b.id=='mHint')hint(g);else if(b.id=='mHist')history(g);else if(b.id=='mLeft')unseen(g);else if(b.id=='mRules')k.openRules();else if(g.M)window.ONLINE.move(g,{do:b.dataset.do},()=>{U.pend=[]});else if(cur()===g&&!g.S.end){job++;finish(g)}})}
 function hint(g){ready(()=>{const rack=g.B.racks[U.me],n=U.n;let all=[];for(const m of E.moves(T,g.B.cells,rack,e=>e!=4))all=all.concat(m);if(cur()!==g||U.n!=n)return;
   const m=E.choose('hard',all,rack,g.B.bag.length);if(!m)return K().toast('No word fits. Swapping is your best move.');
   g.B.hints++;U.pend=[];U.cur=null;const free=[...U.slots.keys()];m.tiles.forEach(([i,ch])=>{const c=E.isBlank(ch)?'?':ch,k=free.findIndex(s=>U.slots[s]==c);U.pend.push({i,s:free.splice(k,1)[0],ch})});K().store();K().feel('add');redraw()})}
 function history(g){const S=g.S,w=K().sheet(`<p class="note" style="margin-bottom:10px">Tap a word to see what it means.</p><ul id="hist">${S.turns.map((x,i)=>`<li${x.w?` data-w="${esc(x.w)}" tabindex="0" role="button"`:''}><span class="n">${i+1}</span>${K().gAv(g,x.p,'sm')}<span class="w">${x.w?esc(x.w):x.kind=='pass'?'<small>Swapped or passed</small>':''}</span><span class="s">${x.kind=='pass'?'0':'+'+x.s+(x.bingo?' ★':'')}</span></li>`).reverse().join('')}</ul>`,{title:'Words played'});
   w.addEventListener('click',e=>{const li=e.target.closest('[data-w]');if(li)K().openWords(li.dataset.w)})}
 // Everything you can't see: the bag and the other racks together, so it gives nothing away.
-function unseen(g){const c={};[...g.B.bag,...g.B.racks.filter((_,i)=>i!=U.me).join('')].forEach(ch=>c[ch]=(c[ch]||0)+1);const n=Object.values(c).reduce((a,b)=>a+b,0);
+function unseen(g){const c={};[...E.FULL].forEach(ch=>c[ch]=(c[ch]||0)+1);[...g.B.cells.replace(/\./g,''),...g.B.racks[U.me]].forEach(ch=>c[E.isBlank(ch)?'?':ch]--);const n=Object.values(c).reduce((a,b)=>a+b,0);
   K().sheet(`<p class="note">${n} tiles you can't see: ${g.B.bag.length} in the bag, the rest on other racks.</p><div class="left">${[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ?'].map(ch=>`<span class="${c[ch]?'':'none'}">${tile(ch)}<b class="num">${c[ch]||0}</b></span>`).join('')}</div>`,{title:'Tiles still to come'})}
 
 /* ---------- buttons and keys ---------- */
@@ -201,5 +204,5 @@ function key(e){const g=cur();if(!U||covered(g)||e.ctrlKey||e.metaKey||e.altKey)
 document.addEventListener('pointerdown',down);document.addEventListener('pointermove',move);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);
 // Back: put loose tiles back first, then leave.
 const back=()=>{if(U&&cur()?.B&&U.id==cur().id&&(U.pend.length||U.z.k>1)){recall();zoomOut();return true}return false};
-window.BOARD={render,click,key,back,start,again,tidy,picture,record,isCpu,BOTS,leave(){job++;dropGhost();pts.clear();pinch=null;if(U){U.seen=-1;U.pend=[];U.sel=-1;U.cur=null}},get U(){return U}};
+window.BOARD={holding:()=>!!D,render,click,key,back,start,again,tidy,picture,record,isCpu,BOTS,leave(){job++;dropGhost();pts.clear();pinch=null;if(U){U.seen=-1;U.pend=[];U.sel=-1;U.cur=null}},get U(){return U}};
 })();

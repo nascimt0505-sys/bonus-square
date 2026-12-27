@@ -1,10 +1,11 @@
 {
- "code": 21,
- "name": "3.1",
- "size": 3594978,
- "sha256": "c99557c5c5676495bafa796b4a201a9fcfec08deffa92c9ebf1d79bdd19a720f",
+ "code": 22,
+ "name": "3.2",
+ "size": 3600548,
+ "sha256": "2fc952c2fae99e64c7402defc492865c63658339d97ccbb6545f743b83cd7229",
  "notes": [
-  "New on Home: six daily puzzles. Hidden Word, Petals, Sudoku, Domino Fit, Four Sides and Layers",
-  "They are free, work without internet, and the last 60 days stay open"
+  "Play a full game against a friend, each on your own phone",
+  "Take turns whenever you like. Your games wait on Home and show when it's your turn",
+  "Both of you need this version and an account"
  ]
 }
