@@ -386,7 +386,7 @@ const PAGEHTML={
   sounds:()=>[`<div class="glass set one">${srow('Sounds','',tg('sound','Sounds'))}
       ${set.sound?packList()+pickrow('vol','Volume','',VOLS)+pickrow('pitch','Pitch','',[['low','Lower'],['mid','Normal'],['high','Higher']])+pickrow('echo','Echo','',[['none','None'],['mid','Some'],['high','Lots']]):''}</div>`,
     ...set.sound?[ssec('Change just one kind'),`<div class="glass set">${GROUPS.map(groupRow).join('')}</div>`,
-      `<div class="glass set"><button type="button" class="sr" id="sMix"><span>Surprise me<small>Mixes the sets you have</small></span><span class="go">›</span></button>${GROUPS.some(([g])=>set['sn_'+g]!='same')?`<button type="button" class="sr" id="sSame"><span>Use one set for everything</span><span class="go">›</span></button>`:''}</div>`]:[]],
+      `<div class="glass set" style="margin-top:12px"><button type="button" class="sr" id="sMix"><span>Surprise me<small>Mixes the sets you have</small></span><span class="go">›</span></button>${GROUPS.some(([g])=>set['sn_'+g]!='same')?`<button type="button" class="sr" id="sSame"><span>Use one set for everything</span><span class="go">›</span></button>`:''}</div>`]:[]],
   feel:()=>[ssec('Vibration'),`<div class="glass set">${srow('Vibration',canBuzz()?'':'Not available in this browser',canBuzz()?tg('buzz','Vibration'):'')}
       ${canBuzz()&&set.buzz?pickrow('force','Strength','',[['soft','Gentle'],['mid','Medium'],['firm','Strong']]):''}</div>`,
     ssec('Motion'),`<div class="glass set">${pickrow('motion','Animations','',[['full','Full'],['reduced','Reduced']])}
