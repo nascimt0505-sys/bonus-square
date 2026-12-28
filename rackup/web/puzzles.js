@@ -425,5 +425,7 @@ document.addEventListener('pointerdown',e=>{const b=e.target.closest?.('#vPuzzle
       keep();render();anim=''};
   addEventListener('pointermove',move,{passive:false});addEventListener('pointerup',stop);addEventListener('pointercancel',stop)});
 
-window.PUZ={quiz,defaults:Object.fromEntries([['pzClock',false],...GAMES.flatMap(g=>options(g).map(o=>[o[0],o[3]]))]),options,shown,keyboard,render,back,reset,open,GAMES,rng,streak,get state(){return st},get puzzle(){return pz},get playing(){return !!cur}};
+// Today's puzzles for Home: which ones, and how far along each is.
+const home=()=>dailyOn(today()).map(g=>{const b=best(g,today());return {id:g.id,name:g.name,c:g.c,icon:svg(g.icon),done:!!b?.done,on:!!b}});
+window.PUZ={quiz,home,defaults:Object.fromEntries([['pzClock',false],...GAMES.flatMap(g=>options(g).map(o=>[o[0],o[3]]))]),options,shown,keyboard,render,back,reset,open,GAMES,rng,streak,get state(){return st},get puzzle(){return pz},get playing(){return !!cur}};
 })();

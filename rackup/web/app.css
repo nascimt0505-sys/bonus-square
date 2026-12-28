@@ -707,3 +707,29 @@ button:active:not(:disabled){scale:.94;transition-duration:.06s,.12s,.15s,.15s}
 .wiggly .ltile{animation:wig .9s ease-in-out infinite}.wiggly .ltile:nth-child(3n+2){animation-delay:-.3s}.wiggly .ltile:nth-child(3n){animation-delay:-.6s}@keyframes wig{25%{transform:translateY(-4px) rotate(-5deg)}75%{transform:translateY(4px) rotate(5deg)}}
 /* A page redrawn while it slides in carries on from where it was. --went is set by render() in app.js. */
 .stagger>*{animation-delay:calc(var(--i,0)*25ms - var(--went,0ms))}.track i{animation-delay:calc(0ms - var(--went,0ms))}
+
+/* ---------- Home ---------- */
+#vHome .hero{padding-top:22px}#vHome .hero h1{margin:0;font-size:27px;text-wrap:balance;overflow-wrap:anywhere}#vHome .hero p{margin-top:3px}
+#vHome .link{min-height:44px;margin:-10px 0;padding:0 2px 0 14px}
+.now{display:flex;align-items:center;gap:12px}.now .gtx{flex:1}
+.cont .now b{margin:0;font-size:18px;line-height:1.25;overflow:hidden;text-overflow:ellipsis}.now small{display:block;margin-top:1px;color:var(--mute);font-size:13px;font-weight:600}
+.goto{flex:none;display:grid;place-items:center;min-height:38px;padding:0 15px;border-radius:min(var(--r2),19px);background:var(--acc);color:var(--accInk);font-size:14px;font-weight:700}
+.cont .race{margin-top:16px}
+.wins{padding:16px}.wins .race{margin-top:0}.wins .lane b{min-width:20px;text-align:right;font-size:18px;font-weight:500}
+.onl+.ways2{margin-top:18px}
+.ways2{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:var(--gap);margin-top:14px}.hero+.ways2{margin-top:22px}
+.ways2 .big{display:flex;align-items:center;justify-content:center;gap:9px;padding:0 10px}.ways2 .glass{border-color:transparent;background:var(--joined)}
+.ways2 .ico{width:20px;height:20px}.ways2 .pri .ico{stroke-width:2.3}
+.tools.quick{grid-template-columns:1fr 1fr;margin-top:var(--gap)}.quick .tool{flex-direction:row;min-height:54px;gap:9px}.quick .tool span{font-size:14px}.quick .tool .ico{width:20px;height:20px}
+.first{padding:26px 18px 18px;margin-top:22px;text-align:center}.first>b{display:block;font-size:20px;margin-bottom:5px}.first .note{font-size:14px;max-width:32ch;margin:0 auto}.first .ways2{margin-top:20px}
+.rack7{display:flex;justify-content:center;gap:5px;margin-bottom:22px}.rack7 .ltile{flex:0 1 38px;width:auto;height:auto;aspect-ratio:1}.rack7 sub{position:absolute;right:4px;bottom:3px;font-size:8.5px;font-weight:700;line-height:1}
+.dailies{display:flex;gap:6px;margin:0 -18px;padding:4px 18px;overflow-x:auto;scrollbar-width:none;scroll-padding:0 18px;scroll-snap-type:x proximity}.dailies::-webkit-scrollbar{display:none}
+.daily{flex:none;width:78px;padding:4px 2px 6px;background:none;display:flex;flex-direction:column;align-items:center;gap:7px;scroll-snap-align:start}
+.daily .pz-i{position:relative;width:58px;height:58px;border-radius:min(var(--r),19px)}.daily .pz-i .ico{width:27px;height:27px}.daily b{font-size:12px;font-weight:600;line-height:1.25;text-align:center}
+.daily.done b{color:var(--mute)}.daily.done .pz-i>.ico{opacity:.45}
+.daily .pz-i i{position:absolute;right:-4px;bottom:-4px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--good);color:#06200f}.daily .pz-i i .ico{width:14px;height:14px;stroke-width:3}
+[data-corner=square] .daily .pz-i i{border-radius:5px}
+#vHome .gi{grid-template-columns:minmax(0,1fr)}#vHome .gi .open{grid-template-columns:40px minmax(0,1fr) auto}#vHome .gi b{font-size:15px}
+.when{color:var(--mute);font-size:12.5px;font-weight:600;white-space:nowrap}.when.on{color:var(--acc)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(min-width:640px){.dailies{flex-wrap:wrap;overflow:visible}}
