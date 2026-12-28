@@ -4,7 +4,8 @@
    Two families: touches (dry, short, like tiles on a wooden table) and moments (tunes, all in D, with a little room around them). */
 (function(){
 'use strict';
-let AC=null,OUT=null,ROOM=null,VOL=null,NOISE=null,sleep=0,T=0,loud=true,B=[],pack='wood',level=1;
+let AC=null,OUT=null,ROOM=null,VOL=null,NOISE=null,sleep=0,T=0,loud=true,B=[],pack='wood',level=1,shift=1,echo=1;
+const PITCH={low:-5,mid:0,high:5},ECHO={none:0,mid:1,high:2.4};// PITCH is in semitones
 const LOUD={low:.4,mid:.75,high:1.15},FORCE={soft:.6,mid:1,firm:1.5};
 const rnd=(a,b)=>a+Math.random()*(b-a);
 
@@ -24,16 +25,20 @@ function wake(){if(!AC){try{if(navigator.audioSession)navigator.audioSession.typ
   clearTimeout(sleep);sleep=setTimeout(()=>AC.suspend().catch(()=>{}),20000)}
 // Runs a source through a volume curve: a quick rise to peak, then a fade that is all but gone after dec seconds.
 function shape(src,at,peak,dec,att,room,stop){const g=AC.createGain(),t=T+at;peak*=level;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+att);g.gain.setTargetAtTime(0,t+att,dec/4.6);
-  src.connect(g);g.connect(OUT);if(room){const s=AC.createGain();s.gain.value=room;g.connect(s);s.connect(ROOM)}(stop||src).start(t);(stop||src).stop(t+att+dec*1.6)}
-function osc(type,f,at,peak,dec,{att=.002,to=0,room=0}={}){if(!loud)return;const o=AC.createOscillator(),t=T+at;o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+att+dec);shape(o,at,peak,dec,att,room)}
+  src.connect(g);g.connect(OUT);if(room*=echo){const s=AC.createGain();s.gain.value=room;g.connect(s);s.connect(ROOM)}(stop||src).start(t);(stop||src).stop(t+att+dec*1.6)}
+function osc(type,f,at,peak,dec,{att=.002,from=0,to=0,room=0}={}){if(!loud)return;const o=AC.createOscillator(),t=T+at;o.type=type;o.frequency.setValueAtTime(from||f,t);if(from)o.frequency.exponentialRampToValueAtTime(f,t+.045);if(to)o.frequency.exponentialRampToValueAtTime(to,t+att+dec);shape(o,at,peak,dec,att,room)}
 function puff(f,q,at,peak,dec,{att=.001,to=0,room=0}={}){if(!loud)return;const s=AC.createBufferSource(),b=AC.createBiquadFilter(),t=T+at;s.buffer=NOISE;s.loop=true;s.loopStart=rnd(0,.5);b.type='bandpass';b.Q.value=q;b.frequency.setValueAtTime(f,t);if(to)b.frequency.exponentialRampToValueAtTime(to,t+att+dec);
   s.connect(b);const g={connect:x=>b.connect(x)};shape(g,at,peak,dec,att,room,s)}
 
-/* ---------- the instruments ---------- */
+/* ---------- the instruments ----------
+   One for each sound set, listed as sounds in art.js. A new set needs a line in knock, a line in tone and, if it is too loud or quiet, a number in FIT. */
 // One tile touching something. f is how small and hard it sounds. No two are quite the same, so fast taps never sound like a machine.
-function knock(at,f,vol,hard=.5){f*=rnd(.965,1.035);vol*=rnd(.88,1.08);
+function knock(at,f,vol,hard=.5){f*=rnd(.965,1.035)*shift;vol*=rnd(.88,1.08);
   if(pack=='chime'){osc('sine',f*2.1,at,vol*.6,.11);osc('sine',f*5.6,at,vol*.18,.05);puff(6500,1,at,vol*hard*.5,.008);return}
   if(pack=='retro')return osc('square',f*.9,at,vol*.3,.03,{to:f*.6});
+  if(pack=='felt'){osc('sine',f*.5,at,vol*1.15,.07,{att:.004});return puff(f*1.3,.8,at,vol*hard*.9,.022,{att:.003})}
+  if(pack=='bubble')return osc('sine',f*1.5,at,vol,.06,{from:f*.6});
+  if(pack=='type'){puff(f*4.2,1.6,at,vol*(1.4+hard),.01);puff(f*2,2.2,at+.006,vol*1.5,.028);return osc('triangle',f*.6,at,vol*.45,.03)}
   if(pack=='pluck'){osc('triangle',f*.55,at,vol*1.1,.06,{to:f*.45});puff(f*2.4,.9,at,vol*hard,.02);return}
   osc('sine',f,at,vol,.055);osc('sine',f*2.57,at,vol*.42,.028);osc('sine',f*.49,at,vol*.5,.075);puff(f*4.6,.9,at,vol*hard*1.9,.014)}
 const hz=n=>440*Math.pow(2,(n-69)/12);// n is a MIDI note number: 60 is middle C
@@ -41,10 +46,13 @@ const KS=new Map();// plucked strings are worked out once for each note
 function string(n){if(KS.has(n))return KS.get(n);const f=hz(n),r=AC.sampleRate,p=Math.round(r/f),b=AC.createBuffer(1,r*1.1|0,r),x=b.getChannelData(0);let y=0;
   for(let i=0;i<p;i++){y+=.55*(Math.random()*2-1-y);x[i]=y}for(let i=p+1;i<x.length;i++)x[i]=.498*(x[i-p]+x[i-p-1]);const o={b,k:f*(p+.5)/r};KS.set(n,o);return o}
 // One note. len is roughly how long it rings, room how much of it goes out into the room.
-function tone(n,at,vol,len=.3,room=0){const f=hz(n);if(!loud)return;
+function tone(n,at,vol,len=.3,room=0){const f=hz(n)*shift;if(!loud)return;
   if(pack=='chime'){osc('sine',f,at,vol*.8,len*2,{room});osc('sine',f*1.004,at,vol*.3,len*2.2,{room});osc('sine',f*2.76,at,vol*.26,len*1.1,{room});osc('sine',f*5.4,at,vol*.1,len*.5);return}
   if(pack=='retro'){osc('square',f,at,vol*.32,len*.9,{room:room*.4});return osc('triangle',f/2,at,vol*.4,len*.7)}
-  if(pack=='pluck'){const s=AC.createBufferSource(),o=string(n);s.buffer=o.b;s.playbackRate.value=o.k;return shape(s,at,vol*1.5,len*2.6,.001,room)}
+  if(pack=='felt'){osc('triangle',f,at,vol*.75,len*1.7,{att:.012,room});osc('sine',f/2,at,vol*.35,len*1.4,{att:.012});return puff(500,.8,at,vol*.3,.02,{att:.004})}// a piano with felt on its hammers
+  if(pack=='bubble'){osc('sine',f,at,vol,len*.8,{from:f*.55,room});return osc('sine',f*2,at+.03,vol*.16,len*.35,{from:f*1.2,room})}
+  if(pack=='type'){const b=n<80?f*2:f;puff(3400,1.6,at,vol*1.1,.01);osc('sine',b,at,vol*.55,len*1.3,{room});return osc('sine',b*2.71,at,vol*.16,len*.6,{room})}// the little bell at the end of a line
+  if(pack=='pluck'){const s=AC.createBufferSource(),o=string(n);s.buffer=o.b;s.playbackRate.value=o.k*shift;return shape(s,at,vol*1.5,len*2.6,.001,room)}
   // a marimba bar: the note, two overtones that die quickly, and the soft bump of the mallet
   osc('sine',f,at,vol,len*1.25,{room});osc('sine',f*3.98,at,vol*.24,len*.3,{room});osc('sine',f*9.8,at,vol*.05,.03);puff(Math.min(f*3,5000),.9,at,vol*.4,.012)}
 const chord=(l,at,vol,len,room)=>l.forEach((n,i)=>tone(n,at+i*.012,vol,len,room));
@@ -116,13 +124,20 @@ const R={
   tie(){[62,69,64,71].forEach((n,i)=>{tone(n,i*.14,.1,.25,.2);bump(i*.14,'tick',.4)});chord([62,69,71,76],.62,.1,1.1,.5);bump(.62,'click',.9)},
   lose(){[74,71,69].forEach((n,i)=>tone(n,i*.17,.09,.35,.35));chord([57,62,66],.54,.09,1.1,.5);bump(0,'low',.5);bump(.54,'low',.8)}};
 // Touches are heard all the time, so they sit well under the moments. Square waves need a lift to match the rest.
-const levelOf=kind=>(TOUCH.has(kind)?.55:1)*(pack=='retro'?1.6:pack=='pluck'?1.2:1);
-const TOUCH=new Set(['tap','tab','press','key','del','tick','open','close','on','off','lift','back']);// what "Sounds on every tap" switches off
+const levelOf=kind=>(TOUCH.has(kind)?.55:1)*(FIT[pack]||1);
+const FIT={retro:1.6,pluck:1.2,type:1.6};
+const TOUCH=new Set(['tap','tab','press','key','del','tick','open','close','on','off','lift','back']);
+// The groups that can each have their own sound set in Settings > Sounds. A kind in none of them belongs to touch.
+const GROUPS={keys:['press','key','del'],tiles:['lift','hover','place','back','recall','mix','draw','lay'],score:['add','score','big','bingo','pass','undo','drop','lead','earn'],puzzle:['found','reveal','solved'],clock:['clock','time','turn'],end:['start','win','tie','lose']};
+const groupOf={};for(const g in GROUPS)GROUPS[g].forEach(k=>groupOf[k]=g);
+const TRY={touch:['on'],keys:['key'],tiles:['lay',{n:4}],score:['score',{s:24}],puzzle:['solved'],clock:['turn'],end:['win']};
 // set is the app's settings. half says the key's knock was already heard as it went down.
-function play(kind,arg,set,half){const r=R[kind];if(!r)return;B=[];loud=!!set.sound&&!(set.taps===false&&TOUCH.has(kind));pack=set.pack;level=levelOf(kind);
+function play(kind,arg,set,half){const r=R[kind];if(!r)return;B=[];const own=set['sn_'+(groupOf[kind]||'touch')];loud=!!set.sound&&own!='off';pack=own&&own!='same'?own:set.pack;shift=2**((PITCH[set.pitch]||0)/12);echo=ECHO[set.echo]??1;level=levelOf(kind);
   if(loud)try{wake();VOL.gain.value=LOUD[set.vol]||LOUD.mid;T=AC.currentTime+.004}catch(_){loud=false}
   try{r(arg,half);if(set.buzz)buzz(set.force)}catch(_){}}
-window.FEEL={play,wake,kinds:Object.keys(R),
+// Lets someone hear what a group sounds like now. The number keys play a few notes in a row.
+function sample(g,set){if(g=='keys')return [2,4,5,7].forEach((d,i)=>setTimeout(()=>play('key',d,set),i*130));play(TRY[g][0],TRY[g][1],set)}
+window.FEEL={play,wake,sample,kinds:Object.keys(R),
   // for tools/listen: draws one sound into any audio context
-  draw(ctx,kind,arg,p='wood',at=0){wire(ctx);VOL.gain.value=LOUD.mid;pack=p;level=levelOf(kind);loud=true;T=at;B=[];R[kind](arg);return B}};
+  draw(ctx,kind,arg,p='wood',at=0){wire(ctx);shift=echo=1;VOL.gain.value=LOUD.mid;pack=p;level=levelOf(kind);loud=true;T=at;B=[];R[kind](arg);return B}};
 })();

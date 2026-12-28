@@ -61,7 +61,7 @@ const chosen=c=>c.key?A.pick(c.list(),set()[c.key])[0]:c.on();
 function confettiArt(id){const C=id=='gold'?['#ffd35e','#ffe9a8','#e0a92e']:['#ff7a3d','#5fc08a','#5ab8ff','#ffc93d','#ff5c8a','#a98bff'],P=[[11,11,24],[25,6,-18],[38,13,40],[16,24,-35],[32,25,12],[8,35,8],[24,38,-20],[40,36,-28]];
   const one=(c,i)=>id=='dots'?`<circle r="3.600" fill="${c}"/>`:id=='stars'?`<path d="M0-5.500l1.600 3.300 3.700.5-2.700 2.600.6 3.600L0 2.800l-3.200 1.700.6-3.600-2.700-2.600 3.700-.5z" fill="${c}"/>`:id=='ribbon'?`<path d="M-6 0C-3-5 3 5 6 0" fill="none" stroke="${c}" stroke-width="2.600" stroke-linecap="round"/>`:id=='tiles'?`<rect x="-5" y="-5" width="10" height="10" rx="2.500" fill="#f4e6c8"/><text y="3" text-anchor="middle" font-size="8" font-weight="800" fill="#173a29">${'AESTRINO'[i]}</text>`:`<rect x="-4.500" y="-2.500" width="9" height="5" rx="1.500" fill="${c}"/>`;
   return `<svg class="ca" viewBox="0 0 48 44" aria-hidden="true">${P.map(([x,y,r],i)=>`<g transform="translate(${x} ${y}) rotate(${r})">${one(C[i%C.length],i)}</g>`).join('')}</svg>`}
-const WAVES={wood:[8,22,34,18,8],chime:[34,26,18,12,6],retro:[30,30,12,30,30],pluck:[12,34,14,28,10]},HUE={wood:'#5ab8ff',chime:'#a98bff',retro:'#ff5c8a',pluck:'#ffb23d'};
+const WAVES={wood:[8,22,34,18,8],chime:[34,26,18,12,6],retro:[30,30,12,30,30],pluck:[12,34,14,28,10],felt:[10,14,18,14,10],bubble:[6,12,20,28,36],type:[34,8,26,8,34]},HUE={wood:'#5ab8ff',chime:'#a98bff',retro:'#ff5c8a',pluck:'#ffb23d',felt:'#7fcf9b',bubble:'#4fd0d6',type:'#e8c98a'};
 const soundArt=id=>`<svg class="ca" viewBox="0 0 48 44" stroke="${HUE[id]}" stroke-width="5" stroke-linecap="${id=='retro'?'butt':'round'}" aria-hidden="true">${WAVES[id].map((h,i)=>`<path d="M${6+i*9} ${22-h/2}v${h}"/>`).join('')}</svg>`;
 let ST={p:null,s:null};// this drawing's stats, so one page doesn't count every game many times over
 const mine=()=>{const p=me();return p?stats(p):null};
@@ -197,7 +197,7 @@ $('vPlayers').addEventListener('submit',e=>{e.preventDefault();
   else if(e.target.id=='frF'){const n=$('frN').value.trim().replace(/^@/,'');if(!n)return $('frN').focus();const was=FR?.friends.length||0;
     ask('friends/add',{username:n},r=>{INV='';dropInvite();$('frN')&&($('frN').value='');feel('add');toast(r.friends.length>was?'You are friends now':'Request sent to '+n)})}});
 
-window.YOU={friends(){refresh();return FR?FR.friends:null},openFriends(){window.RU.show('players');go('friends')},render,reset,back,click,stats,awards,owns,earned,news,sendCard,
+window.YOU={openSounds(){window.RU.show('players');go('sounds')},friends(){refresh();return FR?FR.friends:null},openFriends(){window.RU.show('players');go('friends')},render,reset,back,click,stats,awards,owns,earned,news,sendCard,
   signedIn(){loadFr();frAt=0;if(!openInvite())redraw()},
   signedOut(){FR=null;frAt=0;frErr='';sent='';friend=null;put(FKEY,null);if(page=='friend')page='friends'},
   // account.js has loaded: show who is waiting, and open an invite link.

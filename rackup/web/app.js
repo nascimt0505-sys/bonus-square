@@ -23,7 +23,8 @@ const IC={
   games:'<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
   keys:'<rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M7 10h.01M10.300 10h.01M13.700 10h.01M17 10h.01M8.500 14.200h7"/>',
   house:'<path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="8.5"/>',
-  sound:'<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>'};
+  sound:'<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>',
+  buzz:'<rect x="8" y="4" width="8" height="16" rx="2"/><path d="M4.5 9v6M19.5 9v6M2 11v2M22 11v2"/>'};
 const ico=k=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
 const PAL=['#ff7a3d','#5ab8ff','#b6f36b','#ff5c8a','#ffc93d','#a98bff','#4de0c2','#ff9f6b','#7ef0ff','#f5a3ff','#f04f4f','#3fbf6b','#6f8cff','#c96be0','#e2c9a0','#9fb0c3'];
 const EMOJI=['','🦊','🐼','🐯','🦁','🐸','🐙','🦄','🐝','🐳','🦉','🐢','🐧','🐨','🦖','🐶','🐱','🐰','🌵','🍀','🌻','🔥','⭐','🌙','🎲','👑','🚀','🎸','🍕','🍩','☕','⚡','💎','🧠','👻','🤖'];
@@ -82,9 +83,10 @@ const myTheme=k=>k==set.theme||LOOKS.some(l=>l[1].theme==k&&myLook(l))||!LOOKS.s
 
 /* ---------- settings ---------- */
 const SKEY='ru-set',DBKEY='ru-v1';
-const DEF={dv:2,mode:'dark',theme:'dusk',accent:'sage',hue:200,font:'modern',numw:'light',corner:'round',card:'line',size:'m',confetti:true,board:true,crown:true,alerts:true,bingo:true,racks:true,glow:true,motion:'full',lay:'tiles',kp:'m',hand:'right',ko:'phone',timer:0,sound:true,vol:'mid',taps:true,buzz:true,force:'mid',wake:true,zoomin:true,sq:'soft',tile:'maple',conf:'mix',crownk:'gold',pack:'wood',g1:225,g2:320,grich:'mid',gflip:false,fill:'mid',edge:'auto',space:'mid',keys:'tile',bar:'auto',bhelp:99,barr:false,bmean:true,...window.PUZ.defaults};
+const DEF={dv:2,mode:'dark',theme:'dusk',accent:'sage',hue:200,font:'modern',numw:'light',corner:'round',card:'line',size:'m',confetti:true,board:true,crown:true,alerts:true,bingo:true,racks:true,glow:true,motion:'full',lay:'tiles',kp:'m',hand:'right',ko:'phone',timer:0,sound:true,vol:'mid',pitch:'mid',echo:'mid',sn_touch:'same',sn_keys:'same',sn_tiles:'same',sn_score:'same',sn_puzzle:'same',sn_clock:'same',sn_end:'same',buzz:true,force:'mid',wake:true,zoomin:true,sq:'soft',tile:'maple',conf:'mix',crownk:'gold',pack:'wood',g1:225,g2:320,grich:'mid',gflip:false,fill:'mid',edge:'auto',space:'mid',keys:'tile',bar:'auto',bhelp:99,barr:false,bmean:true,...window.PUZ.defaults};
 // Dusk became the default in 2.1. Settings from before that have no dv: if they still had the old default look, they move to Dusk once.
-const newLook=o=>{if(!o.dv){o.dv=2;const [d]=LOOKS,c=LOOKS.find(l=>l[0]=='Classic');if(Object.keys(c[1]).every(k=>(o[k]??c[1][k])==c[1][k]))Object.assign(o,d[1]);else o.corner??='soft',o.theme??='classic'}return o};
+const newLook=o=>{if(o.taps===false)o.sn_touch??='off',o.sn_keys??='off';delete o.taps;// one switch for all touches, until 3.16
+  if(!o.dv){o.dv=2;const [d]=LOOKS,c=LOOKS.find(l=>l[0]=='Classic');if(Object.keys(c[1]).every(k=>(o[k]??c[1][k])==c[1][k]))Object.assign(o,d[1]);else o.corner??='soft',o.theme??='classic'}return o};
 let set={...DEF};
 // The keyboard belongs to this phone, so it is kept apart from the settings that follow an account. kh 0 lets the screen decide the key height.
 const KBKEY='ru-kb',KBDEF={kh:0,klift:0,kw:0,kside:'mid',kgap:'mid',kfont:'m',klay:'qwerty',kent:'left',ktap:true};
@@ -312,7 +314,15 @@ const SETPAGES={
   keys:['Keyboard','keys',()=>KEYLAY.find(l=>l[0]==KB.klay)[1]+' · '+(KB.kh?KB.kh+' high':'Fits itself')+(KB.klift?' · Raised':'')],
   games:['Games','games',()=>{const n=window.PUZ.GAMES.filter(g=>window.PUZ.shown(g)).length;return `Board game · ${n} puzzle${n==1?'':'s'}`}],
   rules:['House rules','house',()=>(set.timer?set.timer/60+' min timer':'No timer')+' · '+(set.racks?'Leftover tiles counted':'Leftover tiles skipped')],
-  feel:['Sound and motion','sound',()=>'Sounds '+(set.sound?'on':'off')+(canBuzz()?' · Vibration '+(set.buzz?'on':'off'):'')]};
+  sounds:['Sounds','sound',()=>set.sound?packName(set.pack)+(GROUPS.some(([g])=>set['sn_'+g]!='same')?', with changes':'')+' · '+VOLS.find(v=>v[0]==set.vol)?.[1]:'Off'],
+  feel:['Vibration and motion','buzz',()=>(canBuzz()?'Vibration '+(set.buzz?'on':'off')+' · ':'')+(set.motion=='full'?'Full':'Reduced')+' animations']};
+/* Sounds: one set for everything, and any group can have another one or be silent. feel.js says what belongs to each group. */
+const VOLS=[['low','Quiet'],['mid','Medium'],['high','Loud']];
+const GROUPS=[['touch','Buttons and menus'],['keys','Number and letter keys'],['tiles','Letter tiles'],['score','Scores'],['puzzle','Puzzles'],['clock','Your turn and timer'],['end','Start and end of a game']];
+const packName=id=>window.ART.pick(window.ART.sounds,id)[1];
+const myPacks=()=>window.ART.sounds.filter(x=>!x[2]||x[0]==set.pack||window.YOU?.owns('sounds',x[0])).map(x=>[x[0],x[1]]);
+const packList=()=>{const all=myPacks(),left=window.ART.sounds.length-all.length;return fold('pack','Sound set','',packName(set.pack),()=>seg('pack',all)+(left?`<button type="button" class="sr more" id="sPacks"><span><small>${left} more to earn on your You page</small></span><span class="go">›</span></button>`:''))};
+const groupRow=([g,label])=>{const k='sn_'+g,v=set[k];return fold(k,label,'',v=='same'?'Same':v=='off'?'Off':packName(v),()=>seg(k,[['same','Same'],...myPacks(),['off','Off']]))};
 const srow=(label,note,control)=>`<div class="sr"><span>${label}${note?`<small>${note}</small>`:''}</span>${control}</div>`;
 // One line per choice: the name, what it is set to, and the options underneath once it is tapped. One line is open at a time.
 let openRow='';
@@ -373,9 +383,11 @@ const PAGEHTML={
   rules:()=>[`<div class="glass set one">${pickrow('timer','Turn timer','Ticks for the last 10 seconds',[[0,'Off'],[60,'1 min'],[120,'2 min'],[180,'3 min'],[300,'5 min']])}
       ${srow('+50 bingo key','Off swaps it for a Clear key',tg('bingo','Bingo key'))}
       ${srow('Count leftover tiles','Asks for each rack when a game ends',tg('racks','Count leftover tiles'))}</div>`],
-  feel:()=>[ssec('Sound'),`<div class="glass set">${srow('Sounds','',tg('sound','Sounds'))}
-      ${set.sound?pickrow('vol','Volume','',[['low','Quiet'],['mid','Medium'],['high','Loud']])+srow('Sounds on every tap','Off keeps them for scores, tiles and wins',tg('taps','Sounds on every tap')):''}</div>`,
-    ssec('Vibration'),`<div class="glass set">${srow('Vibration',canBuzz()?'':'Not available in this browser',canBuzz()?tg('buzz','Vibration'):'')}
+  sounds:()=>[`<div class="glass set one">${srow('Sounds','',tg('sound','Sounds'))}
+      ${set.sound?packList()+pickrow('vol','Volume','',VOLS)+pickrow('pitch','Pitch','',[['low','Lower'],['mid','Normal'],['high','Higher']])+pickrow('echo','Echo','',[['none','None'],['mid','Some'],['high','Lots']]):''}</div>`,
+    ...set.sound?[ssec('Change just one kind'),`<div class="glass set">${GROUPS.map(groupRow).join('')}</div>`,
+      `<div class="glass set"><button type="button" class="sr" id="sMix"><span>Surprise me<small>Mixes the sets you have</small></span><span class="go">›</span></button>${GROUPS.some(([g])=>set['sn_'+g]!='same')?`<button type="button" class="sr" id="sSame"><span>Use one set for everything</span><span class="go">›</span></button>`:''}</div>`]:[]],
+  feel:()=>[ssec('Vibration'),`<div class="glass set">${srow('Vibration',canBuzz()?'':'Not available in this browser',canBuzz()?tg('buzz','Vibration'):'')}
       ${canBuzz()&&set.buzz?pickrow('force','Strength','',[['soft','Gentle'],['mid','Medium'],['firm','Strong']]):''}</div>`,
     ssec('Motion'),`<div class="glass set">${pickrow('motion','Animations','',[['full','Full'],['reduced','Reduced']])}
       ${srow('Confetti for the winner','',tg('confetti','Confetti'))}</div>`]};
@@ -413,10 +425,13 @@ $('vSettings').addEventListener('click',e=>{const b=e.target.closest('button');i
   if(d.ltab){lookTab=d.ltab;return renderSettings(true)}
   if(d.k&&b.closest('.kbp')){if(d.k=='del')tryText=tryText.slice(0,-1);else if(d.k=='enter')tryText='';else tryText=(tryText+d.k).slice(-14);
     feel(d.k=='del'?'del':'key',4);$('tryT').innerHTML=esc(tryText.toUpperCase())||'<span>Tap the keys to try them</span>';return}
-  if(k){setOpt(k,d.v);if(k=='timer')resetTimer();if(k=='vol'||k=='force')feel('score',{s:24})}
+  if(k){setOpt(k,d.v);if(k=='timer')resetTimer();if(k.startsWith('sn_')){pend=false;FEEL.sample(k.slice(3),set)}else if(/^(pack|vol|pitch|echo|force)$/.test(k))feel('score',{s:24})}
   else if(d.look)Object.assign(set,LOOKS[+d.look][1]);else if(d.themeK)set.theme=d.themeK;else if(d.acc)set.accent=d.acc;
   else if(b.id=='sDice'){set.g1=Math.random()*360|0;set.g2=(set.g1+40+Math.random()*280|0)%360;feel('tick')}
   else if(d.sw){if(d.sw.startsWith('show')&&set[d.sw]&&window.PUZ.GAMES.filter(g=>window.PUZ.shown(g)).length<2)return oops('Keep at least one puzzle');setOpt(d.sw,!optOf(d.sw));feel(optOf(d.sw)?'on':'off')}
+  else if(b.id=='sPacks')return window.YOU.openSounds();
+  else if(b.id=='sMix'){const l=myPacks();GROUPS.forEach(([g])=>set['sn_'+g]=l[Math.random()*l.length|0][0]);feel('score',{s:24})}
+  else if(b.id=='sSame'){GROUPS.forEach(([g])=>set['sn_'+g]='same');feel('score',{s:24})}
   else if(b.id=='sKeys'){const old=KB;KB={...KBDEF};toast('Keyboard put back','Undo',()=>{KB=old;saveKB();applyLook();render()})}
   else if(b.id=='sReset'){const old=set,oldKB=KB;set={...DEF};KB={...KBDEF};toast('Settings reset','Undo',()=>{set=old;KB=oldKB;saveSet();saveKB();applyLook();render()})}
   else return;

@@ -55,7 +55,7 @@ const crowns=[// id, name, goal, colour, shape
   ['gold','Gold',null,'#ffc93d',PEAKS],['rose','Rose',['Win 3 games',s=>s.w>=3],'#ff8fb0',PEAKS],['ice','Ice',['Score 70 in one turn',s=>s.big>=70],'#9adcff',PEAKS],['jade','Jade',['Win 15 games',s=>s.w>=15],'#5fd6a0',PEAKS],
   ['star','Star',['Win 5 in a row',s=>s.bs>=5],'#ffe27a','<path d="M12 0l2.700 5.600 6.100.8-4.500 4.300 1.200 6.100L12 13.800 6.500 16.800l1.200-6.100L3.200 6.400l6.100-.8z"/>'],
   ['flame','Flame',['Play 3 days in a row',s=>s.days>=3],'#ff8a3d','<path d="M12 0c1.200 3.800 6 5.200 6 10.200a6 6 0 0 1-12 0C6 7.600 7.600 6.800 8.200 4.600c1.500.8 2 1.900 2 3.100C12 6.200 12.700 3 12 0z"/>']];
-const sounds=[['wood','Wooden',null],['chime','Chimes',['Play 5 bingos',s=>s.bingos>=5]],['retro','Arcade',['Play 25 games',s=>s.fin>=25]],['pluck','Strings',['Win 10 games',s=>s.w>=10]]];
+const sounds=[['wood','Wooden',null],['felt','Soft',null],['bubble','Bubbles',null],['type','Typewriter',null],['chime','Chimes',['Play 5 bingos',s=>s.bingos>=5]],['retro','Arcade',['Play 25 games',s=>s.fin>=25]],['pluck','Strings',['Win 10 games',s=>s.w>=10]]];
 // The looks everyone has are in app.js. These are the extra ones.
 const looks=[['ocean','Ocean',['Play 10 games',s=>s.fin>=10]],['cherry','Cherry',['Win 10 games',s=>s.w>=10]],['honey','Honey',['Play 10 bingos',s=>s.bingos>=10]],['midnight','Midnight',['Play 3 days in a row',s=>s.days>=3]]];
 const pick=(list,id)=>list.find(x=>x[0]==id)||list[0];
