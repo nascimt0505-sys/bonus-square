@@ -1017,5 +1017,5 @@ const kit={get KB(){return KB},openSettingsAt,meaning,get defsIn(){return !!DF},
   // Redraws after games arrive from another phone. If the open game changed, drop the half-typed score, since it may belong to a turn already played.
   refresh(ids){if(G&&!G.remote&&ids.has(G.id)&&mode!='turn'||G&&ids.has(G.id)&&draft){mode='turn';draft='';bingo=false}refreshBehind();if(NET.role=='host'&&ids.has(NET.rg?.id))publishState()}};
 window.RU={kit,get DB(){return DB},get G(){return G},openGame,NET,get set(){return set},key,act,show,openSetup,openTool,openHost,join,startHost,newGame,ranking,totals};
-boot();HELLO.start(set,APP,()=>{if(view=='home')render(true)});
+boot();HELLO.start(set,()=>{if(view=='home')render(true)});
 })();

@@ -61,10 +61,6 @@ function tone(n,at,vol,len=.3,room=0){const f=hz(n)*shift;if(!loud)return;
 const chord=(l,at,vol,len,room)=>l.forEach((n,i)=>tone(n,at+i*.012,vol,len,room));
 const air=(at,len,f,to,vol)=>puff(f,.7,at,vol,len*.7,{att:len*.3,to});// something light moving past
 
-// A voice that slides in waves, higher each time
-function slither(at,len){if(!loud)return;const n=64,c=new Float32Array(n),o=AC.createOscillator(),t=T+at;for(let i=0;i<n;i++){const k=i/(n-1);c[i]=shift*(300+420*k)*2**(.42*Math.sin(k*k*22+k*9))}
-  o.type={retro:'square',type:'triangle',pluck:'triangle'}[pack]||'sine';o.frequency.setValueCurveAtTime(c,t,len);const g=AC.createGain(),v=(pack=='retro'?.035:.1)*level;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.12);g.gain.setValueAtTime(v,t+len*.75);g.gain.linearRampToValueAtTime(0,t+len);
-  o.connect(g);g.connect(OUT);const s=AC.createGain();s.gain.value=.35*echo;g.connect(s);s.connect(ROOM);o.start(t);o.stop(t+len+.02)}
 /* ---------- vibration ---------- */
 // tick, low, click and thud, from lightest to heaviest. at is in seconds, s from 0 to 1.
 const bump=(at,kind,s)=>B.push([Math.round(at*1000),kind,s]);
@@ -126,9 +122,8 @@ const R={
   lead(){[81,86,93].forEach((n,i)=>tone(n,i*.06,.06,.45,.6));bump(0,'tick',.5);bump(.12,'click',.45)},
   earn(){[78,83,86,90].forEach((n,i)=>{tone(n,i*.08,.08,.5,.6);bump(i*.08,'tick',.3+i*.1)})},
   solved(){[62,66,69,74].forEach((n,i)=>{tone(n,i*.08,.11,.25,.2);bump(i*.08,'tick',.25+i*.1)});chord([62,69,74,81],.34,.11,.9,.5);bump(.34,'thud',.8);[86,90].forEach((n,i)=>tone(n,.5+i*.09,.05,.6,.7))},
-  // the opening: a wriggle that slides up and down as the squiggle does, the tile landing, then a note for every other letter of the name. Timed to hello.js
-  hello(){slither(0,.82);for(let i=0;i<5;i++)bump(.08+i*.15,'tick',.2+i*.07);knock(.82,520,.3,.9);chord([62,69,74],.82,.1,.7,.45);bump(.82,'thud',.8);
-    [74,76,78,81].forEach((n,i)=>{tone(n,1+i*.09,.07,.35,.4);bump(1+i*.09,'tick',.3)});tone(86,1.4,.09,.8,.6);tone(90,1.46,.05,.8,.6);bump(1.4,'click',.5)},
+  // the opening: a breath while the line comes in, then one open chord as the tile appears. Timed to hello.js
+  hello(){air(0,.75,380,1100,.03);tone(62,.42,.05,.9,.5);tone(69,.6,.06,.9,.6);tone(74,.8,.09,1.2,.7);tone(78,.82,.035,1.2,.8);bump(.8,'click',.4)},
   // the columns climb, then everything lands together with the confetti, see celebrate in app.js
   win(){[62,64,66,69,71,74].forEach((n,i)=>{knock(i*.1,520+i*60,.1,.6);tone(n,i*.1,.09+i*.012,.22,.15);bump(i*.1,'tick',.22+i*.09)});chord([50,62,69,74,78,81],.62,.115,1.3,.55);bump(.62,'thud',1);[86,90,93,98].forEach((n,i)=>{tone(n,.78+i*.08,.055,.7,.7);bump(.95+i*.08,'tick',.4)})},
   tie(){[62,69,64,71].forEach((n,i)=>{tone(n,i*.14,.1,.25,.2);bump(i*.14,'tick',.4)});chord([62,69,71,76],.62,.1,1.1,.5);bump(.62,'click',.9)},
