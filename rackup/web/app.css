@@ -712,7 +712,7 @@ button:active:not(:disabled){scale:.94;transition-duration:.06s,.12s,.15s,.15s}
 #vHome .hero{padding-top:22px}#vHome .hero h1{margin:0;font-size:27px;text-wrap:balance;overflow-wrap:anywhere}#vHome .hero p{margin-top:3px}
 #vHome .link{min-height:44px;margin:-10px 0;padding:0 2px 0 14px}
 .now{display:flex;align-items:center;gap:12px}.now .gtx{flex:1}
-.cont .now b{margin:0;font-size:18px;line-height:1.25;overflow:hidden;text-overflow:ellipsis}.now small{display:block;margin-top:1px;color:var(--mute);font-size:13px;font-weight:600}
+.cont .now b{margin:0;font-size:18px;line-height:1.25}.now b,#vHome .gi small{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}.now small{display:block;margin-top:1px;color:var(--mute);font-size:13px;font-weight:600}
 .goto{flex:none;display:grid;place-items:center;min-height:38px;padding:0 15px;border-radius:min(var(--r2),19px);background:var(--acc);color:var(--accInk);font-size:14px;font-weight:700}
 .cont .race{margin-top:16px}
 .wins{padding:16px}.wins .race{margin-top:0}.wins .lane b{min-width:20px;text-align:right;font-size:18px;font-weight:500}
@@ -720,7 +720,7 @@ button:active:not(:disabled){scale:.94;transition-duration:.06s,.12s,.15s,.15s}
 .ways2{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:var(--gap);margin-top:14px}.hero+.ways2{margin-top:22px}
 .ways2 .big{display:flex;align-items:center;justify-content:center;gap:9px;padding:0 10px}.ways2 .glass{border-color:transparent;background:var(--joined)}
 .ways2 .ico{width:20px;height:20px}.ways2 .pri .ico{stroke-width:2.3}
-.tools.quick{grid-template-columns:1fr 1fr;margin-top:var(--gap)}.quick .tool{flex-direction:row;min-height:54px;gap:9px}.quick .tool span{font-size:14px}.quick .tool .ico{width:20px;height:20px}
+.tools.quick{grid-template-columns:1fr 1fr;margin-top:var(--gap)}.quick .tool{flex-direction:row;min-height:54px;gap:9px}.quick .tool span{font-size:14px}.quick .tool .ico{width:20px;height:20px}[data-size=xl] .quick .tool{padding:8px 2px;gap:6px}[data-size=xl] .quick .tool span{font-size:12.5px}
 .first{padding:26px 18px 18px;margin-top:22px;text-align:center}.first>b{display:block;font-size:20px;margin-bottom:5px}.first .note{font-size:14px;max-width:32ch;margin:0 auto;text-wrap:balance}.first .ways2{margin-top:20px}
 .rack7{display:flex;justify-content:center;gap:5px;margin-bottom:22px}.rack7 .ltile{flex:0 1 38px;width:auto;height:auto;aspect-ratio:1}.rack7 sub{position:absolute;right:4px;bottom:3px;font-size:8.5px;font-weight:700;line-height:1}
 .dailies{display:flex;gap:6px;margin:0 -18px;padding:4px 9px;overflow-x:auto;scrollbar-width:none;scroll-padding:0 9px;scroll-snap-type:x proximity}.dailies::-webkit-scrollbar{display:none}
