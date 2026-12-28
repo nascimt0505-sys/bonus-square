@@ -2,7 +2,7 @@
    To rename the app, change APP here, the two names in index.html, manifest.webmanifest and android strings.xml. */
 (function(){
 'use strict';
-const APP='Sqiggle',VERSION='3.26';
+const APP='Sqiggle',VERSION='3.27';
 const WEB_URL='https://sqiggle.vercel.app/',OLD_HOST='rack-up-friends.vercel.app',PAST_HOSTS=['scrabbler-app.vercel.app','playsquiggle.vercel.app','sqiggler.vercel.app'];  // used in invites sent from the Android app
 const MIN_PLAYERS=2,MAX_PLAYERS=4;
 const $=id=>document.getElementById(id);
@@ -261,6 +261,7 @@ function renderHome(){
   if(cur)add(gameCard(cur,`data-open="${cur.id}"`,esc(cur.S.players[cur.S.cur])+"'s turn",NET.role=='host'&&NET.rg&&NET.rg.id==cur.id?live('Live'):'Continue'));
   if(!cur&&!guest)add(`<button type="button" class="h-game" data-new><span class="h-top"><b>New game</b><span class="h-add">${ico('plus')}</span></span><span class="note">Keep score for your board, or play right here.</span></button>`);
   const onl=window.ONLINE?.home();if(onl)add(onl);
+  const asks=window.YOU?.asks();if(asks)add(asks);
   block('h-b');
   if(z.list.length){add(`<div class="sec h-sec"><span>Today’s puzzles</span><button type="button" class="link" data-tabgo="puzzles">${z.left?z.left+' left':'All done'}</button></div>`);
     add(`<div class="h-pz">${z.list.map(g=>`<button type="button" data-puz="${g.id}" class="${g.done?'done':''}" style="--pc:${g.c}" aria-label="${g.name}${g.done?', done':''}">${g.icon}<span>${g.name}</span>${g.done?ico('tick'):''}</button>`).join('')}</div>`)}
@@ -481,6 +482,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('#vHome,#vStats,#vPla
   const n=e.target.closest('[data-new]');if(n)return openSetup(n.dataset.new&&{where:'app',vs:n.dataset.new})
   const o=e.target.closest('[data-open]');if(o)return openGame(o.dataset.open)
   const t=e.target.closest('[data-tool]');if(t)return openTool(t.dataset.tool)
+  if(e.target.closest('[data-friends]'))return window.YOU.openFriends();
   const wd=e.target.closest('[data-word]');if(wd)return openWords(wd.dataset.word);
   const pu=e.target.closest('[data-puz]');if(pu)return window.PUZ.open(pu.dataset.puz,true);
   const tg_=e.target.closest('[data-tabgo]');if(tg_)return show(tg_.dataset.tabgo);

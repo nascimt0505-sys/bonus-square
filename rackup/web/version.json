@@ -1,12 +1,11 @@
 {
- "code": 46,
- "name": "3.26",
- "size": 5866969,
- "sha256": "ff24c54cb4f7bcd60f4ba1c7f56c4da83bcc0359e7a71fa69aeaa2da9750bf81",
+ "code": 47,
+ "name": "3.27",
+ "size": 5867897,
+ "sha256": "a6255cac4543538c2f2646d8c0b198745bfac1adade118bba5a2e0411beb131e",
  "notes": [
-  "A new Home: today's letters, your open game, four puzzles and a word of the day",
-  "Daily Rack: seven letters, find the best word",
-  "Home fills the whole window on computers and tablets",
-  "Word check, Who's first and Join a game are on the Games page, and the leaderboard is in Stats"
+  "Adding friends says right under the box what happened, and what to do if it didn't work",
+  "You can paste a friend's invite link into the box",
+  "Friend requests show on Home, with a dot on You"
  ]
 }

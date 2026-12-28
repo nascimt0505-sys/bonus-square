@@ -78,8 +78,8 @@ function news(had){const s=had&&mine();if(!s)return;const got=earnedFrom(s).filt
 /* ---------- the page ---------- */
 let page='',top=0,friend=null,arm=false;
 const leaving=()=>{if(page=='friends'&&INV){INV='';dropInvite()}};// an invite is offered once
-const reset=()=>{leaving();page='';friend=null;arm=false};
-function go(k){if(!page)top=scrollY;if(k!='friends')leaving();arm=false;page=k;K.face(k?1:-1);K.enter();scrollTo?.(0,k?0:top)}
+const reset=()=>{leaving();frSay=null;page='';friend=null;arm=false};
+function go(k){frSay=null;if(!page)top=scrollY;if(k!='friends')leaving();arm=false;page=k;K.face(k?1:-1);K.enter();scrollTo?.(0,k?0:top)}
 function back(){if(!page)return false;feel('close');go(page=='friend'?'friends':'');return true}
 const sub=(t,r)=>`<header class="hero sub"><button type="button" class="ib" data-yback aria-label="Back">${I(G.back)}</button><h1>${t}</h1>${r?`<span class="note" style="margin-left:auto">${r}</span>`:''}</header>`;
 // A person's picture, large. Someone with no picture gets their initial as a letter tile.
@@ -102,7 +102,9 @@ function styleHTML(v,turns,who){const you=!who;
     ${corner('bc',12,34)}${corner('bq',340,34)}${corner('sc',12,284)}${corner('sq',340,284)}</svg></div>`}
 const tile=(l,v,u,foot)=>`<div class="glass st"><small>${l}</small><span class="num">${v}${u?`<em>${u}</em>`:''}</span>${foot}</div>`;
 const tens=r=>`<span class="tens" aria-hidden="true">${Array.from({length:10},(_,i)=>`<i style="--f:${Math.max(0,Math.min(100,(r-i)*100))}%"></i>`).join('')}</span>`;
-function pickMe(){const ps=DB().profiles;return corner2()+`<header class="hero" style="padding-top:12px"><h1>Which player are you?</h1><p>Your level, awards and play style come from that player's games.</p></header>
+const wants=()=>`${FR.asks.length==1?esc(FR.asks[0].username)+' wants':FR.asks.length+' people want'} to be friends`;
+function friendRow(){const n=FR?.friends.length||0,asks=FR?.asks.length||0;return `<div class="glass frc"><button type="button" data-ygo="friends">${n?`<span class="avs">${FR.friends.slice(0,3).map(f=>cardAv(f)).join('')}</span>`:''}<span><b>${n?plural(n,'friend'):'Friends'}</b><small${asks?' class="hot"':''}>${asks?wants():n?'See their profiles':'Compare levels and wins'}</small></span></button><button type="button" class="wh" data-ygo="friends">${asks?'See':I(G.add,20)+'Add'}</button></div>`}
+function pickMe(){const ps=DB().profiles;return corner2()+`<header class="hero" style="padding-top:12px"><h1>Which player are you?</h1><p>Your level, awards and play style come from that player's games.</p></header>${friendRow()}
   ${ps.length?`<div class="pl" style="margin-top:18px">${ps.slice().sort((a,b)=>pstats(b).gs.length-pstats(a).gs.length).slice(0,12).map(p=>`<button type="button" class="glass pc" data-iam="${p.id}">${K.pAv(p)}<span><b>${esc(p.name)}</b><small>${plural(pstats(p).gs.length,'game')}</small></span><span class="go">›</span></button>`).join('')}</div>`:''}
   ${head(ps.length?'Not in the list?':'Your name')}<form class="addp" id="ymF" style="margin-top:0"><input type="text" id="ymN" maxlength="20" placeholder="Your name" aria-label="Your name" autocomplete="off"><button class="pri">Save</button></form>`}
 // The small icons at the top: edit on the left, Stats and Settings on the right.
@@ -110,8 +112,7 @@ const corner2=p=>`<div class="ytop">${p?`<button type="button" class="ib" data-p
 function main(p){const s=ST.s,acct=window.ACCT?.me,u=acct?.username;let o=[];
   o.push(`${corner2(p)}<header class="yh"><button type="button" class="yav" data-ygo="avatars" aria-label="Change avatar">${bigAv(p)}</button><h1>${esc(p.name)}</h1>${u?`<p class="note">@${esc(u)}</p>`:''}</header>`);
   o.push(levelHTML(xpOf(s)));
-  const n=FR?.friends.length||0,asks=FR?.asks.length||0;
-  o.push(`<div class="glass frc"><button type="button" data-ygo="friends">${n?`<span class="avs">${FR.friends.slice(0,3).map(f=>cardAv(f)).join('')}</span>`:''}<span><b>${n?plural(n,'friend'):'Friends'}</b><small${asks?' class="hot"':''}>${asks?`${asks==1?esc(FR.asks[0].username)+' wants':asks+' people want'} to be friends`:n?'See their profiles':'Compare levels and wins'}</small></span></button><button type="button" class="wh" data-ygo="friends">${asks?'See':I(G.add,20)+'Add'}</button></div>`);
+  o.push(friendRow());
   o.push(head('Collection')+`<div class="coll">${Object.entries(COLL).map(([k,c])=>{const l=c.list(),on=chosen(c);return `<button type="button" class="glass" data-ygo="${k}"><span class="pic">${c.art(l.find(x=>x[0]==on)||l[0])}</span><b>${c.t}</b><small>${l.filter(x=>has(x,s)).length} / ${l.length}</small></button>`}).join('')}</div>`);
   o.push(styleHTML(s.style,s.turns));
   const g=s.bestGame,foes=g?g.S.players.filter((_,i)=>g.S.pids[i]!=p.id):[],h=s.time/36e5;
@@ -130,23 +131,27 @@ function collection(k){const c=COLL[k],l=c.list(),s=ST.s,on=chosen(c),all=l.filt
 
 /* ---------- friends ---------- */
 const FKEY='ru-friends',IKEY='ru-invite';
-let FR=null,frAt=0,frBusy=false,frErr='';
+let FR=null,frAt=0,frBusy=null,frErr='',frSay=null;// frSay: what came of adding someone, shown under the box
 const loadFr=()=>{const f=get(FKEY);FR=f&&window.ACCT?.me&&f.of==window.ACCT.me.id?f:null};
-const keep=r=>{FR={of:window.ACCT.me.id,friends:r.friends||[],asks:r.asks||[],sent:r.sent||[]};frAt=now();frErr='';put(FKEY,FR);K.setupAgain()};
+const keep=r=>{const had=''+FR?.asks.map(f=>f.id);FR={of:window.ACCT.me.id,friends:r.friends||[],asks:r.asks||[],sent:r.sent||[]};frAt=now();frErr='';put(FKEY,FR);dot();K.setupAgain();if(''+FR.asks.map(f=>f.id)!=had)K.homeAgain()};
+// A mark on the You tab while someone waits for an answer.
+const dot=()=>document.querySelector('[data-tab=players]')?.toggleAttribute('data-dot',!!FR?.asks.length);
 const redraw=()=>{if(K.inView()&&(!page||page=='friends'||page=='friend')){const v=$('frN')?.value,f=document.activeElement?.id=='frN';K.render();if(v&&$('frN')){$('frN').value=v}if(f)$('frN')?.focus()}};
-async function ask(path,body,done){const who=window.ACCT?.me;if(!who||frBusy)return;frBusy=true;
+// A press waits for a request that is already under way. News that nobody asked for doesn't.
+async function ask(path,body,done,fail){const who=window.ACCT?.me;if(!who||(frBusy&&!done))return;while(frBusy)await frBusy;
+  if(window.ACCT.me!==who)return;let free;frBusy=new Promise(r=>free=r);
   try{const r=await window.ACCT.api(path,body);if(window.ACCT.me!==who)return;keep(r);if(friend)friend=FR.friends.find(f=>f.id==friend.id)||null;done?.(r)}
-  catch(e){frErr=e.message;if(done)oops(e.message)}finally{frBusy=false;redraw()}}
+  catch(e){frErr=e.message;fail?fail(e):done&&oops(e.message)}finally{frBusy=null;free();redraw()}}
 const refresh=force=>{if(window.ACCT?.me&&(force||now()-frAt>6e4)){frAt=now();ask('friends',{})}};
 // The small card friends see. It leaves out the names of the people you play with.
 function card(){const p=me();if(!p)return null;const s=stats(p);return {c:p.c%K.PAL.length,e:p.e||'',a:p.a||'',t:s.style?typeOf(s.style):'',xp:xpOf(s),games:s.gs.length,wins:s.w,fin:s.fin,best:s.best,big:s.big,bingos:s.bingos,style:s.style,got:gotOf(s),m:monthKey(),mw:s.mw,mg:s.mg}}
 let sent='';
-async function sendCard(){const a=window.ACCT?.me,c=a&&card();if(!c)return;const k=a.id+JSON.stringify(c);if(k==sent)return;const was=sent;sent=k;try{await window.ACCT.api('card',{card:c})}catch(_){if(sent==k)sent=was}}
+async function sendCard(){refresh();const a=window.ACCT?.me,c=a&&card();if(!c)return;const k=a.id+JSON.stringify(c);if(k==sent)return;const was=sent;sent=k;try{await window.ACCT.api('card',{card:c})}catch(_){if(sent==k)sent=was}}
 const lvl=f=>f.card?`Level ${level(f.card.xp).n}${TYPES[f.card.t]?', '+TYPES[f.card.t]:''}`:'No games yet';
 function friends(){const a=window.ACCT?.me,inv=INV,o=[sub('Friends')];
   if(!a){o.push(`<div class="glass empty" style="margin-top:18px"><b>${inv?esc(inv)+' invited you':'Sign in to add friends'}</b><p class="note">Friends see each other's level, play style, stats and awards. You need a free account so they can find you.</p><button type="button" class="big pri" data-fr="signin" style="margin-top:16px">Sign in or create an account</button></div>`);return o}
   if(!a.username){o.push(`<div class="glass empty" style="margin-top:18px"><b>Pick a username</b><p class="note">Friends use it to find you.</p><button type="button" class="big pri" data-fr="name" style="margin-top:16px">Add a username</button></div>`);return o}
-  o.push(`<form id="frF"><div class="sec" style="margin-top:20px"><label class="mono" for="frN">Add by username</label></div><div class="addp" style="margin-top:0"><input type="text" id="frN" maxlength="20" placeholder="Their username" autocapitalize="none" autocomplete="off" spellcheck="false" enterkeyhint="send" value="${esc(inv||'')}"><button class="pri"${frBusy?' disabled':''}>Add</button></div></form>`);
+  o.push(`<form id="frF"><div class="sec" style="margin-top:20px"><label class="mono" for="frN">Add by username</label></div><div class="addp" style="margin-top:0"><input type="text" id="frN" maxlength="200" aria-describedby="frS" placeholder="Their username" autocapitalize="none" autocomplete="off" spellcheck="false" enterkeyhint="send" value="${esc(inv||'')}"><button class="pri">Add</button></div><p class="note" id="frS" role="status">${sayHTML()}</p></form>`);
   o.push(`<button type="button" class="glass inv" data-fr="share"><span><b>Share your invite link</b><small>Your username is ${esc(a.username)}</small></span>${I(G.share)}</button>`);
   if(frErr&&!FR)o.push(`<div class="glass empty" style="margin-top:14px"><p class="note" role="alert">${esc(frErr)}</p><button type="button" class="link" data-fr="again">Try again</button></div>`);
   if(!FR){if(!frErr)o.push('<p class="note" style="margin-top:20px;text-align:center">Loading your friends…</p>');return o}
@@ -163,6 +168,15 @@ function friendPage(){const f=friend,c=f.card,o=[sub('')];
     `<div class="tiles4">${tile('Win rate',r,'%',tens(r/10))}${tile('Best game',c.best||'–','',`<small>${plural(c.wins,'win')}</small>`)}${tile('Best turn',c.big||'–','',`<small>${plural(c.bingos,'bingo')}</small>`)}${tile('Games',c.games,'',`<small>${c.fin} finished</small>`)}</div>`,
     head('Awards',note(`${c.got.length} of ${AWARDS.length}`))+`<div class="glass awards">${awardGrid(c.got)}</div>`)}
   o.push(`<button type="button" class="glass big" data-fr="drop" style="margin-top:18px;color:var(--bad)">${arm?'Tap again to remove':'Remove friend'}</button>`);return o}
+const sayHTML=()=>frSay?`<span class="${frSay.bad?'bad':'ok'}">${esc(frSay.t)}</span>`:'';
+const say=(t,bad)=>{frSay=t?{t,bad}:null;const p=$('frS');if(p)p.innerHTML=sayHTML()};
+// Adds someone by username. A pasted invite link works too.
+function addFriend(typed){const n=(/#friend=([\w.]{3,20})/.exec(typed)?.[1]||typed).replace(/^@/,'').trim(),bad=t=>{say(t,true);feel('err')},where='Their username is on their Friends page, under Share your invite link.';
+  if(/.@./.test(n))return bad('That looks like an email address. '+where);
+  if(!/^[A-Za-z0-9_.]{3,20}$/.test(n))return bad('That isn’t a username. It has 3 to 20 letters or numbers and no spaces, and can differ from their name. '+where);
+  const was=FR?.friends.length||0;say('Adding '+n+'…');
+  ask('friends/add',{username:n},r=>{INV='';dropInvite();if($('frN'))$('frN').value='';feel('add');say(r.friends.length>was?`You and ${n} are friends now.`:`Request sent to ${n}. You’ll be friends once they accept it.`)},
+    e=>bad(e.code=='no_user'?`Nobody has the username “${n}”. ${where}`:e.message))}
 let INV='';
 function openInvite(){const v=INV||localInvite();if(!v)return false;if(window.ACCT?.me)dropInvite();window.RU.show('players');INV=v;go('friends');return true}
 function localInvite(){try{const v=localStorage.getItem(IKEY);return v&&/^[\w.]{3,20}$/.test(v)?v:''}catch(_){return ''}}
@@ -195,12 +209,14 @@ function click(e){const b=e.target.closest('button');if(!b)return false;const d=
   return true}
 $('vPlayers').addEventListener('submit',e=>{e.preventDefault();
   if(e.target.id=='ymF'){const n=$('ymN').value.trim();if(!n)return $('ymN').focus();const p=K.profileFor(n);DB().profiles.forEach(x=>delete x.me);p.me=true;K.save();feel('add');K.enter()}
-  else if(e.target.id=='frF'){const n=$('frN').value.trim().replace(/^@/,'');if(!n)return $('frN').focus();const was=FR?.friends.length||0;
-    ask('friends/add',{username:n},r=>{INV='';dropInvite();$('frN')&&($('frN').value='');feel('add');toast(r.friends.length>was?'You are friends now':'Request sent to '+n)})}});
+  else if(e.target.id=='frF'){const n=$('frN').value.trim();if(!n)return $('frN').focus();addFriend(n)}});
+$('vPlayers').addEventListener('input',e=>{if(e.target.id=='frN'&&frSay)say('')});
 
-window.YOU={fresh(){frAt=0;refresh()},openSounds(){window.RU.show('players');go('sounds')},friends(){refresh();return FR?FR.friends:null},openFriends(){window.RU.show('players');go('friends')},render,reset,back,secret:()=>toast('You have a secret avatar','See',()=>{window.RU.show('players');if(me())go('avatars')}),click,stats,awards,owns,earned,news,sendCard,
-  signedIn(){loadFr();frAt=0;if(!openInvite())redraw()},
-  signedOut(){FR=null;frAt=0;frErr='';sent='';friend=null;put(FKEY,null);if(page=='friend')page='friends'},
+window.YOU={fresh(){frAt=0;refresh()},openSounds(){window.RU.show('players');go('sounds')},friends(){refresh();return FR?FR.friends:null},openFriends(){window.RU.show('players');go('friends')},
+  // For Home: the people waiting for an answer.
+  asks:()=>FR?.asks.length?`<button type="button" class="glass inv" data-friends><span><b>${wants()}</b><small>Tap to answer</small></span><span class="go">›</span></button>`:'',render,reset,back,secret:()=>toast('You have a secret avatar','See',()=>{window.RU.show('players');if(me())go('avatars')}),click,stats,awards,owns,earned,news,sendCard,
+  signedIn(){loadFr();dot();frAt=0;if(!openInvite())redraw()},
+  signedOut(){FR=null;frAt=0;frErr='';frSay=null;sent='';friend=null;put(FKEY,null);dot();if(page=='friend')page='friends'},
   // account.js has loaded: show who is waiting, and open an invite link.
-  start(){loadFr();if((window.RU.G&&!window.RU.G.S.end)||!openInvite())redraw()}};
+  start(){loadFr();dot();if((window.RU.G&&!window.RU.G.S.end)||!openInvite())redraw()}};
 })();
