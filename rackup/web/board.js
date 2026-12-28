@@ -103,7 +103,7 @@ function status(g,v){const S=g.S,B=g.B,x=S.turns[S.turns.length-1];
   if(v){if(v.err)return `<span class="soft">${SAY[v.err]}</span>`;if(v.wait)return '<span class="soft">Loading the word list…</span>';
     if(v.bad.length)return `<b class="no">${esc(v.bad[0])}</b> is not in the word list`;return v.words.map(w=>`<b>${esc(w.w)}</b> <span class="soft">${w.s}</span>`).join(', ')+(v.bingo?' <span class="soft">+50 for all seven</span>':'')}
   if(B.bots[S.cur])return `<span class="soft">${esc(S.players[S.cur])} is thinking<i class="dots"><i></i><i></i><i></i></i></span>`;
-  const wait=g.M&&S.cur!=U.me?` <span class="soft">Waiting for ${esc(S.players[S.cur])}.</span>`:'';
+  const wait=g.M&&S.cur!=U.me?` <span class="soft">Waiting for ${esc(S.players[S.cur])}.</span>${window.NUDGE?.turn(g)||''}`:'';
   if(g.M&&window.ONLINE.sending)return '<span class="soft">Sending your turn…</span>';
   if(!x&&wait)return wait;
   if(!x)return '<span class="soft">Drag tiles onto the board. The first word covers the star.</span>';

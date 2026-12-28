@@ -68,13 +68,15 @@ The app only shows the ways to sign in that are set up. Redeploy after changing 
 
 ## Notifications
 
-Settings > Notifications has three switches: your turn, friends, and the daily puzzles. They are sent through OneSignal. Nothing starts or loads until someone turns one on.
+Settings > Notifications has five switches: your turn, friends, nudges, the daily puzzles, and new versions (Android only, since a browser updates itself). They are sent through OneSignal. Nothing starts or loads until someone turns one on.
 
 - `web/push.js` decides everything. In the Android app it talks to `Push.java`; in a browser (and on an iPhone's Home Screen) it loads OneSignal's script, whose worker is `web/push/OneSignalSDKWorker.js`. The switches stay on the phone.
 - `server/push.js` sends. A phone's OneSignal id is kept in the `pushes` table with its sign-in, so signing out stops it. OneSignal is never told who a phone belongs to.
 - The daily one needs no account: phones that want it carry the tag `daily`. The daily visit to `/api/alive` sends it, for 9:00 in each phone's own time zone, and OneSignal ignores a second one on the same day.
-- What a tap opens travels as `open`: `match:<id>`, `friends` or `puzzles`. While the app is on screen nothing is shown, and the page fetches the news itself.
-- The kinds `turn`, `friend` and `daily` are also the names of Android's notification channels. Never rename them.
+- New versions work the same way with the tag `update`, which holds the version the phone has (3.37 is 3037). The same daily visit reads `version.json` and tells phones with an older one at noon their time, once for each version. So a day with several releases brings one message, about the last of them.
+- What a tap opens travels as `open`: `match:<id>`, `friends`, `play:<username>`, `puzzles` or `update`. While the app is on screen nothing is shown, and the page fetches the news itself.
+- A nudge (`web/nudge.js`, `nudge()` in `server/index.js`) asks a friend to play, or reminds whoever an online game has waited on for an hour. One person can nudge another once in four hours. "Want to play?" also shows on the friend's Home for three days, or until they start a game together, so it works without notifications.
+- The kinds `turn`, `friend`, `nudge`, `daily` and `update` are also the names of Android's notification channels. Never rename them.
 - OneSignal's app id is public and sits in both `push.js` files. Its Android side needs the key of our Firebase project, which is uploaded in OneSignal's dashboard.
 
 ## Sound, vibration and motion

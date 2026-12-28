@@ -134,7 +134,8 @@ function collection(k){const c=COLL[k],l=c.list(),s=ST.s,on=chosen(c),all=l.filt
 const FKEY='ru-friends',IKEY='ru-invite';
 let FR=null,frAt=0,frBusy=null,frErr='',frSay=null;// frSay: what came of adding someone, shown under the box
 const loadFr=()=>{const f=get(FKEY);FR=f&&window.ACCT?.me&&f.of==window.ACCT.me.id?f:null};
-const keep=r=>{const had=''+FR?.asks.map(f=>f.id);FR={of:window.ACCT.me.id,friends:r.friends||[],asks:r.asks||[],sent:r.sent||[]};frAt=now();frErr='';put(FKEY,FR);dot();K.setupAgain();if(''+FR.asks.map(f=>f.id)!=had)K.homeAgain()};
+const newsKey=()=>FR?.asks.map(f=>f.id)+'|'+window.NUDGE?.key();
+const keep=r=>{const had=newsKey();FR={of:window.ACCT.me.id,friends:r.friends||[],asks:r.asks||[],sent:r.sent||[]};frAt=now();frErr='';put(FKEY,FR);dot();K.setupAgain();if(newsKey()!=had)K.homeAgain();window.NUDGE?.news()};
 // A mark on the You tab while someone waits for an answer.
 const dot=()=>document.querySelector('[data-tab=players]')?.toggleAttribute('data-dot',!!FR?.asks.length);
 const redraw=()=>{if(K.inView()&&(!page||page=='friends'||page=='friend')){const v=$('frN')?.value,f=document.activeElement?.id=='frN';K.render();if(v&&$('frN')){$('frN').value=v}if(f)$('frN')?.focus()}};
@@ -169,6 +170,7 @@ function friendPage(){const f=friend,c=f.card,o=[sub('')];
   else{const r=c.fin?Math.round(c.wins/c.fin*100):0;o.push(levelHTML(c.xp),styleHTML(c.style,0,f.username));o.cut=o.length;o.push(
     `<div class="tiles4">${tile('Win rate',r,'%',tens(r/10))}${tile('Best game',c.best||'–','',`<small>${plural(c.wins,'win')}</small>`)}${tile('Best turn',c.big||'–','',`<small>${plural(c.bingos,'bingo')}</small>`)}${tile('Games',c.games,'',`<small>${c.fin} finished</small>`)}</div>`,
     head('Awards',note(`${c.got.length} of ${AWARDS.length}`))+`<div class="glass awards">${awardGrid(c.got)}</div>`)}
+  o.push(`<div style="margin-top:18px">${window.NUDGE.friend(f)}</div>`);
   o.push(`<button type="button" class="glass big" data-fr="drop" style="margin-top:18px;color:var(--bad)">${arm?'Tap again to remove':'Remove friend'}</button>`);return o}
 const sayHTML=()=>frSay?`<span class="${frSay.bad?'bad':'ok'}">${esc(frSay.t)}</span>`:'';
 const say=(t,bad)=>{frSay=t?{t,bad}:null;const p=$('frS');if(p)p.innerHTML=sayHTML()};
@@ -191,7 +193,7 @@ function addFriend(typed){const n=(/#friend=([\w.]{3,20})/.exec(typed)?.[1]||typ
   if(/^[\w.]{1,2}$/.test(n))return bad(found?.names.length?pick:'Type at least 3 letters of their username.');
   if(!/^[A-Za-z0-9_.]{3,20}$/.test(n))return bad('That isn’t a username. It has 3 to 20 letters or numbers and no spaces, and can differ from their name. '+where);
   const was=FR?.friends.length||0;clearTimeout(findT);say('Adding '+n+'…');
-  ask('friends/add',{username:n},r=>{INV='';dropInvite();if($('frN'))$('frN').value='';found=null;feel('add');say(r.friends.length>was?`You and ${n} are friends now.`:`Request sent to ${n}. You’ll be friends once they accept it.`)},
+  ask('friends/add',{username:n},r=>{INV='';dropInvite();if($('frN'))$('frN').value='';found=null;feel('add');say(r.friends.length>was?`You and ${n} are friends now.`:`Request sent to ${n}. You’ll be friends once they accept it.`);window.PUSH?.offer('friend')},
     e=>bad(e.code=='no_user'?found?.names.length?pick:`Nobody has the username “${n}”. ${where}`:e.message))}
 let INV='';
 function openInvite(){const v=INV||localInvite();if(!v)return false;if(window.ACCT?.me)dropInvite();window.RU.show('players');INV=v;go('friends');return true}

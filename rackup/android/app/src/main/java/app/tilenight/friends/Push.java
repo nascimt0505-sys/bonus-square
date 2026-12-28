@@ -67,13 +67,15 @@ final class Push {
     });
   }
 
-  /** The three kinds, so each can be changed in Android's own settings too. The ids are the kinds in server/push.js. */
+  /** The kinds, so each can be changed in Android's own settings too. The ids are the kinds in server/push.js. */
   private static void channels(Context c) {
     if (Build.VERSION.SDK_INT < 26) return;
     NotificationManager m = c.getSystemService(NotificationManager.class);
     add(m, "turn", "Your turn", NotificationManager.IMPORTANCE_HIGH);
     add(m, "friend", "Friends", NotificationManager.IMPORTANCE_DEFAULT);
+    add(m, "nudge", "Nudges", NotificationManager.IMPORTANCE_HIGH);
     add(m, "daily", "Daily puzzles", NotificationManager.IMPORTANCE_DEFAULT);
+    add(m, "update", "New versions", NotificationManager.IMPORTANCE_LOW);
   }
   @android.annotation.TargetApi(26)
   private static void add(NotificationManager m, String id, String name, int how) {

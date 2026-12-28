@@ -119,6 +119,16 @@ create table if not exists pushes (
 );
 create index if not exists pushes_user on pushes (user_id);
 create index if not exists pushes_session on pushes (session);
+alter table pushes add column if not exists nudge boolean not null default true; -- a friend nudged them (3.37)
+-- The last time one person nudged another. game is the online game they were waiting on, or empty for "want to play?".
+create table if not exists nudges (
+  from_id uuid not null references users on delete cascade,
+  to_id uuid not null references users on delete cascade,
+  game uuid references matches on delete cascade,
+  at timestamptz not null default now(),
+  primary key (from_id, to_id)
+);
+create index if not exists nudges_to on nudges (to_id, at);
 -- Progress in the daily puzzles, one row for each puzzle a person has started.
 create table if not exists puzzles (
   user_id uuid not null references users on delete cascade,

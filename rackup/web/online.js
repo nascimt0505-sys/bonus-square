@@ -105,6 +105,8 @@ async function openLater(id,tries=12){const saved=()=>window.RU.DB.games.some(g=
   if(L?.list[id])return show(id);if(saved())return K.openGame(gid(id));if(tries)setTimeout(()=>openLater(id,tries-1),500);else toast('That game is no longer there')}
 window.ONLINE={home,setup,pick,move,show,openLater,start,refresh:wakeUp,get sending(){return sending},
   keepOrder(id,s){if(L){L.order[id]=s;keep()}},
+  // The game with this friend that has waited on them for an hour, or null. id: only that game.
+  slow:(u,id)=>live().find(v=>v.cur!=v.me&&v.seats[v.cur].username==u&&now()-v.upd>36e5&&(!id||v.id==id))?.id||null,
   quiet:g=>{const v=L?.list[g.M.id];return !!v&&now()-v.upd>6048e5&&v.cur!=v.me},
   signedIn(){load();badge();wakeUp()},
   signedOut(){L=null;keep();clearTimeout(timer);badge();if(open())K.home()}};
