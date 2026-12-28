@@ -2,7 +2,7 @@
    To rename the app, change APP here, the two names in index.html, manifest.webmanifest and android strings.xml. */
 (function(){
 'use strict';
-const APP='Squiggle',VERSION='3.12';
+const APP='Squiggle',VERSION='3.14';
 const WEB_URL='https://playsquiggle.vercel.app/',OLD_HOST='rack-up-friends.vercel.app',LAST_HOST='scrabbler-app.vercel.app';  // used in invites sent from the Android app
 const MIN_PLAYERS=2,MAX_PLAYERS=4;
 const $=id=>document.getElementById(id);
@@ -93,7 +93,7 @@ try{const o=JSON.parse(localStorage.getItem(KBKEY));if(o)Object.keys(KBDEF).forE
 const optOf=k=>k in KBDEF?KB[k]:set[k];
 function setOpt(k,v){const def=k in KBDEF?KBDEF:DEF;if(typeof def[k]=='number')v=+v;if(def==KBDEF)KB[k]=v;else set[k]=v}
 const saveKB=()=>{try{localStorage.setItem(KBKEY,JSON.stringify(KB))}catch(e){}};
-try{const s=JSON.parse(localStorage.getItem(SKEY));if(s){if(s.bhelp===undefined&&s.bhints>=0&&s.bhints!=3)s.bhelp=s.bhints;Object.assign(set,newLook(s))}}catch(e){}
+try{const s=JSON.parse(localStorage.getItem(SKEY));if(s){if(s.bhelp===undefined&&s.bhints>=0&&s.bhints!=3)s.bhelp=s.bhints;if(s.pzRareT==30)s.pzRareT=25;Object.assign(set,newLook(s))}}catch(e){}
 if(set.lay!=='tiles'&&set.lay!=='list'&&set.lay!=='focus')set.lay='tiles';
 const saveSet=()=>{try{localStorage.setItem(SKEY,JSON.stringify(set))}catch(e){}window.ACCT?.touch()};
 const LOOK_KEYS=['sq','fill','space','keys','motion','lay','kp','hand','font','numw','corner','card','size'];
@@ -992,7 +992,7 @@ const kit={get KB(){return KB},openSettingsAt,meaning,get defsIn(){return !!DF},
   clear(){if(NET.role=='host')stopNet();DB={v:2,profiles:[],games:[],curId:null};if(G&&!G.remote){G=null;if(view=='game')show('home')}store();sweepPhotos(true)},
   PAL,LOOKS,THEMES,ACCENTS,pageOf,pstats,totals,ranking,dur,dayStreak,prof,avHTML,pAv,stag,ico,playersHTML,confetti,save,saveSet,applyLook,render:()=>render(),enter:()=>render(true),inView:()=>view=='players',openProfile,profileFor,
   tidyPlayer:(p,id)=>({id,name:String(p.name||'Player').slice(0,20),c:Math.abs(int(p.c)),e:String(p.e||'').slice(0,16),...(artId(p.a)?{a:p.a}:{}),created:int(p.created),...(p.me===true?{me:true}:{})}),
-  useSettings(o){newLook(o);Object.keys(DEF).forEach(k=>{const v=o[k];if(typeof v!=typeof DEF[k]||(typeof v=='string'&&!/^[a-z]{1,12}$/.test(v))||(k=='theme'&&!THEMES[v])||(k=='font'&&!FONTS.some(f=>f[0]==v)))return;set[k]=v});
+  useSettings(o){newLook(o);if(o.pzRareT==30)o.pzRareT=25;Object.keys(DEF).forEach(k=>{const v=o[k];if(typeof v!=typeof DEF[k]||(typeof v=='string'&&!/^[a-z]{1,12}$/.test(v))||(k=='theme'&&!THEMES[v])||(k=='font'&&!FONTS.some(f=>f[0]==v)))return;set[k]=v});
     try{localStorage.setItem(SKEY,JSON.stringify(set))}catch(e){}applyLook()},
   // Redraws after games arrive from another phone. If the open game changed, drop the half-typed score, since it may belong to a turn already played.
   refresh(ids){if(G&&!G.remote&&ids.has(G.id)&&mode!='turn'||G&&ids.has(G.id)&&draft){mode='turn';draft='';bingo=false}refreshBehind();if(NET.role=='host'&&ids.has(NET.rg?.id))publishState()}};

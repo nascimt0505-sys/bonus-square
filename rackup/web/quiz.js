@@ -45,40 +45,62 @@ const elements=memo(()=>rows(D.elements).map(([n,r],i)=>({...names(n),r:+r,no:i+
 const presidents=memo(()=>rows(D.presidents).map(([n,r,y])=>({...names(n),r:+r,y:+y})));
 
 /* ---------- the seven rounds both games share ---------- */
-const LETTERS_ONLY=/^[a-z0-9]$/;
-const total=s=>s.a.reduce((t,a)=>t+a.p,0),left=s=>s.tm?Math.max(0,s.tm*1000-(now()-s.t0)):0;
-const step=(s,cls)=>`<div class="qz-s" role="img" aria-label="Round ${Math.min(s.i+1,ROUNDS)} of ${ROUNDS}">${range(ROUNDS).map(i=>`<i class="${s.a[i]?'p'+cls(s.a[i].p):i==s.i?'on':''}"></i>`).join('')}<b>${total(s)}</b></div>`;
-const grade=p=>p>=90?4:p>=60?3:p>=30?2:p>0?1:0;
+// Every point is worth 10 metres, down in Rare Find and up in Close Call. s.a holds the rounds played: p points, m metres, w answer, k how good (0 to 5).
+const LETTERS_ONLY=/^[a-z0-9]$/,GAME=2;
+const metres=a=>a.m??a.p*10,total=s=>s.a.reduce((t,a)=>t+a.p,0),height=(l,top)=>l.reduce((h,a)=>Math.max(0,Math.min(top,h+metres(a))),0);
+const left=s=>s.tm?Math.max(0,s.tm*1000-(now()-s.t0)):0,num0=n=>Math.round(n).toLocaleString('en-US');
+const kind=a=>a.k??(a.p>=90?5:a.p>=60?4:a.p>=30?3:a.p>0?1:0);// rounds saved before 3.13 have no k
+let moved=false;// true for the one drawing in which the scene should travel
+const scene=(g,s)=>{const b=height(s.a,g.top),a=s.show&&moved?height(s.a.slice(0,-1),g.top)-(s.a.at(-1).s||0):b,r=rng(g.id),play=!s.done;
+  if(moved&&a!=b)setTimeout(()=>count(Math.max(0,a),b));moved=false;
+  return `<div class="qz-w ${g.up?'up':'down'}" style="--a:${Math.max(0,a)};--b:${b};--top:${g.top}"><div class="qz-sea" id="qzSea">${range(26).map(()=>`<i style="left:${r.int(100)}%;top:${r.int(98)}%;--s:${(.5+r()).toFixed(2)}"></i>`).join('')}${g.marks.map(([m,t])=>`<span style="--m:${m}">${t}<small>${num0(m)} m</small></span>`).join('')}</div>
+    <span class="qz-me${s.show&&b!=a?b>a==!!g.up?' rise':' sink':''}">${g.me}</span><b class="qz-h"><span id="qzM">${num0(b)}</span> m</b><small class="qz-u">${g.where}</small>
+    <div class="qz-s" role="img" aria-label="Round ${Math.min(s.i+1,ROUNDS)} of ${ROUNDS}">${range(ROUNDS).map(i=>`<i class="${s.a[i]?'k'+kind(s.a[i])+(s.a[i].g?' g':''):play&&i==s.i?'on':''}"></i>`).join('')}</div></div>`};
+// The number runs along while the scene travels
+function count(a,b){if(document.documentElement.dataset.motion=='reduced'||matchMedia('(prefers-reduced-motion: reduce)').matches)return;const t0=performance.now(),f=t=>{const e=$('qzM');if(!e)return;const x=Math.min(1,(t-t0)/1300),y=1-(1-x)**3;e.textContent=num0(a+(b-a)*y);if(x<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
 const quiz=g=>({letters:true,digits:true,from:20814,...g,
-  start(p){return {i:-1,tm:0,t0:0,v:'',a:[],show:false,q:p.q}},
+  start(p){return {i:-1,tm:0,t0:0,v:'',a:[],show:false,q:p.q,gold:p.gold,n:GAME}},
   html(p,s){
-    if(s.done)return `<div class="qz"><div class="qz-r">${s.a.map((a,i)=>`<div><i class="qz-d p${grade(a.p)}">${a.p}</i><span><small>${esc(g.ask(s.q[i]))}</small><b>${a.w?esc(a.w):'No answer'}${a.v?` <em>${esc(a.v)}</em>`:''}</b></span></div>`).join('')}</div></div>`;
-    if(s.i<0)return `<div class="qz qz-0"><span class="qz-i">${svg(g.icon)}</span><h2>${g.lead}</h2><p class="note">${g.intro}${opt(g.timer)?` The timer gives you ${opt(g.timer)} seconds for each.`:''}</p></div>`;
+    if(!s.done&&s.n!=GAME)Object.assign(s,{i:-1,a:[],show:false,v:'',q:p.q,gold:p.gold,n:GAME});// a round begun under the old rules starts again
+    if(s.done)return `<div class="qz">${scene(g,s)}<div class="qz-r">${s.a.map((a,i)=>`<details><summary><i class="qz-d k${kind(a)}">${a.p}</i><span><small>${esc(g.ask(s.q[i]))}</small><b>${a.w?esc(a.w):'No answer'}${a.v?` <em>${esc(a.v)}</em>`:''}</b></span>${svg('<path d="M6 9.500l6 6 6-6"/>')}</summary><p>${g.reveal(s.q[i],a)}</p></details>`).join('')}</div></div>`;
+    if(s.i<0)return `<div class="qz qz-0"><div class="qz-w ${g.up?'up':'down'}" style="--a:0;--b:0;--top:${g.top}"><div class="qz-sea"></div><span class="qz-me">${g.me}</span></div><h2>${g.lead}</h2><p class="note">${g.intro}</p></div>`;
     const a=s.a[s.i],q=s.q[s.i];
-    return `<div class="qz">${step(s,grade)}<div class="qz-t"${s.tm&&!s.show?'':' hidden'}><i id="qzBar"></i></div><p class="qz-q">${g.title(q)}</p>${s.show?`<div class="qz-a pop"><i class="qz-d p${grade(a.p)}">${a.p}</i><div><b>${a.w?esc(a.w):s.late?'Out of time':'Skipped'}</b><span>${esc(a.note)}</span>${a.f?`<small>Fixed from ${esc(a.f).toUpperCase()}</small>`:''}</div></div>${a.more?`<p class="note qz-m">${a.more}</p>`:''}`
-      :`<div class="qz-v" id="qzV" aria-live="polite">${esc(s.v).toUpperCase()||'<span>'+(g.numeric(q)?'Type a number':'Type your answer')+'</span>'}${g.unit(q)?`<small>${g.unit(q)}</small>`:''}</div><div class="qz-c">${(s.m||g.chips(q,s.v)).map(x=>`<button type="button" class="glass" data-k="pick:${esc(x)}">${esc(x)}</button>`).join('')}</div>`}</div>`},
-  pad(p,s){const sec=opt(g.timer);
-    if(s.i<0)return `<div class="acts qz-go">${sec?btn('free','No timer')+btn('go','Start with timer','pri'):btn('go','Start','pri')}</div>`;
-    if(s.show)return `<div class="acts">${btn('next',s.i==ROUNDS-1?'See your result':'Next','pri')}</div>`;
-    return (g.numeric(s.q[s.i])?`<div class="qz-n">${[1,2,3,4,5,6,7,8,9,'.',0].map(k=>btn(k,k)).join('')}${btn('del','⌫','glass',' aria-label="Delete"')}</div><div class="acts">${btn('skip','Skip')}${btn('enter','Enter','pri')}</div>`:`${keyboard({enter:true})}<button type="button" class="link fs-g" data-k="skip">Skip this one</button>`)},
+    return `<div class="qz${s.show?' shown':''}">${scene(g,s)}<div class="qz-t"${s.tm&&!s.show?'':' hidden'}><i id="qzBar"></i></div><p class="qz-q">${g.title(q)}</p>${s.show?`<div class="qz-a pop k${kind(a)}"><i class="qz-d k${kind(a)}">${a.p?'+'+a.p:0}</i><div><em>${a.t}</em><b>${a.w?esc(a.w):s.late?'Out of time':'Skipped'}</b><span>${esc(a.note)}</span>${a.f?`<small>Fixed from ${esc(a.f).toUpperCase()}</small>`:''}</div></div>${g.after(q,a)}`
+      :`<div class="qz-v" id="qzV" aria-live="polite">${g.numeric(q)?typed(s.v):esc(s.v).toUpperCase()}${s.v?'':'<span>'+(g.numeric(q)?'Type a number':'Type your answer')+'</span>'}${g.unit(q)?`<small>${g.unit(q)}</small>`:''}</div><div class="qz-c">${(s.m||g.chips(q,s.v)).map(x=>`<button type="button" class="glass" data-k="pick:${esc(x)}">${esc(x)}</button>`).join('')}</div>`}</div>`},
+  pad(p,s){
+    if(s.i<0)return `<div class="acts qz-go">${btn('go',g.go,'pri')}</div>`;
+    if(s.show)return `<div class="acts">${btn('next',s.i==ROUNDS-1?g.last:g.next,'pri')}</div>`;
+    return g.numeric(s.q[s.i])?`<div class="qz-n">${['1','2','3','del','4','5','6','k','7','8','9','m','.','0','b'].map(k=>k=='del'?btn(k,'⌫','glass',' aria-label="Delete"'):SUFFIX[k]?btn(k,k.toUpperCase(),'glass sf',` aria-label="${SUFFIX[k][1]}"`):btn(k,k)).join('')}${btn('enter',g.enter,'pri')}</div><button type="button" class="link fs-g" data-k="skip">Skip and see the answer</button>`
+      :`${keyboard({enter:true})}<button type="button" class="link fs-g" data-k="skip">Skip this one</button>`},
   press(k,p,s){
-    if(s.i<0){if(k=='go'||k=='enter'||k=='free'){s.tm=k=='free'?0:opt(g.timer);s.i=0;s.t0=now();K().feel('on');return}return false}
+    if(s.i<0){if(k=='go'||k=='enter'){s.tm=opt(g.timer);s.i=0;s.t0=now();K().feel('on');return}return false}
     if(s.show){if(k!='next'&&k!='enter')return false;s.show=false;s.late=false;s.v='';s.i++;s.t0=now();if(s.i==ROUNDS)return finish(1);K().feel('tick');return}
-    delete s.m;const q=s.q[s.i],lock=r=>{s.a.push(r);s.show=true;s.v='';K().feel(r.p>=60?'big':r.p?'add':'undo')};
+    delete s.m;const q=s.q[s.i],lock=r=>{r=g.land(r,s);s.a.push(r);s.show=moved=true;s.v='';r.p?K().feel('found',Math.min(8,Math.round(r.p/12))):K().feel('pass')};
     if(k=='time'){if(!s.tm||left(s)>0)return false;const r=s.v&&g.judge(q,s.v);s.late=!r||!!r.no;return lock(r&&!r.no?r:{p:0,...g.miss(q)})}
     if(k=='skip')return lock({p:0,...g.miss(q)});
     if(k=='del'){s.v=s.v.slice(0,-1);K().feel('del');return}
     if(k.startsWith('pick:')||k=='enter'){const v=k=='enter'?s.v:k.slice(5);if(!v)return nope(g.numeric(q)?'Type a number first':'Type an answer first');const r=g.judge(q,v);if(r.no){s.m=r.maybe;return nope(!r.maybe?r.no:r.maybe.length>1?'Did you mean one of these?':'Did you mean this?')}return lock(r)}
-    if(g.numeric(q)?/^[0-9.]$/.test(k):LETTERS_ONLY.test(k)){if(s.v.length>=28||k=='.'&&s.v.includes('.'))return false;s.v+=k;K().feel('key',4);return}
+    if(g.numeric(q)?/^[0-9.kmb]$/.test(k):LETTERS_ONLY.test(k)){if(s.v.length>=28||g.numeric(q)&&(/[kmb]$/.test(s.v)||k=='.'&&s.v.includes('.')||SUFFIX[k]&&!s.v||s.v.length>13))return false;s.v+=k;K().feel('key',4);return}
     return false},
-  end(p,s){const t=total(s),b=s.a.filter(a=>a.p>=90).length;return {t:t>=560?'Brilliant':t>=420?'Great round':t>=250?'Nicely done':'Good try',n:`You scored ${t} of ${ROUNDS*100}${b?`, with ${b} ${b==1?g.best:g.bests}`:''}.`,
-    share:`${t} of ${ROUNDS*100}\n${s.a.map(a=>['⬜','🟫','🟧','🟨','🟩'][grade(a.p)]).join('')}`}}});
-// The clock. When the time is up, whatever is typed counts if it fits.
-setInterval(()=>{const b=$('qzBar'),P=window.PUZ,s=P?.state;if(!b||!P.playing||$('vPuzzles').hidden||!s?.tm||s.show||s.done)return;const l=left(s);b.style.width=l/s.tm/10+'%';b.classList.toggle('low',l<8000);if(!l)press('time')},200);
+  end(p,s){const h=height(s.a,g.top),t=total(s);return {t:g.rank(h),n:`You ${g.up?'climbed to':'reached'} ${num0(h)} m with ${t} points.${g.extra(s,h)}`,
+    share:`${g.up?'✈️':'🤿'} ${num0(h)} m\n${s.a.map(a=>['⚫','🟤','🟠','🟡','🟢','💎'][kind(a)]+(a.g?'⭐':'')).join('')}`}}});
+// Numbers can be typed as 2500, 2.5K or 1.2M
+const SUFFIX={k:[1e3,'thousand'],m:[1e6,'million'],b:[1e9,'billion']},typed=v=>{const m=v.match(/^([\d.]*)([kmb]?)$/);if(!m)return esc(v);const [a,b]=m[1].split('.');return (a?(+a).toLocaleString('en-US'):'0'.slice(v?0:1))+(b!=null?'.'+b:'')+(m[2]?' '+SUFFIX[m[2]][1]:'')};
+const number=v=>parseFloat(v)*(SUFFIX[v.slice(-1)]?.[0]||1);
+// The clock. When the time is up, whatever is typed counts if it fits. In Close Call the plane loses height while you think.
+let beep=0;
+setInterval(()=>{const b=$('qzBar'),P=window.PUZ,s=P?.state;if(!b||!P.playing||$('vPuzzles').hidden||!s?.tm||s.show||s.done)return;const l=left(s),sec=Math.ceil(l/1000);b.style.width=l/s.tm/10+'%';b.classList.toggle('low',l<6000);
+  if(sec<=5&&sec>0&&sec!=beep)K().feel('clock',sec);beep=sec;
+  if(s.gold!=null){const h=Math.max(0,height(s.a,1e4)-sunk(s));$('qzM').textContent=num0(h);$('qzSea').parentNode.style.setProperty('--b',h)}
+  if(!l)press('time')},200);
+const sunk=s=>s.tm?Math.round(Math.min(s.tm*1000-3000,Math.max(0,now()-s.t0-3000))/1000*4):0;// 4 metres a second after the first 3 seconds
 
 /* ---------- Rare Find ---------- */
-const RARE=['','Common','Less common','Rare','Very rare'],RP=[0,25,50,75,100];
-const prompts=memo(()=>{const o=new Map(),add=(t,l)=>o.set(t,memo(()=>{const it=l();return {it,m:index(it)}})),C=countries,caps=(f)=>()=>C().filter(f).map(c=>({...c.cap,r:c.r}));
+// How rare an answer is: 1 to 4 from the lists, 1.5 only sounds clever, 5 is the one we picked as the best
+const TIER={1:['Shallow',10,1],1.5:['Too clever',15,2],2:['Going deeper',30,3],3:['Rare',60,4],4:['Deep find',85,4],5:['Treasure',100,5]};
+const GEMS=new Map(D.gems.split('\n').map(l=>{const [t,gem,clever]=l.split('|');return [t,{gem:names(gem),clever:(clever||'').split(', ').filter(Boolean).map(names)}]}));
+const prompts=memo(()=>{const o=new Map(),C=countries,caps=(f)=>()=>C().filter(f).map(c=>({...c.cap,r:c.r}));
+  const add=(t,l)=>o.set(t,memo(()=>{const it=l().map(x=>({...x})),m=index(it),G=GEMS.get(t),mark=(x,r)=>{let y=find(m,x.n);if(!y){y=x;it.push(x)}y.r=r;x.all.forEach(a=>{const k=norm(a);if(!m.has(k))m.set(k,y)});return y};if(G){G.clever.forEach(x=>mark(x,1.5));mark(G.gem,5).n=G.gem.n}return {it,m}}));
   D.lists.split('\n').forEach(l=>{const i=l.indexOf(' | ');add(l.slice(0,i),()=>l.slice(i+3).split('; ').flatMap((t,r)=>t.split(', ').map(x=>({...names(x),r:r+1}))))});
   for(const c of ['Africa','Asia','Europe','North America','South America','Oceania'])add('A country in '+c,()=>C().filter(x=>x.con==c));
   add('An island country',()=>C().filter(x=>x.fl=='I'));add('A country with no coast',()=>C().filter(x=>x.fl=='L'));
@@ -95,53 +117,78 @@ const at=w=>{const l=words();let a=0,b=l.length-1;while(a<=b){const m=a+b>>1;if(
 const level=(i,w)=>{const l=LEVEL?LEVEL.charCodeAt(i>>2)>>(i&3)*2&3:2;return l==0?4:l==1?3:l==2&&w.length>7?2:1};// 1 is a short everyday word, 4 is one that few people know
 const fits=re=>re=='PAL'?w=>w.length>2&&w==[...w].reverse().join(''):(r=>w=>w.length>2&&r.test(w))(new RegExp(re));
 const pickBy=(q,n)=>{const r=rng('ex:'+q);return l=>r.mix(l.slice()).slice(0,n)};
-function samples(q){const x=prompts().get(q),show=l=>l.map(w=>esc(w)).join(', ');
-  if(x){const it=x().it,l=pickBy(q,4)(it.filter(i=>i.r==4)),e=l.length?l:pickBy(q,4)(it.filter(i=>i.r==3));return e.length?`Rare ones: <b>${show(e.map(i=>i.n))}</b>`:''}
-  const w=WORDQ.find(w=>w.t==q);if(!w)return '';const ok=fits(w.re),l=[[],[]];words().forEach((x,i)=>{const v=x.length<10?level(i,x):0;if(v>2&&ok(x))l[v-3].push(x)});const e=l.flatMap(pickBy(q,2));return e.length?`Rare ones: <b>${show(e)}</b>`:''}
-const rare=quiz({id:'rare',name:'Rare Find',sub:'Name something nobody else would',c:'#5fd0a8',words:true,timer:'pzRareT',best:'very rare answer',bests:'very rare answers',
+// What else would have scored well. Only shown after the last round, so friends can compare first.
+function best(q){const show=l=>`<b>${l.map(esc).join(', ')}</b>`,x=prompts().get(q);
+  if(x){const it=x().it,l=pickBy(q,5)(it.filter(i=>i.r==4)),d=l.length?l:pickBy(q,4)(it.filter(i=>i.r==3)),gem=it.find(i=>i.r==5),c=it.filter(i=>i.r==1.5);return `${gem?`The treasure: ${show([gem.n])}<br>`:''}Deep finds: ${show(d.map(i=>i.n))}${c.length?`<br>Too clever: ${show(c.map(i=>i.n))}`:''}`}
+  const w=WORDQ.find(w=>w.t==q);if(!w||!LEVEL)return '';const ok=fits(w.re),l=[[],[]];words().forEach((x,i)=>{const v=x.length<10?level(i,x):0;if(v>2&&ok(x))l[v-3].push(x)});return `Deep finds: ${show(l.flatMap(pickBy(q,3)))}`}
+const land=r=>({t:'Nothing landed',k:0,...r,m:r.p*10});
+const rare=quiz({id:'rare',name:'Rare Find',sub:'The rarer your answer, the deeper you dive',c:'#5fd0a8',words:true,timer:'pzRareT',top:7000,where:'deep',
   icon:'<path d="M7 4.500h10l4 5.500-9 10L3 10z"/><path d="M3 10h18M9 10l3 10 3-10-3-5.500z"/>',
-  lead:'Seven prompts. Think past the obvious.',intro:'Give one answer to each. The fewer people would think of it, the more it scores: 25, 50, 75 or 100.',
-  prepare:loadLevels,ask:q=>q,title:q=>esc(q),numeric:()=>false,unit:()=>'',chips:()=>[],miss:q=>({note:'No points this time',more:samples(q)}),
-  judge(q,v){const x=prompts().get(q);if(x)return judged(v,v=>{const hit=find(x().m,v);return hit?{w:hit.n,p:RP[hit.r],note:RARE[hit.r],more:samples(q)}:{no:'Not on our list. Try another'}},()=>correct(x().m,v));
-    const ok=fits(WORDQ.find(w=>w.t==q).re);return judged(v,v=>{const t=norm(v),i=at(t);if(i<0)return {no:'Not in the word list'};if(!ok(t))return {no:'That word does not fit',real:true};const r=level(i,t);return {w:t,p:RP[r],note:RARE[r],more:samples(q)}},()=>correctWord(v,ok))},
-  // Three everyday prompts, two on places and facts, two on words, in an order that only repeats once all have been used
-  make(n){const deal=(l,k,key)=>{const o=rng(key).mix(l.slice());return range(k).map(i=>o[((n-20814)*k+i)%o.length])},all=[...prompts().keys()],own=D.lists.split('\n').length,l=deal(all.slice(0,own),3,'rare'),t=deal(all.slice(own),2,'raret'),b=deal(WORDQ.map(w=>w.t),2,'rarew');return {q:[l[0],t[0],b[0],l[1],t[1],b[1],l[2]]}},
-  help:'<p class="lead">Seven prompts, one answer each. The rarer your answer, the more it scores.</p><ul><li>An answer most people would say scores 25. One that hardly anyone would think of scores 100.</li><li>We rank the answers ourselves, so it is our guess at what is rare. In the two word rounds, unusual words score most.</li><li>If an answer is not on the list, you can try another until the time is up.</li><li>Spelling mistakes are fixed for you. If we are not sure what you meant, you get a few to pick from.</li><li>You can change or turn off the timer in Game settings.</li></ul>'});
+  me:'<svg viewBox="0 0 48 48" aria-hidden="true"><path class="ray" d="M31 27l17 9v10L30 32z"/><path d="M20 13h7v-5h5" class="ln"/><path d="M7 27c0-7 6-12 15-12h4c8 0 13 5 13 12s-5 12-13 12h-4C13 39 7 34 7 27z"/><path d="M7 27L1 20v14z"/><circle class="eye" cx="29" cy="26" r="5.500"/></svg>',
+  marks:[[93,'Statue of Liberty'],[330,'Eiffel Tower'],[828,'Burj Khalifa'],[1642,'Lake Baikal, the deepest lake'],[2212,'The deepest known cave'],[3700,'The average ocean floor'],[4478,'Matterhorn, upside down'],[5895,'Kilimanjaro, upside down'],[6961,'Aconcagua, upside down']],
+  lead:'How deep can you dive?',intro:'Seven prompts, 25 seconds each. Name one thing for each. The rarer your answer, the deeper you go.',go:'Dive in',next:'Go deeper',last:'Back to the surface',enter:'Enter',
+  prepare:loadLevels,ask:q=>q,title:q=>'Name '+esc(q.replace(/^(A|An|Something)\b/,x=>x.toLowerCase())),numeric:()=>false,unit:()=>'',chips:()=>[],miss:()=>({note:'0 m deeper'}),land,after:()=>'',reveal:best,
+  judge(q,v){const got=(w,r)=>{const [t,p,k]=TIER[r];return {w,p,t,k,note:`${num0(p*10)} m deeper`}},x=prompts().get(q);
+    if(x)return judged(v,v=>{const hit=find(x().m,v);return hit?got(hit.n,hit.r):{no:'Not on our list. Try again'}},()=>correct(x().m,v));
+    const ok=fits(WORDQ.find(w=>w.t==q).re);return judged(v,v=>{const t=norm(v),i=at(t);if(i<0)return {no:'Not in the word list'};if(!ok(t))return {no:'That word does not fit',real:true};const r=level(i,t);return got(t,r==4&&t.length>8?5:r)},()=>correctWord(v,ok))},
+  // Five everyday prompts, one on places and facts and one on words, in an order that only repeats once all have been used
+  make(n){const deal=(l,k,key)=>{const o=rng(key).mix(l.slice());return range(k).map(i=>o[((n-20814)*k+i)%o.length])},all=[...prompts().keys()],own=D.lists.split('\n').length,l=deal(all.slice(0,own),5,'dive'),t=deal(all.slice(own),1,'divet'),b=deal(WORDQ.map(w=>w.t),1,'divew');return {q:[l[0],l[1],t[0],l[2],b[0],l[3],l[4]]}},
+  rank:h=>h>=5000?'Into the abyss':h>=3500?'A deep dive':h>=1800?'Nicely done':'A paddle',extra:s=>{const n=s.a.filter(a=>kind(a)==5).length;return n?` You found ${n==1?'a treasure':n+' treasures'}.`:' Tap a prompt to see what was hiding deeper.'},
+  help:`<p class="lead">Seven prompts, one answer each, 25 seconds a time. Rarer answers take you deeper.</p><ul>${[1,1.5,2,3,4,5].map(r=>`<li><b>${TIER[r][0]}</b>: ${TIER[r][1]} points, ${num0(TIER[r][1]*10)} m</li>`).join('')}</ul><ul><li>Your first accepted answer counts. If an answer is not on the list, try another until the time is up.</li><li>Too clever answers are the ones many people pick because they sound rare.</li><li>Every prompt has one treasure. You see it after the last round, when you tap a prompt.</li><li>We rank the answers ourselves, by how likely people are to think of them. In the word round, unusual words score most.</li><li>Small spelling mistakes are fixed for you.</li><li>You can change or turn off the timer in Game settings.</li></ul>`});
 
 /* ---------- Close Call ---------- */
 const big=v=>v>=1e9?+(v/1e9).toPrecision(3)+' billion':v>=1e6?+(v/1e6).toPrecision(3)+' million':v>=1e4?Math.round(+v.toPrecision(3)).toLocaleString('en-US'):Math.round(v).toLocaleString('en-US'),small=v=>v>=100?big(v):String(+v.toPrecision(2));
-const exact=v=>Number.isInteger(v)?v.toLocaleString('en-US'):String(v);
-const SHOW={m:v=>`${exact(Math.round(v*3.28084))} ft (${exact(Math.round(v))} m)`,km:v=>`${exact(Math.round(v*.621371))} miles (${exact(Math.round(v))} km)`,kg:v=>`${small(v*2.20462)} lb (${small(v)} kg)`,'km/h':v=>`${small(v*.621371)} mph (${small(v)} km/h)`,kcal:v=>v+' calories',
-  year:v=>v<0?-v+' BC':String(v),people:v=>big(v)+' people',area:v=>`${v<1e4?small(v*.386102):big(v*.386102)} sq miles (${v<1e4?small(v):big(v)} sq km)`,no:v=>String(v),pts:v=>v+' points'};
-const TILE={a:1,b:3,c:3,d:2,e:1,f:4,g:2,h:4,i:1,j:8,k:5,l:1,m:3,n:1,o:1,p:3,q:10,r:1,s:1,t:1,u:1,v:4,w:4,x:8,y:4,z:10},tiles=w=>[...w].reduce((t,c)=>t+TILE[c],0);
+const exact=v=>Number.isInteger(v)?v.toLocaleString('en-US'):String(v),too=(a,b)=>`${a} (${b})`;
+const SHOW={m:v=>too(exact(Math.round(v))+' m',exact(Math.round(v*3.28084))+' ft'),km:v=>too(exact(Math.round(v))+' km',exact(Math.round(v*.621371))+' miles'),kg:v=>too(small(v)+' kg',small(v*2.20462)+' lb'),'km/h':v=>too(small(v)+' km/h',small(v*.621371)+' mph'),kcal:v=>v+' calories',min:v=>v+' minutes',seats:v=>exact(v)+' seats',
+  year:v=>v<0?-v+' BC':String(v),people:v=>big(v)+' people',area:v=>too((v<1e4?small(v):big(v))+' sq km',(v<1e4?small(v*.386102):big(v*.386102))+' sq miles'),no:v=>String(v),pts:v=>v+' points'};
+// Something to picture the number by
+const SIZES={m:[[660,330,'Eiffel Towers stacked'],[90,4.4,'double-decker buses stacked']],km:[[25000,12742,'times as wide as Earth'],[85,42.2,'marathons']],kg:[[11000,5500,'elephants'],[140,70,'people'],[9,4.5,'house cats'],[.3,.15,'apples']],'km/h':[[10,5,'times walking pace']],kcal:[[104,52,'times an apple']],
+  people:[[56e5,279e4,'times Toronto'],[4e4,19800,'full hockey arenas']],area:[[1.4e6,696e3,'times Texas'],[11320,5660,'times Prince Edward Island'],[118,59,'times Manhattan']],min:[[44,22,'episodes of Friends']],seats:[[39600,19800,'full hockey arenas']]};
+const picture=(u,v)=>{if(u=='year'){const y=new Date().getFullYear()-v;return y>1?`${num0(y)} years ago`:''}const x=SIZES[u]?.find(x=>v>=x[0]);if(!x)return '';const n=v/x[1];return `≈ ${n<10?+n.toFixed(1):num0(n)} ${x[2]}`};
+const CATS={mountain:'Mountains',building:'Buildings',river:'Rivers',movie:'Movies',animal:'Animal weights',speed:'Animal speeds',planet:'Space',person:'Birth years',event:'History',food:'Food',book:'Books',invention:'Inventions',song:'Songs',runtime:'Running times',city:'Cities',stadium:'Stadiums',company:'Companies',island:'Islands',show:'TV shows',cpop:'Countries',carea:'Countries',spop:'US states',syear:'US states',elem:'Elements',pres:'US presidents',tiles:'Words'};
 const sets=memo(()=>{const o={},add=(id,ask,unit,k,items)=>o[id]={id,ask,unit,k,items:memo(items)};
   F.sets.split('\n').forEach(l=>{const [id,ask,unit,k,list]=l.split('|');add(id,ask,unit,k,()=>[...list.matchAll(/(.+?):(-?\d[\d.]*)(?:, |$)/g)].map(x=>({...names(x[1]),val:+x[2]})))});
-  add('cpop','a country whose population is','people','x4',()=>countries().map(c=>({...c,val:c.pop})));add('carea','a country whose area is','area','x4',()=>countries().map(c=>({...c,val:c.area})));
-  add('spop','a US state whose population is','people','x3',()=>states().map(c=>({...c,val:c.pop})));add('syear','a US state that joined the Union in','year','y60',()=>states().map(c=>({...c,val:c.y})));
-  add('elem','an element whose atomic number is','no','y25',()=>elements().map(c=>({...c,val:c.no})));add('pres','a US president who took office in','year','y60',()=>presidents().map(c=>({...c,val:c.y})));
-  o.tiles={id:'tiles',ask:'a word whose Scrabble letters add up to',unit:'pts',k:'y10'};return o});
+  add('cpop','a country whose population is','people','x',()=>countries().map(c=>({...c,val:c.pop})));add('carea','a country whose area is','area','x',()=>countries().map(c=>({...c,val:c.area})));
+  add('spop','a US state whose population is','people','x',()=>states().map(c=>({...c,val:c.pop})));add('syear','a US state that joined the Union in','year','y',()=>states().map(c=>({...c,val:c.y})));
+  add('elem','an element whose atomic number is','no','x',()=>elements().map(c=>({...c,val:c.no})));add('pres','a US president who took office in','year','y',()=>presidents().map(c=>({...c,val:c.y})));
+  o.tiles={id:'tiles',ask:'a word whose Scrabble letters add up to',unit:'pts',k:'x'};return o});// tiles: only in days begun before 3.13
 const lookup={},mapOf=id=>lookup[id]??=index(sets()[id].items());
 const GUESS=F.guess.split('\n').map(l=>{const [t,v,u,k]=l.split('|');return {t,v:+v,u,k}}),guessOf=q=>GUESS.find(g=>g.t==q.g);
-function points(k,v,t){if(v==t)return 100;const n=+k.slice(1),off=k[0]=='y'?Math.abs(v-t)/n:v>0&&t>0?Math.abs(Math.log(v/t))/Math.log(n):1;return k[0]=='x'&&off*Math.log(n)<.01?100:Math.max(0,Math.min(99,Math.round(100*(1-off))))}
-const closest=q=>{const S=sets()[q.s];if(!S.items)return '';let b=null;S.items().forEach(x=>{const d=S.k[0]=='y'?Math.abs(x.val-q.t):Math.abs(Math.log(x.val/q.t));if(!b||d<b[0])b=[d,x]});return `Closest: <b>${esc(b[1].n)}</b>, ${SHOW[S.unit](b[1].val)}`};
+// 0 to 100 by closeness, on a scale where twice the target is as far off as half of it. Years go by how many years off. k is the band.
+const BAND=['Miss','','Cold','Warm','Close','Spot on'];
+function points(yr,v,t){const d=yr?Math.abs(v-t):v>0&&t>0?Math.abs(Math.log(v/t)):99,hit=yr?!d:d<=.01,p=hit&&!yr&&d?Math.max(99,Math.round(100*Math.exp(-1.5*d))):Math.round(100*Math.exp((yr?-.046:-1.5)*d));
+  return {p,k:hit?5:(yr?d<=3:d<=Math.log(1.1)+1e-9)?4:(yr?d<=9:d<=Math.log(1.35)+1e-9)?3:(yr?d<=22:d<=Math.log(2)+1e-9)?2:0}}
+const gap=(yr,v,t)=>{if(v==t)return 'Exactly right';if(yr){const d=Math.abs(v-t);return `${d} year${d==1?'':'s'} too ${v>t?'late':'early'}`}const r=v/t;return r>=2?`${+r.toFixed(1)} times too much`:r<=.5?`${+(1/r).toFixed(1)} times too little`:`${+(Math.abs(r-1)*100).toPrecision(2)}% ${r>1?'over':'under'}`};
+const isYear=q=>(q.g?guessOf(q)?.k:sets()[q.s].k)[0]=='y';
 const unitOf=g=>g.u?' '+g.u:'',num=(g,v)=>g.k[0]=='y'?String(v):exact(v)+unitOf(g);
-const close=quiz({id:'close',name:'Close Call',sub:'Hit the number as closely as you can',c:'#ff9d5c',words:true,timer:'pzCloseT',best:'bullseye',bests:'bullseyes',
-  icon:'<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4.800"/><circle cx="12" cy="12" r="1.400" fill="currentColor"/>',
-  lead:'Seven numbers. How close can you get?',intro:'Five times, name something real that matches the number. Twice, guess the number yourself. A perfect hit scores 100.',
-  ask:q=>q.g||`${sets()[q.s].ask} ${SHOW[sets()[q.s].unit](q.t)}`.replace(/^./,c=>c.toUpperCase()),title:q=>q.g?esc(q.g):`Name ${sets()[q.s].ask}<b class="qz-b">${SHOW[sets()[q.s].unit](q.t)}</b>`,
+function nearest(q){const S=sets()[q.s];if(!S.items)return '';const yr=isYear(q),l=S.items().map(x=>[yr?Math.abs(x.val-q.t):Math.abs(Math.log(x.val/q.t)),x]).sort((a,b)=>a[0]-b[0]).slice(0,3);
+  return `<span class="qz-b3">${l.map(([,x],i)=>`<span><i>${i?'Close':'Best'}</i><b>${esc(x.n)}</b>${SHOW[S.unit](x.val)}</span>`).join('')}</span>`}
+const answer=q=>{const g=guessOf(q);return g?`The answer is <b>${num(g,g.v)}</b>`:''};
+const close=quiz({id:'close',name:'Close Call',sub:'Get close to the number and climb',c:'#ff9d5c',words:true,timer:'pzCloseT',top:1e4,up:true,where:'up',
+  icon:'<path d="M21 4L3 11.500l6 2.500 2.500 6z"/><path d="M21 4L9 14"/>',
+  me:'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M46 9L3 23l12 6z"/><path class="fold" d="M46 9L15 29l2 12 6-8z"/><path d="M46 9L23 33l12 6z"/></svg>',
+  marks:[[0,'Runway'],[330,'Eiffel Tower'],[828,'Burj Khalifa'],[2500,'Clouds'],[3776,'Mount Fuji'],[4806,'Mont Blanc'],[5895,'Kilimanjaro'],[6961,'Aconcagua'],[8849,'Mount Everest'],[9500,'Cruising height']],
+  lead:'How high can you fly?',intro:'Seven rounds, 30 seconds each. Name the thing closest to each number, or guess the number. Closer answers climb higher.',go:'Take off',next:'Next round',last:'Land',enter:'Enter',
+  ask:q=>q.g||`${sets()[q.s].ask} ${SHOW[sets()[q.s].unit](q.t)}`.replace(/^./,c=>c.toUpperCase()),
+  title:q=>{if(q.g)return `<small class="qz-k">Your best guess</small>${esc(q.g)}`;const S=sets()[q.s],pic=picture(S.unit,q.t);return `<small class="qz-k">${CATS[q.s]||''}</small>Name ${S.ask.replace(/( in| from around)?$/,' closest to')}<b class="qz-b">${SHOW[S.unit](q.t).replace(/ \((.*)\)/,' <small>$1</small>')}</b>${pic?`<small class="qz-p">${pic}</small>`:''}`},
   numeric:q=>!!q.g,unit:q=>q.g?guessOf(q)?.u||'':'',
-  chips(q,v){const t=norm(v);if(q.g||!t||q.s=='tiles')return [];const l=[];for(const p of [k=>k.startsWith(t),k=>t.length>2&&k.includes(t)])for(const [k,x] of mapOf(q.s))if(l.length<3&&p(k)&&!l.includes(x.n))l.push(x.n);
+  chips(q,v){const t=norm(v);if(q.g||!t||!sets()[q.s].items)return [];const l=[];for(const p of [k=>k.startsWith(t),k=>t.length>2&&k.includes(t)])for(const [k,x] of mapOf(q.s))if(l.length<3&&p(k)&&!l.includes(x.n))l.push(x.n);
     // Nothing starts like that, so look for names that nearly do
     if(!l.length&&t.length>3&&opt('pzFix')){const s=sound(t);[...mapOf(q.s)].map(([k,x])=>[x.n,Math.min(...[-1,0,1].map(d=>off(t,k.slice(0,t.length+d),s)))]).filter(x=>x[1]<3).sort((a,b)=>a[1]-b[1]).forEach(([n])=>{if(l.length<3&&!l.includes(n))l.push(n)})}return l},
-  miss(q){if(q.g){const g=guessOf(q);return {note:'The answer is '+num(g,g.v),more:''}}return {note:'No points this time',more:closest(q)}},
-  judge(q,v){if(q.g){const g=guessOf(q),x=parseFloat(v);if(!isFinite(x))return {no:'Type a number first'};return {w:num(g,x),v:x==g.v?'':'answer '+num(g,g.v),p:points(g.k,x,g.v),note:'The answer is '+num(g,g.v)}}
-    const S=sets()[q.s];if(q.s=='tiles')return judged(v,v=>{const w=norm(v);if(at(w)<0)return {no:'Not in the word list'};const x=tiles(w);return {w,v:SHOW.pts(x),p:points(S.k,x,q.t),note:`${x} points. The target was ${q.t}`}},()=>correctWord(v,()=>true));
-    return judged(v,v=>{const x=find(mapOf(q.s),v);if(!x)return {no:'Not on our list. Try another'};return {w:x.n,v:SHOW[S.unit](x.val),p:points(S.k,x.val,q.t),note:SHOW[S.unit](x.val),more:closest(q)}},()=>correct(mapOf(q.s),v))},
-  // Every kind of question comes up once before any comes back
-  make(n){const ids=Object.keys(sets()),per=ids.length/5,d=n-20814,cyc=Math.floor(d/per),o=rng('close:'+cyc).mix(ids.slice()),r=rng('closeday:'+n),a=range(5).map(i=>{const s=o[(d-cyc*per)*5+i],S=sets()[s];
-      if(s=='tiles')return {s,t:9+r.int(18)};const l=S.items(),x=r.pick(l),yr=S.k[0]=='y';return {s,t:yr?x.val:S.unit=='kcal'?x.val:+(x.val*(.93+r()*.14)).toPrecision(x.val>=1000&&S.unit!='people'?3:2)}}),
-    g=rng('guess').mix(GUESS.map(x=>x.t)),two=range(2).map(i=>({g:g[(d*2+i)%g.length]}));return {q:[a[0],a[1],two[0],a[2],a[3],two[1],a[4]]}},
-  help:'<p class="lead">Seven rounds. Get as close to each number as you can.</p><ul><li>Five rounds give you a number and ask for something real that matches it, like a mountain of that height. Type a few letters and pick from the list, or press Enter.</li><li>Two rounds ask you to guess the number yourself.</li><li>A perfect hit scores 100. The further off you are, the less you score.</li><li>Sizes, speeds and populations are rounded, and sources differ a little.</li><li>You can change or turn off the timer in Game settings.</li></ul>'});
-const T=[[0,'Off'],[30,'30 s'],[45,'45 s'],[60,'60 s']];
+  miss:q=>({note:'No height gained'}),
+  // Points, bonus and the hidden golden round, then what thinking cost
+  land(r,s){const gold=s.i==s.gold,k=r.k||0,b=k==5?25:0,p=((r.p||0)+b)*(gold?2:1),lost=sunk(s);return {...r,t:BAND[k],p,b,g:gold,s:lost,m:p*10-lost,k:k||(p?1:0)}},
+  after(q,a){const l=a.b?[['Spot on bonus','25 points']]:[];l.push(['Climbed',`+${num0(a.p*10)} m`]);if(a.s)l.push(['Lost while thinking',`−${a.s} m`]);
+    return `${a.g?'<p class="qz-g pop">Golden round! Your points count double.</p>':''}<div class="qz-l">${l.map(([t,v])=>`<span>${t}<b>${v}</b></span>`).join('')}</div><div class="qz-m">${this.reveal(q)}</div>`},
+  reveal:q=>q.g?answer(q):nearest(q),
+  judge(q,v){const yr=isYear(q);if(q.g){const g=guessOf(q),x=typeof v=='number'?v:number(v);if(!isFinite(x))return {no:'Type a number first'};return {w:num(g,x),...points(yr,x,g.v),note:gap(yr,x,g.v)}}
+    const S=sets()[q.s];if(!S.items)return {no:'Not on our list. Try again'};
+    return judged(v,v=>{const x=find(mapOf(q.s),v);if(!x)return {no:'Not on our list. Try again'};return {w:x.n,v:SHOW[S.unit](x.val),...points(yr,x.val,q.t),note:`${SHOW[S.unit](x.val)}. ${gap(yr,x.val,q.t)}`}},()=>correct(mapOf(q.s),v))},
+  // Every kind of number comes up once in five days. The target is always a real one, so a perfect answer exists. Two rounds are guesses and one, never the first two, is golden.
+  make(n){const ids=Object.keys(sets()).filter(x=>x!='tiles'),per=Math.floor(ids.length/5),d=n-20814,cyc=Math.floor(d/per),o=rng('fly:'+cyc).mix(ids.slice()),r=rng('flyday:'+n),q=range(5).map(i=>{const s=o[(d-cyc*per)*5+i];return {s,t:r.pick(sets()[s].items()).val}}),
+    g=rng('guess').mix(GUESS.map(x=>x.t)),x=1+r.int(3),y=x+2+r.int(5-x);q.splice(x,0,{g:g[d*2%g.length]});q.splice(y,0,{g:g[(d*2+1)%g.length]});return {q,gold:2+r.int(5)}},
+  rank:h=>h>=8849?'Above Everest':h>=6000?'Flying high':h>=3500?'Above the clouds':h>=1500?'Good climb':'Low flight',extra:s=>{const n=s.a.filter(a=>kind(a)==5).length;return n?` ${n==1?'One answer was':n+' answers were'} spot on.`:''},
+  help:'<p class="lead">Seven rounds of 30 seconds. The closer you get to the number, the higher you climb.</p><ul><li>Five rounds give you a number. Name the real thing closest to it. Type a few letters and pick from the list, or press Enter.</li><li>In two rounds you guess the number yourself. 2500, 2.5K and 1.2M all work.</li><li>Every point is 10 m. Twice the number is as far off as half of it. For years, it goes by how many years you are off.</li><li><b>Spot on</b> (within 1%, or the exact year): 100 points and 25 extra</li><li><b>Close</b> (within about 10%): 87 or more</li><li><b>Warm</b> (within about a third): 64 or more</li><li><b>Cold</b> (up to double or half): 35 or more</li><li>After 3 seconds the plane loses 4 m for every second you think. If time runs out you lose 108 m.</li><li>One round each day is golden and counts double. You only find out after you answer.</li><li>Numbers are rounded, and sources differ a little.</li><li>You can change or turn off the timer in Game settings. Without it, the plane does not sink.</li></ul>'});
+const T=[25,45,60],T2=[30,45,60],times=l=>[[0,'Off'],...l.map(x=>[x,x+' s'])];
 const FIX=['pzFix','Autocorrect','Fixes your spelling. Same for both quiz games',true];
-return {games:[rare,close],opts:{rare:[['pzRareT','Time for each prompt','',30,T],FIX],close:[['pzCloseT','Time for each round','',30,T],FIX]},prompts,sets,GUESS,WORDQ,find,index,norm,fits,level,points,correct,correctWord}};
+return {games:[rare,close],opts:{rare:[['pzRareT','Time for each prompt','',25,times(T)],FIX],close:[['pzCloseT','Time for each round','',30,times(T2)],FIX]},prompts,sets,GUESS,WORDQ,GEMS,find,index,norm,fits,level,points,correct,correctWord}};

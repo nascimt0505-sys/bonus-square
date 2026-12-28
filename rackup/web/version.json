@@ -1,11 +1,10 @@
 {
- "code": 32,
- "name": "3.12",
- "size": 3999471,
- "sha256": "d23e619979f2629aff6563e3486b1356c3d38c29fe038a9c06a02c3b8a4f5655",
+ "code": 34,
+ "name": "3.14",
+ "size": 4032835,
+ "sha256": "9cd4f7d8534fef1d8e318c4945d072d31288ed99bfaff0cc0b02772685142086",
  "notes": [
-  "New sounds and vibration that go together, with volume and strength in Settings",
-  "Smoother buttons, tiles and screens, and you can pull a sheet down to close it",
-  "A tidier Home, a new Games page, and Stats and Settings as icons on your You page"
+  "The app is now called Squiggle. Your games, account and friends stay as they are",
+  "The website moved to playsquiggle.vercel.app, and the old address still works"
  ]
 }
