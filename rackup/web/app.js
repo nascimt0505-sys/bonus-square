@@ -2,7 +2,7 @@
    To rename the app, change APP here, the two names in index.html, manifest.webmanifest and android strings.xml. */
 (function(){
 'use strict';
-const APP='Sqiggle',VERSION='3.23';
+const APP='Sqiggle',VERSION='3.24';
 const WEB_URL='https://sqiggle.vercel.app/',OLD_HOST='rack-up-friends.vercel.app',PAST_HOSTS=['scrabbler-app.vercel.app','playsquiggle.vercel.app','sqiggler.vercel.app'];  // used in invites sent from the Android app
 const MIN_PLAYERS=2,MAX_PLAYERS=4;
 const $=id=>document.getElementById(id);
@@ -227,7 +227,7 @@ let upTo='players';// where Back goes from Stats and Settings, which open from o
 function show(v){face(ORDER.indexOf(v)-ORDER.indexOf(view)||(v=='puzzles'?1:0));if((v=='stats'||v=='settings')&&v!=view)upTo=view=='home'?'home':'players';view=v;setPage=openRow=lookTab=setFrom='';R.removeAttribute('data-keyset');window.YOU?.reset();if(v!='game')turnPhone(false);R.dataset.screen=v=='game'?'game':'main';
   ['home','stats','players','settings','game','puzzles'].forEach(k=>{const el=$('v'+k[0].toUpperCase()+k.slice(1));el.hidden=k!=v});
   document.querySelectorAll('#tabs [data-tab]').forEach(b=>b.dataset.tab==(v=='stats'||v=='settings'?'players':v)?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
-  wake(v=='game'&&!!G&&!G.S.end);render(true);if(v=='game')scrollTo?.(0,0)}
+  wake(v=='game'&&!!G&&!G.S.end);render(true);if(v=='game')scrollTo?.(0,0);if(v=='home')popSoon()}
 // News from the server can redraw a page while it is still sliding in. --went tells the new copy how long ago the page opened,
 // so it carries on from there instead of sliding in again. And a redraw that would change nothing leaves the page alone.
 const PAGES=['home','stats','players','settings'];
@@ -475,7 +475,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('#vHome,#vStats,#vPla
   if(e.target.closest('#joinBtn'))return openJoin();
   if(e.target.closest('#moveBtn'))return moveOut();
   if(e.target.closest('#uaGo'))return AVAIL.web?location.reload():openUpdate(AVAIL);
-  if(e.target.closest('#uaLater')){try{localStorage.setItem(LATER_KEY,JSON.stringify({code:AVAIL.code,at:now()}))}catch(_){}return render()}
+  if(e.target.closest('#uaLater')){mark(LATER_KEY);return render()}
   if(e.target.closest('#contLive')){view='game';return show('game')}
   const d=e.target.closest('[data-del]');if(d){const id=d.dataset.del,i=DB.games.findIndex(g=>g.id==id);if(i<0)return;const g=DB.games.splice(i,1)[0],wasCur=DB.curId==id;if(wasCur){DB.curId=null;if(NET.role=='host')stopHost()}save();render();
     feel('drop');toast('Game deleted','Undo',()=>{DB.games.splice(i,0,g);if(wasCur)DB.curId=id;save();render()})}});
@@ -894,23 +894,36 @@ function openBackup(){const text=backupText;
 const UPD_WHY={network:'Could not reach the update site. Check your internet and try again.',file:'The download did not arrive in one piece. Try again in a minute.',storage:'Your phone needs more free space for this update.',settings:"Could not open Android's settings. Allow installs from this app there, then try again."};
 const UPD_KEY='ru-update';// set while the person is on Android's "allow installs" screen, which can restart the app
 const updWait=v=>{try{if(v===undefined)return now()-(+localStorage.getItem(UPD_KEY)||0)<6e5;v?localStorage.setItem(UPD_KEY,now()):localStorage.removeItem(UPD_KEY)}catch(_){return false}};
-/* Update alerts: on opening the app, and again when coming back to it after a few hours, look for a new version and show it on Home. */
+/* Update alerts: on opening the app, and again when coming back to it after a few hours, look for a new version. A popup tells people about it, and a card stays on Home. */
 let AVAIL=null,lastLook=0,UP=null;// AVAIL is the new version, or {web:true} when the website has one waiting
-const LATER_KEY='ru-later',LOOK_GAP=6*36e5,LATER_GAP=3*864e5;
+const LATER_KEY='ru-later',LOOK_GAP=6*36e5,LATER_GAP=3*864e5,POP_KEY='ru-popped',POP_GAP=20*36e5;
 function lookForUpdate(){if(!window.Android?.checkUpdate||!set.alerts||$('updB')||now()-lastLook<LOOK_GAP)return;lastLook=now();window.Android.checkUpdate()}
+const seen=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(_){return null}},mark=k=>{try{localStorage.setItem(k,JSON.stringify({code:AVAIL.code||0,at:now()}))}catch(_){}};
+const snoozed=()=>{const l=seen(LATER_KEY);return !AVAIL.web&&!!l&&l.code==AVAIL.code&&now()-l.at<LATER_GAP};
+// The popup waits for a quiet moment on Home, so it never lands on a game, a puzzle or an open sheet. Some days bring several
+// versions, so it shows about once a day at most, and the same version comes back only after three days.
+let popT=0;
+function popSoon(ms){clearTimeout(popT);if(AVAIL)popT=setTimeout(popUpdate,ms||900)}
+function popUpdate(){if(!AVAIL||view!='home'||(!AVAIL.web&&!set.alerts)||snoozed())return;
+  const p=seen(POP_KEY),ago=p?now()-p.at:Infinity;if(ago<POP_GAP||(!AVAIL.web&&p&&p.code==AVAIL.code&&ago<LATER_GAP))return;
+  if($('sheets').children.length||R.classList.contains('hello')||document.hidden)return popSoon(1500);
+  mark(POP_KEY);openUpdate(AVAIL,true)}
 function updateBanner(n){if(!AVAIL||(!AVAIL.web&&!set.alerts))return '';
-  if(!AVAIL.web)try{const l=JSON.parse(localStorage.getItem(LATER_KEY));if(l&&l.code==AVAIL.code&&now()-l.at<LATER_GAP)return ''}catch(_){}
+  if(snoozed())return '';
   const notes=Array.isArray(AVAIL.notes)?AVAIL.notes.join('. '):'';
   return stag(`<div class="glass moved" id="updAlert"><b>${AVAIL.web?`A new version of ${APP} is ready`:`Version ${esc(AVAIL.name)} is ready`}</b><p class="note">${AVAIL.web?'Reload to use it. Your games stay.':(notes?esc(notes)+'. ':'')+'Your games stay.'}</p>${AVAIL.web?'<button type="button" class="big pri" id="uaGo">Reload</button>':'<div class="two"><button type="button" class="glass big" id="uaLater">Later</button><button type="button" class="big pri" id="uaGo">Update</button></div>'}</div>`,n())}
-function setAvail(v){const had=AVAIL&&AVAIL.code;AVAIL=v;if((v&&v.code)!==had||(v&&v.web)){if(view=='home'||(view=='settings'&&!$('sheets').children.length))render()}}
-function openUpdate(known){if($('updB'))return;updWait(false);UP=known?{...known,state:'available'}:{state:'checking'};sheet('<div id="updB" aria-live="polite"></div>',{title:'Update '+APP}).addEventListener('click',e=>{const id=(e.target.closest('button')||{}).id;
-    if(id=='upGo')startUpdate();else if(id=='upRetry'){UP={state:'checking'};drawUpdate();window.Android.checkUpdate()}else if(id=='upAllow'){updWait(true);window.Android.allowInstalls()}});
+function setAvail(v){const had=AVAIL&&AVAIL.code;AVAIL=v;if((v&&v.code)!==had||(v&&v.web)){if(view=='home'||(view=='settings'&&!$('sheets').children.length))render()}popSoon()}
+function openUpdate(known,pop){if($('updB'))return;updWait(false);UP=known?{...known,state:known.web?'web':'available',pop}:{state:'checking'};sheet('<div id="updB" aria-live="polite"></div>',{title:'Update '+APP}).addEventListener('click',e=>{const id=(e.target.closest('button')||{}).id;
+    if(id=='upLater'){if(!AVAIL?.web)mark(LATER_KEY);closeTop();if(view=='home')render()}else if(id=='upReload')location.reload();
+    else if(id=='upGo')startUpdate();else if(id=='upRetry'){UP={state:'checking'};drawUpdate();window.Android.checkUpdate()}else if(id=='upAllow'){updWait(true);window.Android.allowInstalls()}});
   drawUpdate();if(!known)window.Android.checkUpdate()}
 function startUpdate(){if(!window.Android.canInstall()){UP={...UP,state:'allow'};return drawUpdate()}UP={...UP,state:'downloading',percent:0};drawUpdate();window.Android.installUpdate()}
-function drawUpdate(){const b=$('updB');if(!b||!UP)return;const s=UP.state,btn=(id,l)=>`<button type="button" class="big pri" id="${id}" style="margin-top:16px">${l}</button>`,p=t=>`<p class="note">${t}</p>`;
+function drawUpdate(){const b=$('updB');if(!b||!UP)return;const s=UP.state,btn=(id,l)=>`<button type="button" class="big pri" id="${id}" style="margin-top:16px">${l}</button>`,p=t=>`<p class="note">${t}</p>`,
+    ask=(id,l)=>UP.pop?`<div class="two" style="margin-top:16px"><button type="button" class="glass big" id="upLater">Later</button><button type="button" class="big pri" id="${id}">${l}</button></div>`:btn(id,l);
   b.innerHTML=s=='checking'?p('Checking for a new version…')
     :s=='current'?`<p class="lead"><b>You're up to date</b></p>`+p(`Version ${VERSION} is the newest.`)
-    :s=='available'||s=='cancelled'?`<p class="lead"><b>Version ${esc(UP.name)} is ready</b></p>`+(Array.isArray(UP.notes)?`<ul class="note upn">${UP.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`:'')+p(`You have ${VERSION}. The download is ${(UP.size/1048576).toFixed(1)} MB, and your games stay.`)+btn('upGo','Update now')
+    :s=='available'||s=='cancelled'?`<p class="lead"><b>Version ${esc(UP.name)} is ready</b></p>`+(Array.isArray(UP.notes)?`<ul class="note upn">${UP.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`:'')+p(`You have ${VERSION}. The download is ${(UP.size/1048576).toFixed(1)} MB, and your games stay.`)+ask('upGo','Update now')
+    :s=='web'?`<p class="lead"><b>A new version is ready</b></p>`+p('Reload to use it. Your games stay.')+ask('upReload','Reload')
     :s=='allow'?`<p class="lead"><b>One thing to allow first</b></p>`+p(`Android needs your OK before ${APP} can install its own updates. Turn on “Allow from this source”, then come back here. You only do this once.`)+btn('upAllow','Open Android settings')
     :s=='downloading'?`<p class="lead"><b>Downloading… ${UP.percent|0}%</b></p><div class="upbar"><i style="width:${UP.percent|0}%"></i></div>`
     :s=='installing'?p('Getting the update ready…')

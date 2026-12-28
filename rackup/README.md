@@ -76,6 +76,8 @@ Put a `keystore.properties` file (never committed) in `android/`, raise the vers
 
 **Check for updates** in the app's Settings reads `version.json` from sqiggle.vercel.app, so friends can update as soon as `web/` is published. Every release needs a higher `versionCode` and the same signing key.
 
+The app also looks by itself when it opens. A new version gets a popup and a card on Home. The popup (`popUpdate()` in `web/app.js`) waits until Home is showing with nothing open, and comes at most about once a day, because some days bring several versions. **Later** hides both for three days for that version. **Tell me about updates** in Settings turns them off.
+
 Scrabble is a trademark of Hasbro, Inc. in the US and Canada and of Mattel elsewhere. This app is not affiliated with them.
 
 ## Saying words out loud
