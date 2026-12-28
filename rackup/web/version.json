@@ -1,10 +1,10 @@
 {
- "code": 34,
- "name": "3.14",
- "size": 4032835,
- "sha256": "9cd4f7d8534fef1d8e318c4945d072d31288ed99bfaff0cc0b02772685142086",
+ "code": 35,
+ "name": "3.15",
+ "size": 4034723,
+ "sha256": "0df14dfa34f15e0b8aaaa363916f709e1aba5af0ee73436027b5a6cccd6546f8",
  "notes": [
-  "The app is now called Squiggle. Your games, account and friends stay as they are",
-  "The website moved to playsquiggle.vercel.app, and the old address still works"
+  "The app is now called Sqiggler. Your games, account and friends stay as they are",
+  "The website moved to sqiggler.vercel.app, and the older addresses still work"
  ]
 }
