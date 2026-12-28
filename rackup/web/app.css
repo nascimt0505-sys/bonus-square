@@ -39,8 +39,7 @@ body::before{content:"";position:fixed;inset:-20% -20% auto -20%;height:75vh;poi
 [data-glow=off] body::before{display:none}
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:var(--glass);color:var(--ink);border-radius:16px;min-height:44px;padding:0 16px;font-weight:700;
-  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);transition:transform .12s ease,background .15s ease,opacity .15s}
-button:active{transform:scale(.96)}
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);transition:scale .3s cubic-bezier(.3,1.7,.5,1),transform .12s ease,background .15s ease,opacity .15s}
 button:focus-visible,input:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 button:disabled{opacity:.35;cursor:default;transform:none}
 [hidden]{display:none!important}
@@ -274,12 +273,12 @@ textarea{padding:12px;font:12px/1.4 var(--mono);min-height:110px}
 .pchips{display:flex;flex-wrap:wrap;gap:8px}
 .pchips button{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px 0 6px;border-radius:20px;font-size:13px;border:1px solid var(--edge)}
 .pchips .av{width:28px;height:28px;font-size:12px}
-#hist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-#hist li{display:grid;grid-template-columns:28px 28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border-radius:16px;background:var(--glass);border:1px solid var(--edge);cursor:pointer}
-#hist .n{font-family:var(--mono);color:var(--faint);font-size:12px}
-#hist .w{font-weight:700}#hist .w small{color:var(--mute);font-weight:600}
-#hist .s{font-size:20px;font-weight:300;font-variant-numeric:tabular-nums}
-#hist li.fx{cursor:default;display:block;text-align:center;color:var(--mute)}
+:is(#hist,.was-hist){list-style:none;margin:0;padding:0;display:grid;gap:6px}
+:is(#hist,.was-hist) li{display:grid;grid-template-columns:28px 28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border-radius:16px;background:var(--glass);border:1px solid var(--edge);cursor:pointer}
+:is(#hist,.was-hist) .n{font-family:var(--mono);color:var(--faint);font-size:12px}
+:is(#hist,.was-hist) .w{font-weight:700}:is(#hist,.was-hist) .w small{color:var(--mute);font-weight:600}
+:is(#hist,.was-hist) .s{font-size:20px;font-weight:300;font-variant-numeric:tabular-nums}
+:is(#hist,.was-hist) li.fx{cursor:default;display:block;text-align:center;color:var(--mute)}
 .code{font-family:var(--mono);font-size:44px;font-weight:600;letter-spacing:.18em;text-align:center;padding:18px 10px;border-radius:24px;margin:6px 0 10px;background:linear-gradient(140deg,color-mix(in srgb,var(--acc) 25%,transparent),transparent),var(--glass);border:1px solid color-mix(in srgb,var(--acc) 35%,transparent)}
 .codein{font-family:var(--mono)!important;font-size:30px!important;letter-spacing:.3em;text-align:center;text-transform:uppercase;min-height:64px!important}
 .pick{display:grid;gap:8px;margin:12px 0}
@@ -293,17 +292,17 @@ textarea{padding:12px;font:12px/1.4 var(--mono);min-height:110px}
 .sq.dl{background:#b5dbf1}.sq.tl{background:#2563c9;color:#fff}.sq.dw{background:#f5a3ae}.sq.tw{background:#e2354a;color:#fff}
 .vrow{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;padding:5px 0;border-top:1px solid var(--edge)}
 .vrow b{font-family:var(--mono)}.vrow span{letter-spacing:.14em;font-weight:700}
-#dq{text-transform:uppercase;font-weight:700;font-size:20px;letter-spacing:.06em;min-height:58px;border-radius:29px;padding:0 22px}
-#dres{margin:16px 0 8px;min-height:40px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
-#dres .verdict{font-size:22px;font-weight:700;letter-spacing:-.02em}
-#dres .ok{color:var(--good)}#dres .no{color:var(--bad)}
-#dres .pts{font-family:var(--mono);color:var(--mute);font-size:12px}
-#ddef{margin:0 0 14px}#ddef ol{margin:0;padding-left:22px}#ddef li{margin:4px 0}
-#ddef .pos{color:var(--mute);font-style:italic;margin-right:6px}#ddef .via{margin:0 0 4px;font-weight:700}
-#dlist{display:flex;flex-wrap:wrap;gap:6px}
-#dlist button{min-height:34px;padding:0 12px;border-radius:17px;font:600 12px var(--mono);letter-spacing:.08em;border:1px solid var(--edge)}
-#dlist .more{flex-basis:100%;margin-top:6px}
-#dsrc a,.about a{color:inherit}
+:is(#dq,.was-dq){text-transform:uppercase;font-weight:700;font-size:20px;letter-spacing:.06em;min-height:58px;border-radius:29px;padding:0 22px}
+:is(#dres,.was-dres){margin:16px 0 8px;min-height:40px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+:is(#dres,.was-dres) .verdict{font-size:22px;font-weight:700;letter-spacing:-.02em}
+:is(#dres,.was-dres) .ok{color:var(--good)}:is(#dres,.was-dres) .no{color:var(--bad)}
+:is(#dres,.was-dres) .pts{font-family:var(--mono);color:var(--mute);font-size:12px}
+:is(#ddef,.was-ddef){margin:0 0 14px}:is(#ddef,.was-ddef) ol{margin:0;padding-left:22px}:is(#ddef,.was-ddef) li{margin:4px 0}
+:is(#ddef,.was-ddef) .pos{color:var(--mute);font-style:italic;margin-right:6px}:is(#ddef,.was-ddef) .via{margin:0 0 4px;font-weight:700}
+:is(#dlist,.was-dlist){display:flex;flex-wrap:wrap;gap:6px}
+:is(#dlist,.was-dlist) button{min-height:34px;padding:0 12px;border-radius:17px;font:600 12px var(--mono);letter-spacing:.08em;border:1px solid var(--edge)}
+:is(#dlist,.was-dlist) .more{flex-basis:100%;margin-top:6px}
+:is(#dsrc,.was-dsrc) a,.about a{color:inherit}
 .about p{margin:0 0 12px;font-size:14px}
 
 /* snackbar + confetti */
@@ -321,7 +320,6 @@ body::before{inset:-10% 0 auto 0;height:52vh;animation:none;filter:none;opacity:
   background:radial-gradient(60% 70% at 50% 0%,color-mix(in srgb,var(--acc) 22%,transparent),transparent 75%)}
 [data-mode=light] body::before{opacity:.35}
 button{-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:14px}
-button:active{transform:scale(.98)}
 .glass{border-radius:var(--r);-webkit-backdrop-filter:none;backdrop-filter:none}
 .pri{background:var(--acc);box-shadow:none}
 .big{border-radius:16px;min-height:54px;font-size:15px;font-weight:700}
@@ -388,7 +386,7 @@ button:active{transform:scale(.98)}
 /* ---------- customization ---------- */
 :root{--sheet:color-mix(in srgb,var(--bg2) 94%,transparent);--r2:14px}
 [data-corner=square]{--r:6px;--r2:5px}[data-corner=round]{--r:28px;--r2:24px}
-button,.big,.keys button,.ib,.seg button,.menu button,.selp,.pick div,input[type=text],input[type=email],input[type=password],textarea,#hist li,.chips3 div,.snack,.win{border-radius:var(--r2)}
+button,.big,.keys button,.ib,.seg button,.menu button,.selp,.pick div,input[type=text],input[type=email],input[type=password],textarea,:is(#hist,.was-hist) li,.chips3 div,.snack,.win{border-radius:var(--r2)}
 .accs button,.swatches button,.tabs button,.x{border-radius:50px}
 [data-corner=square]:not([data-bar=open]) .tabs,[data-corner=square] .tabs button,[data-corner=square] .x{border-radius:8px}
 [data-font=round] body{font-family:"Baloo 2",Manrope,system-ui,sans-serif}
@@ -428,7 +426,7 @@ button,.big,.keys button,.ib,.seg button,.menu button,.selp,.pick div,input[type
 [data-size=xl] .pcard{min-height:112px;padding:10px 12px}[data-size=xl] .pcard .sc{margin-top:6px;font-size:clamp(38px,12vw,56px)}
 [data-size=xl] .keys button{min-height:clamp(42px,5.4vh,54px)}
 /* in-app update */
-#updB .lead{font-size:17px;margin:0 0 6px}.upn{margin:0 0 10px;padding-left:18px}.upn li{margin:3px 0}
+:is(#updB,.was-updB) .lead{font-size:17px;margin:0 0 6px}.upn{margin:0 0 10px;padding-left:18px}.upn li{margin:3px 0}
 .upbar{height:8px;border-radius:4px;background:var(--glass2);overflow:hidden;margin-top:12px}.upbar i{display:block;height:100%;background:var(--acc);transition:width .2s}
 
 /* board photo */
@@ -538,10 +536,10 @@ body{transition:--turn .5s ease}
 
 /* joined-up lists: rows share one block, with round corners only on the outside */
 :root{--joined:rgba(255,255,255,.065);--ri:min(5px,var(--r2))}[data-mode=light]{--joined:#fff}
-.gl,.pl,.menu,#hist,.tools{gap:3px}
-.gl>li,.pl>button,.menu>button,#hist>li,.tools>button{border-color:transparent;background:var(--joined);border-radius:var(--ri)}
-.gl>:first-child,.pl>:first-child,.menu>:first-child,#hist>:first-child{border-top-left-radius:var(--r);border-top-right-radius:var(--r)}
-.gl>:last-child,.pl>:last-child,.menu>:last-child,#hist>:last-child{border-bottom-left-radius:var(--r);border-bottom-right-radius:var(--r)}
+.gl,.pl,.menu,:is(#hist,.was-hist),.tools{gap:3px}
+.gl>li,.pl>button,.menu>button,:is(#hist,.was-hist)>li,.tools>button{border-color:transparent;background:var(--joined);border-radius:var(--ri)}
+.gl>:first-child,.pl>:first-child,.menu>:first-child,:is(#hist,.was-hist)>:first-child{border-top-left-radius:var(--r);border-top-right-radius:var(--r)}
+.gl>:last-child,.pl>:last-child,.menu>:last-child,:is(#hist,.was-hist)>:last-child{border-bottom-left-radius:var(--r);border-bottom-right-radius:var(--r)}
 .tools>:first-child{border-top-left-radius:var(--r);border-bottom-left-radius:var(--r)}
 .tools>:last-child{border-top-right-radius:var(--r);border-bottom-right-radius:var(--r)}
 .gi .open:focus-visible{border-radius:inherit}
@@ -634,7 +632,7 @@ div.pc.ask{cursor:default;grid-template-columns:44px minmax(0,1fr) auto;padding:
 [data-mode=light][data-keys=solid] .keys button:not(.go,.warn){background:#fff;box-shadow:0 1px 3px rgba(20,20,22,.12)}
 .cards,.tiles4,[data-wide] #cards{gap:var(--gap)}#vPlayers .tiles4,.stylec+.tiles4,.glass+.tiles4,.frc{margin-top:var(--gap)}
 [data-space=low] .keys{gap:5px}[data-space=high] .keys{gap:11px}
-[data-space=low] :is(.gl,.pl,.menu,#hist,.tools){gap:2px}[data-space=high] :is(.gl,.pl,.menu,#hist,.tools){gap:8px}
+[data-space=low] :is(.gl,.pl,.menu,:is(#hist,.was-hist),.tools){gap:2px}[data-space=high] :is(.gl,.pl,.menu,:is(#hist,.was-hist),.tools){gap:8px}
 [data-mode=dark][data-fill=high]{--mute:rgba(246,243,239,.78)}
 @media(max-height:700px){[data-screen=game]{--gap:6px}[data-screen=game] .keys{gap:6px!important}}
 
@@ -658,3 +656,34 @@ div.pc.ask{cursor:default;grid-template-columns:44px minmax(0,1fr) auto;padding:
 
 /* how to say a word, in Word check */
 .say{display:flex;align-items:center;gap:13px;margin:2px 0 14px}.say .ib{flex:none;background:var(--acc);color:var(--accInk)}.say b{display:block;font-size:19px;letter-spacing:.02em}.say small{color:var(--mute);font-size:12.5px}.say .on{animation:sayOn .7s ease-in-out 2}@keyframes sayOn{50%{transform:scale(1.12)}}
+
+/* ---------- how things move ----------
+   Presses are quick going down and springy coming back. Screens come in from the side they are on. The sounds in feel.js keep the same time. */
+button:active:not(:disabled){scale:.94;transition-duration:.06s,.12s,.15s,.15s}
+:is(.big,.cont,.pcard,.sr,.pc,.pz-c,.open,.menu button,.fold button,.frc button,.tool,.coll button,.two button):active:not(:disabled){scale:.975}
+.tg:active{scale:1}
+[data-dir=on] .view.in .stagger>*{--dx:22px;--dy:0}[data-dir=back] .view.in .stagger>*{--dx:-22px;--dy:0}
+@keyframes rise{from{opacity:0;transform:translate(var(--dx,0),var(--dy,8px))}to{opacity:1;transform:none}}
+.stagger>*{animation-timing-function:cubic-bezier(.2,.9,.25,1)}
+#vGame.gin .gw{animation:gameIn .36s cubic-bezier(.2,.9,.25,1)}@keyframes gameIn{from{opacity:0;transform:translateY(18px)}}
+#vPuzzles.gin .pz-w{animation:gameIn .36s cubic-bezier(.2,.9,.25,1)}
+/* messages */
+.snack{animation:snackIn .32s cubic-bezier(.2,1.2,.4,1)}@keyframes snackIn{from{opacity:0;translate:0 24px}}
+:is([data-screen=game],[data-screen=puzzle],[data-keyset]) .snack{animation-name:snackDown}@keyframes snackDown{from{opacity:0;translate:0 -24px}}
+.snack.bye{opacity:0;transition:opacity .18s}
+/* sheets */
+.over.bye{pointer-events:none;animation:fadeOut .2s ease both}@keyframes fadeOut{to{opacity:0}}
+.over.bye .dlg{animation:down .2s cubic-bezier(.5,0,.8,.4) both!important}@keyframes down{to{transform:translateY(70px);opacity:0}}
+.dhead{touch-action:none}
+@media(max-width:699px){.dhead{margin-top:-27px;padding-top:27px;cursor:grab}}
+.opening{animation:gameOpen .22s ease-out}@keyframes gameOpen{from{opacity:0;transform:translateY(-8px)}}
+/* scores */
+.entry .v{transform-origin:100% 60%}.entry .v.pop{animation:bump .2s ease-out}
+.entry .v.shake{animation:shake .3s}@keyframes shake{20%,60%{translate:-6px 0}40%,80%{translate:6px 0}}
+.win .av{animation:winner .55s .72s cubic-bezier(.3,1.6,.5,1) backwards}@keyframes winner{0%{scale:.8}55%{scale:1.12}}
+.tabs [aria-current=page] svg{animation:tabOn .34s cubic-bezier(.3,1.6,.5,1)}@keyframes tabOn{0%{scale:.78}}
+/* the top of the You page */
+.ytop{display:flex;gap:8px;padding-top:14px}.ytop span{flex:1}.ytop .ib{border-radius:50px;padding:0;width:44px}.ytop+.yh{padding-top:0}.ytop+.yh .yav{margin-top:-30px}
+.hero.sub p{margin-left:auto}
+.start{margin-top:14px}
+.hero+.start{margin-top:22px}

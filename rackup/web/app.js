@@ -2,7 +2,7 @@
    To rename the app, change APP here, the two names in index.html, manifest.webmanifest and android strings.xml. */
 (function(){
 'use strict';
-const APP='Squiggle',VERSION='3.11';
+const APP='Squiggle',VERSION='3.12';
 const WEB_URL='https://playsquiggle.vercel.app/',OLD_HOST='rack-up-friends.vercel.app',LAST_HOST='scrabbler-app.vercel.app';  // used in invites sent from the Android app
 const MIN_PLAYERS=2,MAX_PLAYERS=4;
 const $=id=>document.getElementById(id);
@@ -82,7 +82,7 @@ const myTheme=k=>k==set.theme||LOOKS.some(l=>l[1].theme==k&&myLook(l))||!LOOKS.s
 
 /* ---------- settings ---------- */
 const SKEY='ru-set',DBKEY='ru-v1';
-const DEF={dv:2,mode:'dark',theme:'dusk',accent:'sage',hue:200,font:'modern',numw:'light',corner:'round',card:'line',size:'m',confetti:true,board:true,crown:true,alerts:true,bingo:true,racks:true,glow:true,motion:'full',lay:'tiles',kp:'m',hand:'right',ko:'phone',timer:0,sound:true,buzz:true,wake:true,zoomin:true,sq:'soft',tile:'maple',conf:'mix',crownk:'gold',pack:'wood',g1:225,g2:320,grich:'mid',gflip:false,fill:'mid',edge:'auto',space:'mid',keys:'tile',bar:'auto',bhelp:99,barr:false,bmean:true,...window.PUZ.defaults};
+const DEF={dv:2,mode:'dark',theme:'dusk',accent:'sage',hue:200,font:'modern',numw:'light',corner:'round',card:'line',size:'m',confetti:true,board:true,crown:true,alerts:true,bingo:true,racks:true,glow:true,motion:'full',lay:'tiles',kp:'m',hand:'right',ko:'phone',timer:0,sound:true,vol:'mid',taps:true,buzz:true,force:'mid',wake:true,zoomin:true,sq:'soft',tile:'maple',conf:'mix',crownk:'gold',pack:'wood',g1:225,g2:320,grich:'mid',gflip:false,fill:'mid',edge:'auto',space:'mid',keys:'tile',bar:'auto',bhelp:99,barr:false,bmean:true,...window.PUZ.defaults};
 // Dusk became the default in 2.1. Settings from before that have no dv: if they still had the old default look, they move to Dusk once.
 const newLook=o=>{if(!o.dv){o.dv=2;const [d]=LOOKS,c=LOOKS.find(l=>l[0]=='Classic');if(Object.keys(c[1]).every(k=>(o[k]??c[1][k])==c[1][k]))Object.assign(o,d[1]);else o.corner??='soft',o.theme??='classic'}return o};
 let set={...DEF};
@@ -159,57 +159,27 @@ const fmtDur=ms=>{const m=Math.max(1,Math.round(ms/60000));return m<60?m+'m':Mat
 
 /* ---------- effects ---------- */
 let snT=0,snFn=null;
-function toast(t,label,fn){$('snackT').textContent=t;const b=$('snackB');b.hidden=!label;b.textContent=label||'';snFn=fn||null;$('snack').hidden=false;clearTimeout(snT);snT=setTimeout(()=>{$('snack').hidden=true;snFn=null},label?5500:2400)}
-$('snackB').addEventListener('click',()=>{const f=snFn;$('snack').hidden=true;snFn=null;f&&f()});
-/* Feedback: every sound and vibration goes through feel(kind). Settings has a separate switch for each.
-   All sounds are made here from plain tones, so there are no audio files. */
-let AC=null,OUT=null,acT=0;
-function audio(){if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();OUT=AC.createDynamicsCompressor();const soft=AC.createBiquadFilter();soft.type='lowpass';soft.frequency.value=5200;OUT.connect(soft);soft.connect(AC.destination)}
-  if(AC.state!='running')AC.resume().catch(()=>{});
-  clearTimeout(acT);acT=setTimeout(()=>AC.suspend().catch(()=>{}),15000);return AC}// lets the phone's audio sleep between turns
-// One note, like a small wooden bar: a round body plus a short, higher knock. slide is the pitch it ends on.
-function note(f,at,len,vol,slide){const t=AC.currentTime+.005+at,v=(freq,type,gain,d,end)=>{const o=AC.createOscillator(),g=AC.createGain();
-    o.type=type;o.frequency.setValueAtTime(freq,t);if(end)o.frequency.exponentialRampToValueAtTime(end,t+d);
-    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(gain,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(OUT);o.start(t);o.stop(t+d+.02)};
-  // The other packs change only the voice, so every tune stays the same.
-  if(set.pack=='chime'){v(f,'sine',vol*.9,len*1.7,slide);if(!slide)v(f*2.76,'sine',vol*.28,Math.min(len*1.4,.5));return}
-  if(set.pack=='retro')return v(f,'square',vol*.38,len*.8,slide);
-  if(set.pack=='pluck'){v(f,'sawtooth',vol*.42,len*.9,slide);v(f/2,'triangle',vol*.6,len*1.3,slide&&slide/2);return}
-  v(f,'triangle',vol,len,slide);if(!slide)v(f*3.93,'sine',vol*.3,Math.min(len,.07))}
-const hz=n=>440*Math.pow(2,(n-69)/12);// n is a MIDI note number: 60 is middle C
-const STEPS=[62,64,66,69,71,74,76,78,81,83];// the digit keys climb a five-note scale, so any score sounds in tune
-const tune=(list,gap,len,vol)=>list.forEach((n,i)=>note(hz(n),i*gap,len,vol));
-// kind: [sound, vibration in ms (on, off, on…), Android's own crisp effect for single taps]
-const FEEL={
-  tap:[()=>note(hz(74),0,.06,.12),[10],'tick'],
-  key:[d=>note(hz(STEPS[d]),0,.13,.18),[10],'tick'],
-  del:[()=>note(hz(62),0,.1,.18,hz(55)),[10],'tick'],
-  tick:[()=>note(hz(86),0,.04,.11),[10],'tick'],
-  open:[()=>note(hz(62),0,.11,.14,hz(69)),[12],'click'],
-  close:[()=>note(hz(69),0,.11,.12,hz(62)),[10],'tick'],
-  on:[()=>tune([69,76],.06,.12,.09),[15],'click'],
-  off:[()=>tune([69,62],.06,.12,.08),[10],'tick'],
-  add:[()=>tune([66,69,74],.055,.2,.12),[18],'click'],
-  big:[()=>tune([62,69,74,78],.06,.26,.13),[16,50,28]],
-  bingo:[()=>{tune([62,66,69,74,78,81,86],.05,.3,.13);note(hz(90),.42,.5,.07)},[14,40,14,40,14,40,45]],
-  pass:[()=>tune([64,59],.09,.16,.09),[12],'tick'],
-  undo:[()=>tune([71,66,62],.05,.11,.08),[12,40,12]],
-  drop:[()=>note(hz(64),0,.2,.22,hz(52)),[28],'heavy'],
-  err:[()=>{note(hz(53),0,.13,.12);note(hz(52),.12,.2,.12)},[25,60,25]],
-  start:[()=>tune([57,62,64,69],.09,.24,.12),[14,60,24]],
-  turn:[()=>tune([74,69,78],.1,.24,.12),[30,70,30]],
-  time:[()=>tune([66,60,66,60],.18,.2,.15),[250,120,250]],
-  // a rising run while the columns climb, then a chord as they land
-  win:[()=>{tune([62,66,69,71,74],.11,.24,.13);[62,69,78,81].forEach(n=>note(hz(n),.62,.9,.1));tune([86,90],.1,.4,.05)},[14,96,14,96,14,96,14,96,14,170,70]],
-  tie:[()=>{tune([62,69,64,71],.13,.24,.12);[62,69,74].forEach(n=>note(hz(n),.6,.7,.1))},[20,110,20,110,40]]};
+function toast(t,label,fn){$('snackT').textContent=t;const b=$('snackB');b.hidden=!label;b.textContent=label||'';snFn=fn||null;const s=$('snack'),up=!s.hidden&&!s.classList.contains('bye');s.classList.remove('bye');s.hidden=false;if(up&&motionOK())s.animate?.([{scale:1},{scale:1.03},{scale:1}],{duration:200});clearTimeout(snT);snT=setTimeout(()=>{snFn=null;s.classList.add('bye');snT=setTimeout(()=>{s.hidden=true;s.classList.remove('bye')},180)},label?5500:2400)}
+$('snackB').addEventListener('click',()=>{const f=snFn;clearTimeout(snT);$('snack').hidden=true;$('snack').classList.remove('bye');snFn=null;f&&f()});
+/* Feedback: every sound and vibration goes through feel(kind). feel.js has a recipe for each kind. */
 let pend=false;// true while a press is being handled and nothing has answered it yet
-function feel(kind,arg){pend=false;if(!KB.ktap&&(kind=='key'||kind=='del'))return;const [sound,pat,fx]=FEEL[kind];
-  if(set.sound)try{audio();sound(arg)}catch(_){}
-  if(set.buzz&&pat.length)try{window.Android?.haptic?window.Android.haptic(fx||'',pat.join(',')):navigator.vibrate?.(pat)}catch(_){}}
-const canBuzz=()=>!!(window.Android?.haptic||navigator.vibrate);// iPhones don't let web pages vibrate
+let downAt=0,held=null;// when a key last went down, and the button under the finger
+function feel(kind,arg){pend=false;const key=kind=='key'||kind=='del';if(key&&!KB.ktap)return;FEEL.play(kind,arg,set,key&&now()-downAt<900)}
+const canBuzz=()=>!!(window.Android?.buzz||navigator.vibrate);// iPhones don't let web pages vibrate
+// Keys answer as they go down, like real ones. The rest of the sound comes with the letter or number, as the finger lifts.
+addEventListener('pointerdown',e=>{if(set.sound)try{FEEL.wake()}catch(_){}
+  const b=e.target.closest?.('button,[role=button]');held=b&&!b.disabled?b:null;
+  if(held&&KB.ktap&&/^([a-z0-9.]|del)$/.test(b.dataset.k||'')&&b.closest('#keys,.kb,.su-n,.qz-n,.pt')){downAt=now();FEEL.play('press',0,set)}},true);
 // Anything pressable answers with a light tap, unless its own code calls feel() with something better.
 addEventListener('click',e=>{if(e.target.closest?.('button,[role=button],a'))pend=true},true);
-addEventListener('click',()=>{if(pend)feel('tap')});
+addEventListener('click',()=>{if(pend)feel('tap');springBack()});
+document.addEventListener('touchstart',()=>{},{passive:true});// iPhones only show a button as pressed when the page listens for touches
+/* Many buttons are drawn again by their own press, which would cut their movement short. This finds the new one and lets it finish:
+   a key springs back up, a switch slides across. */
+function springBack(){const b=held;held=null;if(!b||b.isConnected||!motionOK())return;const d=b.dataset,at=[['data-k',d.k],['data-sw',d.sw],['id',b.id],['data-s',d.s]].find(x=>x[1]);if(!at)return;
+  const n=[...document.querySelectorAll(`button[${at[0]}="${CSS.escape(at[1])}"]`)].find(x=>x.offsetParent);if(!n||!n.animate)return;
+  if(n.classList.contains('tg')){const to=n.getAttribute('aria-checked'),was=b.getAttribute('aria-checked');if(to==was)return;n.setAttribute('aria-checked',was);getComputedStyle(n,'::after').transform;void n.offsetWidth;n.setAttribute('aria-checked',to);return}
+  n.animate([{scale:.93},{scale:1.025,offset:.5},{scale:1}],{duration:230,easing:'ease-out'})}
 const oops=t=>{toast(t);feel('err')};
 // One piece of confetti, drawn around 0,0. r is its size.
 const PIECES={
@@ -238,22 +208,26 @@ let view='home',G=null,draft='',bingo=false,mode='turn',editI=-1,rackI=0,racks=[
 const NET={role:null,code:null,mq:null,mode:'watch',me:-1,on:false,rg:null,saved:false};
 
 /* ---------- turn timer ---------- */
-let tStart=now(),tBuzzed=false;
+let tStart=now(),tBuzzed=false,tLeft=0;
 function resetTimer(){tStart=now();tBuzzed=false}
 const mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
-function timerText(){if(!set.timer||!G)return null;const left=set.timer-Math.floor((now()-tStart)/1000);return left>=0?{t:mmss(left),late:false}:{t:'+'+mmss(-left),late:true}}
+function timerText(){if(!set.timer||!G)return null;const left=set.timer-Math.floor((now()-tStart)/1000);return left>=0?{t:mmss(left),late:false,left}:{t:'+'+mmss(-left),late:true}}
 setInterval(()=>{if(view!='game'||!G||G.S.end||mode!='turn')return;const e=$('tmr');if(!e)return;const x=timerText();if(!x)return;e.textContent=x.t;e.classList.toggle('late',x.late);
+  if(!x.late&&x.left!=tLeft&&!document.hidden){tLeft=x.left;if(x.left<=10&&x.left>0){feel('clock',x.left);if(motionOK())e.animate?.([{scale:1.18},{scale:1}],{duration:260,easing:'ease-out'})}}
   if(x.late&&!tBuzzed){tBuzzed=true;feel('time');toast("Time's up for "+G.S.players[G.S.cur])}},500);
 
 /* ---------- views ---------- */
-function show(v){view=v;setPage=openRow=lookTab=setFrom='';R.removeAttribute('data-keyset');window.YOU?.reset();if(v!='game')turnPhone(false);R.dataset.screen=v=='game'?'game':'main';
+const ORDER=['home','puzzles','players','stats','settings','game'];// left to right, then deeper
+const face=d=>R.dataset.dir=d>0?'on':d<0?'back':'';// which way the next screen comes in from
+let upTo='players';// where Back goes from Stats and Settings, which open from other pages
+function show(v){face(ORDER.indexOf(v)-ORDER.indexOf(view)||(v=='puzzles'?1:0));if((v=='stats'||v=='settings')&&v!=view)upTo=view=='home'?'home':'players';view=v;setPage=openRow=lookTab=setFrom='';R.removeAttribute('data-keyset');window.YOU?.reset();if(v!='game')turnPhone(false);R.dataset.screen=v=='game'?'game':'main';
   ['home','stats','players','settings','game','puzzles'].forEach(k=>{const el=$('v'+k[0].toUpperCase()+k.slice(1));el.hidden=k!=v});
-  document.querySelectorAll('#tabs [data-tab]').forEach(b=>b.dataset.tab==(v=='puzzles'?'home':v)?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  document.querySelectorAll('#tabs [data-tab]').forEach(b=>b.dataset.tab==(v=='stats'||v=='settings'?'players':v)?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   wake(v=='game'&&!!G&&!G.S.end);render(true);if(v=='game')scrollTo?.(0,0)}
-function render(enter){const el=$('v'+view[0].toUpperCase()+view.slice(1));
+function render(enter){const el=$('v'+view[0].toUpperCase()+view.slice(1));if(enter){el.classList.add('gin');clearTimeout(render.t);render.t=setTimeout(()=>document.querySelectorAll('.gin').forEach(x=>x.classList.remove('gin')),420)}
   if(view=='home')renderHome();else if(view=='stats')renderStats();else if(view=='players')renderPlayers();else if(view=='settings')renderSettings();else if(view=='puzzles')window.PUZ.render(enter);else renderGame();
   if(enter&&view!='game'){el.classList.remove('in');void el.offsetWidth;el.classList.add('in');scrollTo?.(0,0)}}
-$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;if(b.dataset.tab=='new')return openSetup();closeSheets();window.PUZ?.reset();show(b.dataset.tab)});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;if(b.dataset.tab=='new')return openSetup();closeSheets();window.PUZ?.reset();feel('tab',ORDER.indexOf(b.dataset.tab));show(b.dataset.tab)});
 const stag=(html,i)=>/^<\w+[^>]*?\sstyle="/.test(html)?html.replace(/^(<\w+[^>]*?\sstyle=")/,`$1--i:${i};`):html.replace(/^<(\w+)/,`<$1 style="--i:${i}"`);
 
 /* home */
@@ -263,7 +237,7 @@ function raceHTML(g){const r=ranking(g);return `<div class="race">${r.o.map(i=>`
 function renderHome(){
   const gs=DB.games.slice().sort((a,b)=>b.upd-a.upd),cur=DB.games.find(g=>g.id==DB.curId&&!g.S.end);let o='',i=0;
   const d=new Date().toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
-  o+=stag(`<header class="hero"><div class="mono">${esc(d)}</div><h1>${greeting()}</h1><p><span class="num">${gs.length}</span> ${gs.length==1?'game':'games'} played</p></header>`,i++);
+  o+=stag(`<header class="hero"><div class="mono">${esc(d)}</div><h1>${greeting()}</h1></header>`,i++);
   o+=updateBanner(()=>i++);
   if(location.hostname==OLD_HOST)o+=stag(`<div class="glass moved"><b>${APP} has a new address</b><p class="note">Take your saved games with you to <span style="white-space:nowrap">${new URL(WEB_URL).host}</span>. They stay here too.</p><button type="button" class="big pri" id="moveBtn">Move my games</button></div>`,i++);
   if(NET.role=='guest'&&NET.rg){const g=NET.rg;
@@ -271,17 +245,16 @@ function renderHome(){
   if(cur)o+=stag(`<button type="button" class="cont" data-open="${cur.id}"><div class="row"><span class="mono">${NET.role=='host'&&NET.rg&&NET.rg.id==cur.id?'<span class="live-dot"></span>Live · ':''}Continue</span><span class="mono">${roundLabel(cur)}</span></div><b>${esc(cur.S.players[cur.S.cur])}'s turn</b>${raceHTML(cur)}</button>`,i++);
   const onl=window.ONLINE?.home();if(onl)o+=stag(onl,i++);
   o+=stag(`<button type="button" class="big ${cur?'glass':'pri'} start" data-new>New game</button>`,i++);
-  if(set.pzHome)o+=stag(window.PUZ.card(),i++);
   o+=stag(`<div class="tools">${[['words','book','Word check'],['pick','pick',"Who's first"]].map(([k,ic,l])=>`<button type="button" class="tool" data-tool="${k}">${ico(ic)}<span>${l}</span></button>`).join('')}<button type="button" class="tool" id="joinBtn">${ico('link')}<span>Join a game</span></button></div>`,i++);
   const lb=leaderboard();
   if(set.board&&lb.rows.length){o+=stag(`<div class="sec"><span class="mono">${lb.week?'This week':'Leaderboard'}</span></div>`,i++);
     o+=stag(`<div class="glass lb">${lb.rows.map((r,k)=>`<div class="lbr"><span class="pos">${k+1}</span>${pAv(r.p)}<span><b>${esc(r.p.name)}</b><small>${r.g} game${r.g==1?'':'s'}</small></span><span class="xp">${r.w} win${r.w==1?'':'s'}</span></div>`).join('')}</div>`,i++)}
-  o+=stag(`<div class="sec"><span class="mono">Recent games</span>${gs.length>4?'<button type="button" class="link" data-tabgo="stats">See all</button>':''}</div>`,i++);
-  o+=gs.length?stag(`<ul class="gl">${gs.slice(0,4).map(gameRow).join('')}</ul>`,i++):stag(`<div class="glass empty"><b>No games yet</b><p class="note">Every game you play is saved here by itself.</p></div>`,i++);
+  o+=stag(`<div class="sec"><span class="mono">Recent games</span>${gs.length?'<button type="button" class="link" data-tabgo="stats">See all</button>':''}</div>`,i++);
+  o+=gs.length?stag(`<ul class="gl">${gs.filter(g=>g!==cur).slice(0,3).map(g=>gameRow(g,true)).join('')}</ul>`,i++):stag(`<div class="glass empty"><b>No games yet</b><p class="note">Every game you play is saved here by itself.</p></div>`,i++);
   $('vHome').innerHTML=`<div class="stagger">${o}</div>`}
-function gameRow(g){const r=ranking(g),sc=r.o.map(k=>esc(g.S.players[k])+' '+r.t[k]).join(' · ');
+function gameRow(g,bare){const r=ranking(g),sc=r.o.map(k=>esc(g.S.players[k])+' '+r.t[k]).join(' · ');
   const st=g.S.end?(r.w.length>1?'Tie':esc(g.S.players[r.w[0]])+' won'):'<span style="color:var(--acc)">In progress</span>';
-  return `<li class="gi glass"><button type="button" class="open" data-open="${g.id}">${g.S.end?gAv(g,r.w[0]):gAv(g,g.S.cur)}<span class="gtx"><b>${sc}</b><small>${st} · ${fmtDate(g.start)}${g.photo?`<span class="hasph" role="img" aria-label="Has a board photo">${ico('photo')}</span>`:''}</small></span></button><button type="button" class="del" data-del="${g.id}" aria-label="Delete this game">Delete</button></li>`}
+  return `<li class="gi glass"><button type="button" class="open" data-open="${g.id}">${g.S.end?gAv(g,r.w[0]):gAv(g,g.S.cur)}<span class="gtx"><b>${sc}</b><small>${st} · ${fmtDate(g.start)}${g.photo?`<span class="hasph" role="img" aria-label="Has a board photo">${ico('photo')}</span>`:''}</small></span></button>${bare===true?'':`<button type="button" class="del" data-del="${g.id}" aria-label="Delete this game">Delete</button>`}</li>`}
 function leaderboard(){const wk=now()-7*864e5;
   const calc=since=>{const m={};DB.games.forEach(g=>{if(g.start<since||window.BOARD.isCpu(g))return;const r=g.S.end?ranking(g):null;g.S.pids.forEach((id,i)=>{const p=prof(id);if(!p)return;const x=m[id]||(m[id]={p,w:0,g:0});x.g++;if(r&&r.w.includes(i))x.w++})});return Object.values(m).sort((a,b)=>b.w-a.w||b.g-a.g).slice(0,5)};
   let rows=calc(wk);if(rows.some(r=>r.w))return {week:true,rows};rows=calc(0);return {week:false,rows:rows.some(r=>r.g)?rows:[]}}
@@ -295,14 +268,14 @@ function dayStreak(games){const days=new Set(games.map(g=>dayKey(g.start)));let 
 function renderStats(){const gs=DB.games,fin=gs.filter(g=>g.S.end);let o='',i=0;
   const hrs=gs.reduce((a,g)=>a+dur(g),0)/36e5,wins=fin.map(g=>ranking(g).best),avg=wins.length?Math.round(wins.reduce((a,b)=>a+b,0)/wins.length):0;
   const tile=(l,v,s)=>`<div class="glass st"><span class="mono">${l}</span><span class="num">${v}</span><small>${s}</small></div>`;
-  o+=stag(`<header class="hero"><div class="mono">Your history</div><h1>Stats</h1><p><span class="num">${fin.length}</span> game${fin.length==1?'':'s'} finished</p></header>`,i++);
+  o+=stag(`<header class="hero sub"><button type="button" class="ib" data-up aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Stats</h1><p><span class="num">${fin.length}</span> game${fin.length==1?'':'s'} finished</p></header>`,i++);
   o+=stag(`<div class="tiles4" style="margin-top:16px">${tile('Played',gs.length,'games in total')}${tile('Time',hrs<10?hrs.toFixed(1):Math.round(hrs),'hours of games')}${tile('Streak',dayStreak(gs),'days in a row')}${tile('Winning score',avg||'–','on average')}</div>`,i++);
   const rec=records();if(rec.length)o+=stag(`<div class="sec"><span class="mono">Records</span></div>`,i++)+stag(`<div class="glass lb rec">${rec.map(r=>`<div class="lbr">${r.av}<span><b>${esc(r.t)}</b><small>${esc(r.who)}</small></span><span class="xp">${esc(r.v)}</span></div>`).join('')}</div>`,i++);
   o+=stag(`<div class="sec"><span class="mono">Last 18 weeks</span></div>`,i++);
   o+=stag(`<div class="glass heat">${heatmap(gs,18)}<div class="hml"><span class="mono">Less</span><span class="mono">More</span></div></div>`,i++);
   o+=stag(`<div class="sec"><span class="mono">All games</span></div>`,i++);
   const list=gs.slice().sort((a,b)=>b.upd-a.upd);
-  o+=list.length?stag(`<ul class="gl">${list.map(gameRow).join('')}</ul>`,i++):stag(`<div class="glass empty"><b>Nothing here yet</b><p class="note">Finished games and their stats show up here.</p></div>`,i++);
+  o+=list.length?stag(`<ul class="gl">${list.map(g=>gameRow(g)).join('')}</ul>`,i++):stag(`<div class="glass empty"><b>Nothing here yet</b><p class="note">Finished games and their stats show up here.</p></div>`,i++);
   $('vStats').innerHTML=`<div class="stagger">${o}</div>`}
 function records(){const out=[],best={};
   const top=(k,v,g,i)=>{if(v>0&&(!best[k]||v>best[k].v))best[k]={v,g,i}};
@@ -395,15 +368,16 @@ const PAGEHTML={
     ssec('Learning, against the computer'),`<div class="glass set">${srow('Arrange my letters','Puts new tiles into words you can spell',tg('barr','Arrange my letters'))}
       ${srow('Show what words mean','As you spell them, and after each turn',tg('bmean','Show what words mean'))}
       ${pickrow('bhelp','Help button','How often it can show you a whole word',[[0,'Off'],[3,'3 times'],[10,'10 times'],[99,'No limit']])}</div>`,
-    ssec('All puzzles'),`<div class="glass set">${srow('Puzzles on Home','',tg('pzHome','Puzzles on Home'))}
-      ${srow('Clock while playing','',tg('pzClock','Clock while playing'))}</div>`,
+    ssec('All puzzles'),`<div class="glass set">${srow('Clock while playing','',tg('pzClock','Clock while playing'))}</div>`,
     ssec('Each puzzle'),`<div class="glass set">${window.PUZ.GAMES.map(g=>fold('g-'+g.id,g.name,'',window.PUZ.shown(g)?'':'Hidden',()=>`<div class="gopts">${window.PUZ.options(g).map(([k,label,note,,list])=>list?`<div class="sr col"><span>${label}${note?`<small>${note}</small>`:''}</span>${seg(k,list)}</div>`:srow(label,note,tg(k,label))).join('')}</div>`)).join('')}</div>`],
-  rules:()=>[`<div class="glass set one">${pickrow('timer','Turn timer','Buzzes at zero',[[0,'Off'],[60,'1 min'],[120,'2 min'],[180,'3 min'],[300,'5 min']])}
+  rules:()=>[`<div class="glass set one">${pickrow('timer','Turn timer','Ticks for the last 10 seconds',[[0,'Off'],[60,'1 min'],[120,'2 min'],[180,'3 min'],[300,'5 min']])}
       ${srow('+50 bingo key','Off swaps it for a Clear key',tg('bingo','Bingo key'))}
       ${srow('Count leftover tiles','Asks for each rack when a game ends',tg('racks','Count leftover tiles'))}</div>`],
-  feel:()=>[`<div class="glass set one">${srow('Sounds','',tg('sound','Sounds'))}
-      ${srow('Vibration',canBuzz()?'':'Not available in this browser',canBuzz()?tg('buzz','Vibration'):'')}
-      ${pickrow('motion','Animations','',[['full','Full'],['reduced','Reduced']])}
+  feel:()=>[ssec('Sound'),`<div class="glass set">${srow('Sounds','',tg('sound','Sounds'))}
+      ${set.sound?pickrow('vol','Volume','',[['low','Quiet'],['mid','Medium'],['high','Loud']])+srow('Sounds on every tap','Off keeps them for scores, tiles and wins',tg('taps','Sounds on every tap')):''}</div>`,
+    ssec('Vibration'),`<div class="glass set">${srow('Vibration',canBuzz()?'':'Not available in this browser',canBuzz()?tg('buzz','Vibration'):'')}
+      ${canBuzz()&&set.buzz?pickrow('force','Strength','',[['soft','Gentle'],['mid','Medium'],['firm','Strong']]):''}</div>`,
+    ssec('Motion'),`<div class="glass set">${pickrow('motion','Animations','',[['full','Full'],['reduced','Reduced']])}
       ${srow('Confetti for the winner','',tg('confetti','Confetti'))}</div>`]};
 const KEYLAY=[['qwerty','Qwerty'],['azerty','Azerty'],['qwertz','Qwertz'],['abc','A to Z']];
 const slideVal=k=>k=='kh'&&!KB.kh?'Automatic':k!='kh'&&!KB[k]?'Normal':(k!='kh'&&KB[k]>0?'+':'')+KB[k];
@@ -420,7 +394,7 @@ const ownHTML=()=>`<div class="glass set own"><div class="sr col">${hueRow('g1',
 const golink=(id,label,note)=>`<button type="button" class="sr" id="${id}"><span>${label}${note?`<small>${note}</small>`:''}</span><span class="go">›</span></button>`;
 function renderSettings(still){const pg=SETPAGES[setPage];
   const parts=pg?[`<header class="hero sub"><button type="button" class="ib" id="sBack" aria-label="Back to Settings"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1>${pg[0]}</h1></header>`,...PAGEHTML[setPage]()]:[
-    `<header class="hero"><div class="mono">Make it yours</div><h1>Settings</h1></header>`,
+    `<header class="hero sub"><button type="button" class="ib" id="sBack" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Settings</h1></header>`,
     window.ACCT?.row(),
     `<div class="glass set pages">${Object.entries(SETPAGES).map(([k,[t,ic,sum]])=>`<button type="button" class="sr" data-page="${k}"><i>${ico(ic)}</i><span>${t}<small>${sum()}</small></span><span class="go">›</span></button>`).join('')}</div>`,
     window.Android?.checkUpdate?ssec('Updates')+`<div class="glass set">${golink('sUpdate','Check for updates',AVAIL&&!AVAIL.web?`<span style="color:var(--acc)">Version ${esc(AVAIL.name)} is ready</span>`:`You have version ${VERSION}`)}${srow('Tell me about updates','When you open the app',tg('alerts','Tell me about updates'))}</div>`:'',
@@ -431,15 +405,15 @@ function renderSettings(still){const pg=SETPAGES[setPage];
   R.toggleAttribute('data-keyset',setPage=='keys');if(setPage=='keys'&&!KB.kh){const e=$('s-kh');if(e)e.value=autoKey()}}
 let setFrom='';// where Settings was opened from, when that was an open puzzle
 function openSettingsAt(k,row=''){closeSheets();const from=view;if(from=='game')window.BOARD.leave();show('settings');setFrom=from=='puzzles'||(from=='game'&&G)?from:'';goSetPage(k);if(row){openRow=row;renderSettings(true);document.querySelector('.fold.open')?.scrollIntoView({block:'center'})}}
-function goSetPage(k){if(!k&&setFrom){const v=setFrom;setFrom='';return show(v)}if(k)setTop=scrollY;setPage=k;tryText='';openRow=lookTab='';render(true);scrollTo?.(0,k?0:setTop)}
+function goSetPage(k){if(!k&&setFrom){const v=setFrom;setFrom='';return show(v)}if(k)setTop=scrollY;face(k?1:-1);setPage=k;tryText='';openRow=lookTab='';render(true);scrollTo?.(0,k?0:setTop)}
 $('vSettings').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,k=b.closest('[data-opt]')?.dataset.opt;
   const open={sShare:openShare,sJoin:openJoin,sBackup:openBackup,sRules:openRules,sAbout:openAbout,sUpdate:()=>openUpdate(),sAcct:()=>window.ACCT.open()}[b.id];if(open)return open()
-  if(d.page)return goSetPage(d.page);if(b.id=='sBack')return goSetPage('');
-  if(d.fold){openRow=openRow==d.fold?'':d.fold;return renderSettings(true)}
+  if(d.page)return goSetPage(d.page);if(b.id=='sBack'){feel('close');return setPage?goSetPage(''):show(upTo)}
+  if(d.fold){openRow=openRow==d.fold?'':d.fold;renderSettings(true);document.querySelector('.fold.open>.in')?.classList.add('opening');return}
   if(d.ltab){lookTab=d.ltab;return renderSettings(true)}
   if(d.k&&b.closest('.kbp')){if(d.k=='del')tryText=tryText.slice(0,-1);else if(d.k=='enter')tryText='';else tryText=(tryText+d.k).slice(-14);
     feel(d.k=='del'?'del':'key',4);$('tryT').innerHTML=esc(tryText.toUpperCase())||'<span>Tap the keys to try them</span>';return}
-  if(k){setOpt(k,d.v);if(k=='timer')resetTimer()}
+  if(k){setOpt(k,d.v);if(k=='timer')resetTimer();if(k=='vol'||k=='force')feel('score',{s:24})}
   else if(d.look)Object.assign(set,LOOKS[+d.look][1]);else if(d.themeK)set.theme=d.themeK;else if(d.acc)set.accent=d.acc;
   else if(b.id=='sDice'){set.g1=Math.random()*360|0;set.g2=(set.g1+40+Math.random()*280|0)%360;feel('tick')}
   else if(d.sw){if(d.sw.startsWith('show')&&set[d.sw]&&window.PUZ.GAMES.filter(g=>window.PUZ.shown(g)).length<2)return oops('Keep at least one puzzle');setOpt(d.sw,!optOf(d.sw));feel(optOf(d.sw)?'on':'off')}
@@ -453,8 +427,9 @@ window.matchMedia?.('(prefers-color-scheme: light)').addEventListener?.('change'
 
 /* list clicks (home, stats, players) */
 let delUndo=null;
-document.addEventListener('click',e=>{if(!e.target.closest('#vHome,#vStats,#vPlayers'))return;
-  const n=e.target.closest('[data-new]');if(n)return openSetup()
+document.addEventListener('click',e=>{if(!e.target.closest('#vHome,#vStats,#vPlayers,#vPuzzles'))return;
+  if(e.target.closest('[data-up]')){feel('close');return show(upTo)}
+  const n=e.target.closest('[data-new]');if(n)return openSetup(n.dataset.new&&{where:'app',vs:n.dataset.new})
   const o=e.target.closest('[data-open]');if(o)return openGame(o.dataset.open)
   const t=e.target.closest('[data-tool]');if(t)return openTool(t.dataset.tool)
   const tg_=e.target.closest('[data-tabgo]');if(tg_)return show(tg_.dataset.tabgo);
@@ -507,7 +482,7 @@ function animateChanges(lead,from,typed){const old=LAST,turns=G.S.turns,card=i=>
   LAST={id:G.id,p:cur,lead:lead.join(),n:turns.length};if(!old||old.id!=G.id||!motionOK())return;
   if(turns.length==old.n+1){document.querySelector('.lt button,.lt span')?.classList.add('new');flyScore(turns[turns.length-1],typed)}
   if(old.p!=cur){card(cur)?.classList.add('lit');card(old.p)?.classList.add('dim');document.querySelector('.entry span')?.classList.add('next')}
-  if(!lead.length||old.lead==LAST.lead)return;
+  if(!lead.length||old.lead==LAST.lead)return;setTimeout(()=>feel('lead'),620);
   const real=card(lead[0]).querySelector('.crown'),to=crownSpot();
   if(lead.length>1||!from||old.lead.includes(',')||!real.animate){lead.filter(i=>!old.lead.split(',').includes(String(i))).forEach(i=>card(i).querySelector('.crown').classList.add('pop'));return}
   // one leader to another: the crown hops across
@@ -602,13 +577,13 @@ function hostApply(g,a){if(a.a!='turn')return;
   if(a.by!==undefined){// from a friend's phone: only their own turn, and only a sensible score
     if(a.by!==a.p||a.p!==g.S.cur||!Number.isInteger(a.s)||a.s<0||a.s>9999)return;a.kind=a.kind=='pass'?'pass':'play';feel('turn')}
   applyTurn(g,a.p,a.s,a.kind,a.bingo);if(g===G&&mode=='turn'){draft='';bingo=false}after()}
-function key(k){if(!G||G.S.end||!canEnter())return;const S=G.S,max=mode=='rack'?3:4;if(/^\d$/.test(k))feel('key',+k);else if(k=='del'||k=='clr')feel('del');
+function key(k){if(!G||G.S.end||!canEnter())return;const S=G.S,max=mode=='rack'?3:4,full=/^\d$/.test(k)&&draft.length>=max&&draft!='0';if(full){feel('err');const v=$('eVal');v?.classList.remove('shake');void v?.offsetWidth;return v?.classList.add('shake')}if(/^\d$/.test(k))feel('key',+k);else if(k=='del'||k=='clr')feel('del');
   if(/^\d$/.test(k)){padOpen=true;if(draft.length<max)draft=draft=='0'?k:draft+k}
   else if(k=='del'){draft=draft.slice(0,-1);if(!draft)bingo=false}
   else if(k=='clr'){draft='';bingo=false}
   else if(k=='b50'){if(mode!='turn')return;const v=parseInt(draft,10)||0;draft=String(bingo?v-50:v+50);bingo=!bingo;feel(bingo?'on':'off');if(draft=='0')draft=''}
   else if(k=='go'){
-    if(mode=='turn'){if(!draft)return;const s=parseInt(draft,10),bg=bingo&&s>=50;feel(bg?'bingo':s>=40?'big':'add');draft='';bingo=false;padOpen=false;return act({a:'turn',p:S.cur,s,kind:'play',bingo:bg})}
+    if(mode=='turn'){if(!draft)return;const s=parseInt(draft,10),bg=bingo&&s>=50;feel('score',{s,bingo:bg});draft='';bingo=false;padOpen=false;return act({a:'turn',p:S.cur,s,kind:'play',bingo:bg})}
     if(mode=='edit'){const x=S.turns[editI];x.s=parseInt(draft,10)||0;x.kind=x.s?'play':'pass';if(x.s<50)delete x.bingo;mode='turn';draft='';after();feel('add');toast('Turn '+(editI+1)+' updated');return}
     racks[rackI]=parseInt(draft,10)||0;if(rackI==S.players.length-1)return finishRacks();rackI++;draft=racks[rackI]?String(racks[rackI]):''}
   else if(k=='pass'){feel('pass');draft='';bingo=false;padOpen=false;return act({a:'turn',p:S.cur,s:0,kind:'pass'})}
@@ -617,13 +592,15 @@ function key(k){if(!G||G.S.end||!canEnter())return;const S=G.S,max=mode=='rack'?
   else if(k=='back'){racks[rackI]=parseInt(draft,10)||0;if(rackI>0)rackI--;draft=String(racks[rackI]||'')}
   else if(k=='rm'){if(!delArm){delArm=true;const b=document.querySelector('[data-k=rm]');if(b){b.textContent='Tap again';b.classList.add('warn')}return}
     S.turns.splice(editI,1);S.cur=S.turns.length?(S.turns[S.turns.length-1].p+1)%S.players.length:0;mode='turn';draft='';delArm=false;after();feel('drop');toast('Turn deleted');return}
-  delArm=false;renderGame()}
+  delArm=false;renderGame();if(/^\d$/.test(k)||k=='b50')pop()}
 function finishRacks(){const S=G.S,v=racks.map(x=>x||0),out=v.map((x,i)=>x===0?i:-1).filter(i=>i>=0),sum=v.reduce((a,b)=>a+b,0),adj=v.map(x=>-x);
   if(out.length==1)adj[out[0]]+=sum;// whoever went out collects everyone else's leftover tiles
   finishGame(adj)}
 function finishGame(adj){const had=window.YOU?.earned();G.S.end={adj};G.S.endAt=now();mode='turn';draft='';DB.curId=null;after();window.YOU?.news(had);
   scrollTo?.(0,0);celebrate(G)}
-function celebrate(g){setTimeout(()=>{const r=ranking(g);confetti([pcol(g,r.w[0]),'#fff','#ffc93d']);feel(r.w.length>1?'tie':'win')},200)}
+// Did the person holding this phone lose, to the computer or a friend far away? Around one table, somebody always won.
+const beaten=(g,w)=>w.length==1&&!!g.B&&(window.BOARD.isCpu(g)?!!g.B.bots[w[0]]:!!g.M&&prof(g.S.pids[w[0]])?.me!==true);
+function celebrate(g){setTimeout(()=>{const r=ranking(g);if(beaten(g,r.w))return feel('lose');feel(r.w.length>1?'tie':'win');setTimeout(()=>confetti([pcol(g,r.w[0]),'#fff','#ffc93d']),620)},200)}
 function editTurn(i){closeSheets();mode='edit';editI=i;delArm=false;const s=G.S.turns[i].s;draft=s?String(s):'';bingo=false;renderGame()}
 $('vGame').addEventListener('click',e=>{if(G&&G.B&&!G.S.end&&window.BOARD.click(e))return;if(!G&&e.target.closest('[data-tabgo2]'))return openSetup();
   const k=e.target.closest('[data-k]');if(k&&!k.disabled)return key(k.dataset.k);
@@ -647,7 +624,7 @@ $('vGame').addEventListener('click',e=>{if(G&&G.B&&!G.S.end&&window.BOARD.click(
   if(id=='gClaim')return openClaim()});
 function undo(){if(!canEdit()||G.B)return;const S=G.S;if(S.end){reopen(G);return}if(mode!='turn'||!S.turns.length)return;
   const x=S.turns.pop();S.cur=x.p;draft='';bingo=false;resetTimer();after();feel('undo');toast('Undid '+S.players[x.p]+"'s turn")}
-function leaveGameView(){window.BOARD.leave();padOpen=false;mode='turn';draft='';show('home')}
+function leaveGameView(){feel('close');window.BOARD.leave();padOpen=false;mode='turn';draft='';show('home')}
 document.addEventListener('keydown',e=>{if(view!='game'||!G||G.S.end||$('sheets').children.length||e.target.matches?.('input,textarea'))return;if(G.B)return window.BOARD.key(e);
   if(/^\d$/.test(e.key)){e.preventDefault();key(e.key)}else if(e.key=='Backspace'){e.preventDefault();key('del')}else if(e.key=='Enter'&&!e.target.closest?.('button')){e.preventDefault();key('go')}});
 /* ---------- share ---------- */
@@ -710,17 +687,29 @@ function sweepPhotos(all){if((!all&&!DB.games.length)||!window.indexedDB)return;
 function sheet(html,opts){opts=opts||{};const w=document.createElement('div');w.className='over';w.setAttribute('role','dialog');w.setAttribute('aria-modal','true');
   w.innerHTML=`<div class="dlg${opts.cls?' '+opts.cls:''}"><div class="dhead"><h2>${opts.title||''}</h2><button type="button" class="x" data-close aria-label="Close">✕</button></div><div class="body">${html}</div></div>`;
   if(pend)feel('open');$('sheets').appendChild(w);w.addEventListener('click',e=>{if(e.target===w||e.target.closest('[data-close]')){feel('close');closeTop()}});w.onclose=opts.onclose;return w}
-function closeTop(){const s=$('sheets').lastElementChild;if(s){s.remove();s.onclose&&s.onclose()}}
+function closeTop(){const s=$('sheets').lastElementChild;if(!s)return;const box=s.firstElementChild,top=box.scrollTop;s.remove();s.onclose&&s.onclose();
+  if(!motionOK()||!s.animate)return;
+  // It is gone as far as the app is concerned. What slides away is a picture of it, with its ids turned into classes so nothing finds it by mistake.
+  s.querySelectorAll('[id]').forEach(e=>{e.classList.add('was-'+e.id);e.removeAttribute('id')});s.classList.add('bye');s.inert=true;document.body.appendChild(s);box.scrollTop=top;setTimeout(()=>s.remove(),210)}
+// Pull a sheet down by its top to put it away.
+document.addEventListener('pointerdown',e=>{const h=e.target.closest?.('#sheets .dhead');if(!h||e.button||e.target.closest('button')||matchMedia('(min-width:700px)').matches)return;const w=h.closest('.over'),box=w.firstElementChild;
+  let y=0,v=0,t=e.timeStamp,last=e.clientY;
+  const move=m=>{if(m.pointerId!=e.pointerId)return;y=Math.max(0,m.clientY-e.clientY);const dt=m.timeStamp-t;if(dt>0)v=.6*v+.4*(m.clientY-last)/dt;t=m.timeStamp;last=m.clientY;box.style.animation='none';box.style.translate=`0 ${y}px`},
+    end=m=>{if(m.pointerId!=e.pointerId)return;removeEventListener('pointermove',move);removeEventListener('pointerup',end);removeEventListener('pointercancel',end);if(!w.isConnected||!y)return;
+      if(m.type=='pointerup'&&(y>110||v>.6&&y>24)&&$('sheets').lastElementChild===w){feel('close');return closeTop()}
+      box.style.translate='';if(motionOK())box.animate?.([{translate:`0 ${y}px`},{translate:'0 0'}],{duration:260,easing:'cubic-bezier(.2,1.2,.4,1)'})};
+  addEventListener('pointermove',move);addEventListener('pointerup',end);addEventListener('pointercancel',end)});
 function closeSheets(){while($('sheets').lastElementChild)closeTop()}
 document.addEventListener('focusin',e=>{const el=e.target;if(!el.matches?.('input,textarea'))return;const go=()=>{try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(_){}};setTimeout(go,320);setTimeout(go,750)});
 window.visualViewport?.addEventListener('resize',()=>{const el=document.activeElement;if(el&&el.matches?.('input,textarea'))try{el.scrollIntoView({block:'center'})}catch(_){}});
 
 /* new game setup */
 let SU=null;
-function openSetup(){closeSheets();const last=DB.games.slice().sort((a,b)=>b.upd-a.upd)[0];
+// pre: choices already made, such as {where:'app',vs:'cpu'}
+function openSetup(pre){closeSheets();const last=DB.games.slice().sort((a,b)=>b.upd-a.upd)[0];
   let pids=last?last.S.pids.filter(prof).slice(0,MAX_PLAYERS):[];if(!pids.length){const me=DB.profiles.find(p=>p.me);if(me)pids=[me.id]}
   const me=DB.profiles.find(p=>p.me)?.id||pids[0]||DB.profiles[0]?.id||null,cpu=last?.B?.bots.find(Boolean);
-  SU={pids,online:false,where:last?.B?'app':'table',vs:last?.M?'net':last?.B&&!cpu?'pass':'cpu',foe:last?.M?.foe,lv:cpu||'easy',me};const w=sheet('',{title:'New game'});w.id='setupS';renderSetup();
+  SU={pids,online:false,where:last?.B?'app':'table',vs:last?.M?'net':last?.B&&!cpu?'pass':'cpu',foe:last?.M?.foe,lv:cpu||'easy',me,...pre};const w=sheet('',{title:'New game'});w.id='setupS';renderSetup();
   w.addEventListener('click',setupClick);w.addEventListener('keydown',e=>{if(e.target.id=='npName'&&e.key=='Enter'){e.preventDefault();addNewName()}})}
 function renderSetup(){const w=$('setupS');if(!w)return;const sel=SU.pids.map(prof).filter(Boolean),rest=DB.profiles.filter(p=>!SU.pids.includes(p.id)).map(p=>[p,pstats(p).gs.length]).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
   const ok=sel.length>=MIN_PLAYERS,more=sel.length<MAX_PLAYERS;
@@ -971,7 +960,7 @@ window.backPress=()=>{if($('sheets').children.length){feel('close');closeTop();r
   if(view=='game'&&SIDE){feel('close');turnPhone(false);return 1}
   if(view=='players'&&window.YOU?.back())return 1;
   if(view=='puzzles'&&window.PUZ.back())return 1;
-  if(view!='home'){feel('close');show('home');return 1}return 0};
+  if(view!='home'){feel('close');show(view=='stats'||view=='settings'?upTo:'home');return 1}return 0};
 addEventListener('keydown',e=>{if(e.key=='Escape')window.backPress()});
 function boot(){checkWide();applyLook();load();const hash=location.hash||'';
   // Someone new on the old web address goes straight to the new one; anyone with saved games gets a button on Home.
@@ -997,7 +986,7 @@ const kit={get KB(){return KB},openSettingsAt,meaning,get defsIn(){return !!DF},
   finished(g,had){closeSheets();G=g;mode='turn';show('game');window.YOU?.news(had);celebrate(g)},
   boardAgain(){if(view=='game'&&G?.M&&!G.S.end)renderGame()},home(){closeSheets();G=null;show('home')},setupAgain(){if($('setupS'))renderSetup()},
   homeAgain(){if(view=='home'){renderHome();$('vHome').firstElementChild.classList.add('still')}},
-  $,esc,sheet,closeTop,toast,oops,feel,tidy,okId,store,golink,WEB_URL,OLD_HOST,
+  $,esc,sheet,closeTop,toast,oops,feel,face,tidy,okId,store,golink,WEB_URL,OLD_HOST,
   playing:id=>!!(G&&!G.remote&&G.id==id&&view=='game'&&!G.S.end)||(NET.role=='host'&&NET.rg?.id==id),
   forget(id){DB.games=DB.games.filter(g=>g.id!=id);if(DB.curId==id)DB.curId=null;if(G&&!G.remote&&G.id==id){G=null;if(view=='game'){closeSheets();show('home')}}},
   clear(){if(NET.role=='host')stopNet();DB={v:2,profiles:[],games:[],curId:null};if(G&&!G.remote){G=null;if(view=='game')show('home')}store();sweepPhotos(true)},

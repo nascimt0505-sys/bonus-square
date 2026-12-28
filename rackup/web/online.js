@@ -45,7 +45,7 @@ function take(r,all){const news=[],ended=[],had=window.YOU?.earned();
   if(g){const v=L.list[g.M.id],end=ended.find(([v])=>gid(v.id)==g.id);
     if(end){shown=end[0].id;K.finished(end[1],had);if(end[0].over=='resign')toast((g.S.players[resigner(end[0])]||'They')+' gave up')}
     else if(!v){if(all){K.home();toast('That game is no longer there')}}
-    else if(v.turns.length!=g.S.turns.length){shown=v.id;if(news.includes(v))feel('turn');K.swap(toGame(v))}}
+    else if(v.turns.length!=g.S.turns.length){shown=v.id;const t=toGame(v);if(news.includes(v))feel('turn',t.S.turns.at(-1)?.kind=='play'?t.B.last.length:0);K.swap(t)}}
   const n=news.find(v=>v.id!=shown),e=ended.find(([v])=>v.id!=shown&&now()-v.upd<6048e5);
   if(n&&L.told!==undefined)toast(n.turns.length?`${n.foe.username} played. Your turn.`:`${n.foe.username} started a game with you`,'Open',()=>show(n.id));
   else if(e&&L.told!==undefined)toast(`Your game with ${e[0].foe.username} is over`,'See',()=>K.openGame(e[1].id));

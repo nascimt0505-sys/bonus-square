@@ -5,7 +5,7 @@ A Scrabble score keeper for a group of friends. It is separate from Bonus Square
 - `web/` is the app. The Android app packs the same files.
 - `android/` is the Android wrapper. The app ID `app.tilenight.friends` must stay the same, even if the name changes, or updates won't install over the old version.
 
-The app was first called Rack Up, then Scrabbled, then Scrabbler. This folder, the storage keys (`ru-*`) and the live-share topic (`rackup/v1`) keep the first name, and the web address, `Scrabbler.apk`, the `scrabbler://` sign-in link and the database keep the third, so old links, saved games and older installs keep working. The first web address, rack-up-friends.vercel.app, stays up and offers to move saved games to playsquiggle.vercel.app. The second, scrabbler-app.vercel.app, keeps working in full for people who already use it (installed apps up to 3.13 look for updates there) and sends newcomers to playsquiggle.vercel.app.
+The app was first called Rack Up, then Scrabbled, then Squiggle. This folder, the storage keys (`ru-*`) and the live-share topic (`rackup/v1`) keep the first name, and the web address, `Scrabbler.apk`, the `scrabbler://` sign-in link and the database keep the third, so old links, saved games and older installs keep working. The first web address, rack-up-friends.vercel.app, stays up and offers to move saved games to playsquiggle.vercel.app. The second, scrabbler-app.vercel.app, keeps working in full for people who already use it (installed apps up to 3.13 look for updates there) and sends newcomers to playsquiggle.vercel.app.
 
 ## Rename it
 
@@ -51,6 +51,12 @@ Settings live in the Vercel project's environment variables, never in this repo:
 | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | Continue with Discord (optional) |
 
 The app only shows the ways to sign in that are set up. Redeploy after changing one.
+
+## Sound, vibration and motion
+
+`web/feel.js` makes every sound from plain tones and noise, so there are no audio files. Call `feel(kind, arg)`; each kind has one recipe that says what is heard and what is felt, on the same clock. Touches are short and dry, like tiles on a table. Moments are tunes, all in the same five notes, so they fit together when they overlap. The sound sets on the You page only change the instrument. Some recipes are timed to an animation (points flying to a score, tiles landing one by one, letters turning over, the winner's columns), so change both together. Android plays the vibrations through `Buzz.java`, which uses the best the phone can do; browsers can only switch the motor on and off.
+
+Stats and Settings open from the icons on the You page, and `show()` in `web/app.js` remembers where Back goes. The Games page is `hub()` in `web/puzzles.js`.
 
 ## Build the Android app
 
