@@ -297,10 +297,10 @@ const peek = c => c && { c: c.c, e: c.e, a: c.a, t: c.t, xp: c.xp };
 async function friendList(user, body) {
   await limit('fr:' + user.id, 600, 3600);
   if (body.card) await saveCard(user, body.card);
-  const rows = await q(`select f.id,f.accepted,f.asker=$1 as mine,u.username,u.card from friends f join users u on u.id=case when f.asker=$1 then f.asked else f.asker end
+  const rows = await q(`select f.id,f.accepted,f.asker=$1 as mine,u.username,u.card,u.many from friends f join users u on u.id=case when f.asker=$1 then f.asked else f.asker end
     where $1 in (f.asker,f.asked) and u.username is not null order by lower(u.username)`, [user.id]);
   // The full card is for friends only. Someone who asks shows their picture and level. Someone who was asked shows nothing yet.
-  return { friends: rows.filter(r => r.accepted).map(r => ({ id: r.id, username: r.username, card: r.card })),
+  return { friends: rows.filter(r => r.accepted).map(r => ({ id: r.id, username: r.username, card: r.card, many: r.many })),
     asks: rows.filter(r => !r.accepted && !r.mine).map(r => ({ id: r.id, username: r.username, card: peek(r.card) })),
     sent: rows.filter(r => !r.accepted && r.mine).map(r => ({ id: r.id, username: r.username })) };
 }
