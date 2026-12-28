@@ -7,7 +7,7 @@ android {
   namespace 'app.tilenight.friends'
   compileSdk 36
   buildToolsVersion '36.0.0'
-  defaultConfig { applicationId 'app.tilenight.friends'; minSdk 24; targetSdk 36; versionCode 57; versionName '3.37'
+  defaultConfig { applicationId 'app.tilenight.friends'; minSdk 24; targetSdk 36; versionCode 58; versionName '3.38'
     // Where updates come from. -PupdateBase=http://… points a test build at a local server.
     resValue 'string', 'update_base', project.findProperty('updateBase') ?: 'https://sqiggle.vercel.app/'
     manifestPlaceholders = [cleartext: project.hasProperty('updateBase') ? 'true' : 'false'] }
