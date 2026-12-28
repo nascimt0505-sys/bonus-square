@@ -64,7 +64,7 @@
 /* online games */
 .onl{margin-top:var(--gap,10px)}.onl .pc{padding:11px 14px}.onl .yt{background:var(--acc);color:var(--accInk);font-size:13px;font-weight:800;padding:7px 12px;border-radius:50px}
 :is(#setupS,.was-setupS) .pickseg button{font-size:13.5px}
-#tabs [data-tab=home]{position:relative}#tabs [data-dot]::after{content:"";position:absolute;top:8px;left:calc(50% + 8px);width:9px;height:9px;border-radius:50%;background:var(--acc)}
+#tabs [data-tab=home],#tabs [data-tab=players]{position:relative}#tabs [data-dot]::after{content:"";position:absolute;top:8px;left:calc(50% + 8px);width:9px;height:9px;border-radius:50%;background:var(--acc)}
 /* learning against the computer: what words mean, words lined up on the rack, hints */
 .bgame.learn .bwrap{--side:min(100%,max(230px,calc(100vh/var(--z,1) - 350px - var(--lift,0px))));--side:min(100%,max(230px,calc(100dvh/var(--z,1) - 350px - var(--lift,0px))))}
 .bmean{min-height:36px;height:36px;padding:0;background:none;border:0;border-radius:6px;text-align:left;font-size:13px;font-weight:500;line-height:18px;color:var(--mute);opacity:1!important;-webkit-backdrop-filter:none;backdrop-filter:none}

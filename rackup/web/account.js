@@ -11,8 +11,8 @@ let me=get(AKEY),state='idle';// state: idle, busy, offline, full, error
 const WHY={no_user:'Nobody has that username. Check the spelling.',self:"That's your own username.",already:'You are already friends.',need_username:'Add a username first, so friends can find you.',gone:'That request is no longer there.',too_many_friends:'One of you has too many friends already.',
   bad_login:"That email, username or password isn't right.",bad_password:'Use at least 8 characters for the password.',bad_username:'Use 3 to 20 letters, numbers, dots or underscores for the username.',username_taken:'Someone already has that username. Try another.',email_taken:'That email already has an account. Sign in instead.',bad_email:"That doesn't look like an email address.",bad_code:"That code isn't right. Check it and try again.",code_expired:'That code has run out. Ask for a new one.',too_many:'Too many tries. Wait an hour, then try again.',email_failed:'The email could not be sent. Try again in a minute.',not_ready:'This way to sign in is not switched on yet.',expired:'That sign-in took too long. Try again.',cancelled:'Sign-in was cancelled.',failed:'That sign-in did not work. Try again.',offline:'Could not connect. Check your internet and try again.'};
 const why=e=>WHY[e]||'Something went wrong. Try again in a minute.';
-async function call(path,body,token){let r;try{r=await fetch(API+path,{method:'POST',headers:{'content-type':'application/json',...(token?{authorization:'Bearer '+token}:{})},body:JSON.stringify(body||{})})}catch(_){throw Error('offline')}
-  const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'server');return d}
+async function call(path,body,token,wait){let r;try{r=await fetch(API+path,{method:'POST',signal:wait&&AbortSignal.timeout?.(wait),headers:{'content-type':'application/json',...(token?{authorization:'Bearer '+token}:{})},body:JSON.stringify(body||{})})}catch(_){throw Error('offline')}
+  const d=await r.json().catch(()=>{if(r.ok)throw Error('offline');return {}});if(!r.ok)throw Error(d.error||'server');return d}
 
 /* ---------- saving ----------
    shadow remembers what the server last had: key -> [fingerprint, time], with no fingerprint for deleted things.
@@ -136,7 +136,7 @@ function openAccount(wantName){const w=sheet('<div id="acctS"></div>',{title:'Yo
     else if(id=='adGo'){busy=true;draw();try{await call('delete-account',{},me.token);drop();closeTop();K.refresh(new Set());toast('Account deleted. Your games are still on this phone.')}catch(x){busy=false;msg=why(x.message);draw()}}})}
 
 // Calls for friends, made as the signed-in person.
-async function api(path,body){const who=me;try{return await call(path,body,who?.token)}catch(e){if(e.message=='signed_out'&&me===who&&me){drop();K.refresh(new Set())}throw Object.assign(Error(why(e.message)),{code:e.message})}}
+async function api(path,body){const who=me;try{return await call(path,body,who?.token,2e4)}catch(e){if(e.message=='signed_out'&&me===who&&me){drop();K.refresh(new Set())}throw Object.assign(Error(why(e.message)),{code:e.message})}}
 window.ACCT={touch,row,open,sync,api,addName:()=>openAccount(true),get me(){return me},get state(){return state}};
 readShadow();
 const resume=window.onAppResume;window.onAppResume=()=>{resume?.();lookForReturn();if(me)sync()};

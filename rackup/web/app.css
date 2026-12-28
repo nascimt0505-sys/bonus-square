@@ -755,3 +755,5 @@ button:active:not(:disabled){scale:.94;transition-duration:.06s,.12s,.15s,.15s}
 @media(orientation:landscape) and (max-height:520px){
   #vHome .hero{padding-top:14px}#vHome .hero h1{font-size:28px}.h-rack{margin-top:14px}.h-go{margin-top:12px;min-height:50px}.h-b{padding-top:14px}.h-b .h-game{padding:18px 20px}.h-pz button{min-height:72px}.h-pz button span{font-size:13px}.h-pz .ico{width:28px;height:28px}.h-word{padding:16px 20px;gap:4px}.h-word b{font-size:28px}.h-word span{font-size:15px}
 }
+/* adding friends: the answer sits under the box, where a keyboard can't cover it */
+#frS{margin-top:8px}#frS:empty{display:none}#frS .bad{color:var(--bad)}#frS .ok{color:var(--acc)}

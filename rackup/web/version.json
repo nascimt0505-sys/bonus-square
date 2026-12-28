@@ -1,12 +1,11 @@
 {
- "code": 46,
- "name": "3.26",
- "size": 5866969,
- "sha256": "ff24c54cb4f7bcd60f4ba1c7f56c4da83bcc0359e7a71fa69aeaa2da9750bf81",
+ "code": 48,
+ "name": "3.28",
+ "size": 5869273,
+ "sha256": "217f3ef2aa7d82ce90a6d771a91e6289b65cccda4318ab693cd45864059a8622",
  "notes": [
-  "A new Home: today's letters, your open game, four puzzles and a word of the day",
-  "Daily Rack: seven letters, find the best word",
-  "Home fills the whole window on computers and tablets",
-  "Word check, Who's first and Join a game are on the Games page, and the leaderboard is in Stats"
+  "Every page uses the whole window on computers and tablets",
+  "Settings, the score page and the board game are laid out side by side on a wide screen",
+  "From 3.27: adding friends tells you what happened, and friend requests show on Home"
  ]
 }
