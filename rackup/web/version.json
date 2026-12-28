@@ -1,11 +1,11 @@
 {
- "code": 32,
- "name": "3.12",
- "size": 3999471,
- "sha256": "d23e619979f2629aff6563e3486b1356c3d38c29fe038a9c06a02c3b8a4f5655",
+ "code": 33,
+ "name": "3.13",
+ "size": 4032655,
+ "sha256": "d333ea9d9b46b5d6da6729f3753fe3ee3a75aa29b0a53ab9e0407bf7228dd746",
  "notes": [
-  "New sounds and vibration that go together, with volume and strength in Settings",
-  "Smoother buttons, tiles and screens, and you can pull a sheet down to close it",
-  "A tidier Home, a new Games page, and Stats and Settings as icons on your You page"
+  "Rare Find is now a dive: rarer answers take you deeper, and every prompt hides one treasure",
+  "Close Call is now a flight: get close to climb, think too long and you sink, and one round each day counts double",
+  "36 new kinds of prompt and 6 new kinds of number"
  ]
 }
