@@ -175,6 +175,23 @@ test('finding people: part of a username, best match first, usernames only', asy
   for (const bad of ['f', '', '%%', 'a@b', null, 'x'.repeat(21)]) assert.equal((await f(bad)).status, 400);
   assert.equal((await f('find', 'nope')).status, 401);
 });
+test('friends on a puzzle: scores of accepted friends only, never their answers', async () => {
+  const mk = async n => (await post('auth/signup', { email: n + '@d.co', username: n, password: 'hunter22x' })).token;
+  const [a, b, c] = [await mk('d_a'), await mk('d_b'), await mk('d_c')], day = (days, t = a) => post('friends/day', { days }, t);
+  const put = (name, id, done, state) => sql.query(`insert into scrabbler.puzzles (user_id,id,day,done,upd,rev,state) select id,$2,$3,$4,1,1,$5 from scrabbler.users where username=$1`, [name, id, +id.split(':')[1], done, JSON.stringify({ done, ...state })]);
+  await post('card', { card: { c: 1, a: 'kit', xp: 10, best: 400 } }, b);
+  await put('d_b', 'word:20815', 1, { g: ['crane', 'later'], r: 2, ms: 61000.4 }); await put('d_b', 'sudoku2:20815', 1, { r: 0, ms: 5000 }); await put('d_b', 'fours:20815', 2, { r: 'x<b>', ms: -4 }); await put('d_b', 'rack:20815', 0, { b: 'cat' }); await put('d_b', 'word:20814', 1, { r: 3 }); await put('d_b', 'big:20814', 1, { r: 1, ms: 9 }); await put('d_c', 'word:20815', 1, { r: 1 });
+  assert.deepEqual((await day([20815])).list, []); await post('friends/add', { username: 'd_b' }, a); await post('friends/add', { username: 'd_c' }, a); assert.deepEqual((await day([20815])).list, []);
+  await post('friends/add', { username: 'd_a' }, b);
+  const card = { c: 1, e: '', a: 'kit', t: '', xp: 10 }, base = { name: 'd_b', card, n: 20815 }, byG = l => l.sort((x, y) => x.g < y.g ? -1 : 1);
+  assert.deepEqual(byG((await day([20815])).list), [{ ...base, g: 'fours', l: 0, done: 2, r: null, ms: 0 }, { ...base, g: 'sudoku', l: 2, done: 1, r: 0, ms: 5000 }, { ...base, g: 'word', l: 0, done: 1, r: 2, ms: 61000 }]);
+  assert.equal((await day([20815, 20814])).list.length, 5); assert.deepEqual((await day([20815], b)).list, []); assert.deepEqual((await day([20815], c)).list, []);
+  await post('sync', { items: [{ k: 's', id: 'set', upd: 1, d: { pzShare: false } }] }, b); assert.deepEqual((await day([20815])).list, []);
+  await post('sync', { items: [{ k: 's', id: 'set', upd: 2, d: { pzShare: true } }] }, b); assert.equal((await day([20815])).list.length, 3);
+  for (const bad of [undefined, [], [1, 2, 3], ['1'], [-1], [1.5], 20815]) assert.equal((await day(bad)).status, 400); assert.equal((await day([1], 'nope')).status, 401);
+  const [f] = (await post('friends', {}, a)).friends; await post('friends/remove', { id: f.id }, b); assert.deepEqual((await day([20815])).list, []);
+  await sql.query('delete from scrabbler.hits');  // so the sign-ups here don't use up the hour's limit for the tests below
+});
 test('online games: only friends, hidden racks, checked moves, and every way to end', async () => {
   const mk = async n => (await post('auth/signup', { email: n + '@m.co', username: n, password: 'hunter22x' })).token;
   const [a, b, c] = [await mk('m_a'), await mk('m_b'), await mk('m_c')], one = async (id, t) => (await post('match', { id }, t)).list[0];

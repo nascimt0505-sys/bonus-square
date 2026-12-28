@@ -178,3 +178,10 @@
 .rk-r{margin-top:14px}.g-rack .ltile{width:auto;height:auto;font-size:clamp(20px,6.6vw,30px)}.g-rack .ltile sub{font-size:10px;right:4px;bottom:4px}
 .rk-p{display:flex;flex-wrap:wrap;gap:8px;margin:0 var(--kr,0) 0 var(--kl,0)}.rk-p button{min-height:56px}.rk-p .pri{flex:1 1 170px;font-size:16px}.rk-x{display:block;margin:6px auto 0;min-height:44px!important}
 [data-size=xl] .g-rack .ltile{font-size:19px}[data-size=xl] .g-rack .ltile sub{font-size:8px;right:3px;bottom:2px}
+
+/* friends' results, see compare.js */
+#pzVs{margin-top:12px}#pzVs>.link{margin:4px auto 0;display:block}
+.vs{list-style:none;margin:0;padding:0;text-align:left}.vs li{display:grid;grid-template-columns:18px 30px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--edge2)}.vs li:first-child{border-top:0}
+.vs i{font-style:normal;font-weight:700;font-size:13px;color:var(--mute);text-align:center}.vs b{font-size:15px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vs span:last-child{font-size:14px;font-weight:600;color:var(--mute)}.vs .vs-me b,.vs .vs-me span:last-child{color:var(--acc)}.vs .av.t{width:30px;height:30px}
+#vsCard:empty{display:none}#vsCard{margin-bottom:12px}#vsCard .inv{margin-top:0}.vs-c{display:flex;align-items:center;gap:12px;width:100%;text-align:left}.vs-c>span:nth-child(2){flex:1;min-width:0}.vs-c b,.vs-c small{display:block}.vs-c:disabled{opacity:1}.vs-c:disabled .go,.vs-c .avs:empty{display:none}
+.vs-all section+section{margin-top:18px}.vs-all h3{margin:0 0 4px}.vs-all section .glass{margin-top:8px;padding:10px 20px}

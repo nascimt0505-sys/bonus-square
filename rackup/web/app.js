@@ -407,7 +407,7 @@ const PAGEHTML={
     ssec('Learning, against the computer'),`<div class="glass set">${srow('Arrange my letters','Puts new tiles into words you can spell',tg('barr','Arrange my letters'))}
       ${srow('Show what words mean','As you spell them, and after each turn',tg('bmean','Show what words mean'))}
       ${pickrow('bhelp','Help button','How often it can show you a whole word',[[0,'Off'],[3,'3 times'],[10,'10 times'],[99,'No limit']])}</div>`,
-    ssec('All puzzles'),`<div class="glass set">${srow('Clock while playing','',tg('pzClock','Clock while playing'))}</div>`,
+    ssec('All puzzles'),`<div class="glass set">${srow('Clock while playing','',tg('pzClock','Clock while playing'))}${srow('Share results with friends','They see your scores and times, never your answers',tg('pzShare','Share results with friends'))}</div>`,
     ssec('Each puzzle'),`<div class="glass set">${window.PUZ.GAMES.map(g=>fold('g-'+g.id,g.name,'',window.PUZ.shown(g)?'':'Hidden',()=>`<div class="gopts">${window.PUZ.options(g).map(([k,label,note,,list])=>list?`<div class="sr col"><span>${label}${note?`<small>${note}</small>`:''}</span>${seg(k,list)}</div>`:srow(label,note,tg(k,label))).join('')}</div>`)).join('')}</div>`],
   rules:()=>[`<div class="glass set one">${pickrow('timer','Turn timer','Ticks for the last 10 seconds',[[0,'Off'],[60,'1 min'],[120,'2 min'],[180,'3 min'],[300,'5 min']])}
       ${srow('+50 bingo key','Off swaps it for a Clear key',tg('bingo','Bingo key'))}

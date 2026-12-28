@@ -306,6 +306,20 @@ async function friendRemove(user, body) {
   return friendList(user, {});
 }
 
+// Friends' results on some days' puzzles. Only how it ended, the score and the time leave a person's saved progress, never
+// their words or answers, and nothing at all from someone who switched "Share results with friends" off.
+const PUZZLE_ID = /^([a-z]{1,12})([1-9]?):\d{1,6}$/;
+async function friendDay(user, body) {
+  await limit('day:' + user.id, 1200, 3600);
+  const { days } = body; need(Array.isArray(days) && days.length > 0 && days.length <= 2 && days.every(d => Number.isInteger(d) && d >= 0 && d < 1e6));
+  const rows = await q(`select u.username as name,u.card,p.id,p.day,p.done,p.state->'r' as r,p.state->'ms' as ms
+    from friends f join users u on u.id=case when f.asker=$1 then f.asked else f.asker end join puzzles p on p.user_id=u.id
+    where $1 in (f.asker,f.asked) and f.accepted and u.username is not null and p.day=any($2::int[]) and p.done>0
+      and not exists (select 1 from items i where i.user_id=u.id and i.kind='s' and i.id='set' and i.data->'pzShare'='false'::jsonb)`, [user.id, days]);
+  const whole = v => Number.isFinite(v) && v >= 0 && v <= 1e9 ? Math.round(v) : null;
+  return { list: rows.flatMap(r => { const m = PUZZLE_ID.exec(r.id); return m ? [{ name: r.name, card: peek(r.card), g: m[1], l: +m[2], n: r.day, done: r.done === 1 ? 1 : 2, r: whole(r.r), ms: whole(r.ms) || 0 }] : []; }) };
+}
+
 const games = onlineGames({ q, tx, need, limit, peek, tell: push.tell });
 
 async function deleteAccount(user) {
@@ -337,6 +351,7 @@ async function route(req) {
   if (at === 'POST sync') { const u = await whoIs(req); return sync(u, await readBody(req)); }
   if (at === 'POST friends') { const u = await whoIs(req); return friendList(u, await readBody(req)); }
   if (at === 'POST friends/find') { const u = await whoIs(req); return friendFind(u, await readBody(req)); }
+  if (at === 'POST friends/day') { const u = await whoIs(req); return friendDay(u, await readBody(req)); }
   if (at === 'POST friends/add') { const u = await whoIs(req); return friendAdd(u, await readBody(req)); }
   if (at === 'POST friends/accept') { const u = await whoIs(req); return friendAccept(u, await readBody(req)); }
   if (at === 'POST friends/remove') { const u = await whoIs(req); return friendRemove(u, await readBody(req)); }

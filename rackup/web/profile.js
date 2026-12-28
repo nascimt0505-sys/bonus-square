@@ -229,7 +229,7 @@ $('vPlayers').addEventListener('submit',e=>{e.preventDefault();
   else if(e.target.id=='frF'){const n=$('frN').value.trim();if(!n)return $('frN').focus();addFriend(n)}});
 $('vPlayers').addEventListener('input',e=>{if(e.target.id!='frN')return;if(frSay)say('');find(e.target.value)});
 
-window.YOU={fresh(){frAt=0;refresh()},openSounds(){window.RU.show('players');go('sounds')},friends(){refresh();return FR?FR.friends:null},openFriends(){window.RU.show('players');go('friends')},
+window.YOU={fresh(){frAt=0;refresh()},openSounds(){window.RU.show('players');go('sounds')},friends(quiet){if(!quiet)refresh();return FR?FR.friends:null},face:f=>cardAv(f,'sm'),openFriends(){window.RU.show('players');go('friends')},
   // For Home: the people waiting for an answer.
   asks:()=>FR?.asks.length?`<button type="button" class="glass inv" data-friends><span><b>${wants()}</b><small>Tap to answer</small></span><span class="go">›</span></button>`:'',render,reset,back,secret:()=>toast('You have a secret avatar','See',()=>{window.RU.show('players');if(me())go('avatars')}),click,stats,awards,owns,earned,news,sendCard,
   signedIn(){loadFr();dot();frAt=0;if(!openInvite())redraw()},
