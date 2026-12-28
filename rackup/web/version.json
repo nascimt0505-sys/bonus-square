@@ -1,9 +1,9 @@
 {
- "code": 40,
- "name": "3.20",
- "size": 4164069,
- "sha256": "62d30b8fc9a24b986e36fcf9b1b15ea332f35b7cef11a3f30850941ddd6a1877",
+ "code": 41,
+ "name": "3.21",
+ "size": 4164385,
+ "sha256": "823c0cbe852e6d7fdd15c38ac230de8914525be4061635c43b90f570de5d5035",
  "notes": [
-  "Choose the app's logo: twelve to pick from in Settings"
+  "Pick your own app logo: twelve in Settings"
  ]
 }

@@ -705,3 +705,5 @@ button:active:not(:disabled){scale:.94;transition-duration:.06s,.12s,.15s,.15s}
 #hello svg,.wander svg{position:absolute;inset:0;display:block}@keyframes hiGone{to{opacity:0;visibility:hidden}}
 .wander{position:fixed;inset:0;z-index:80;pointer-events:none}
 .wiggly .ltile{animation:wig .9s ease-in-out infinite}.wiggly .ltile:nth-child(3n+2){animation-delay:-.3s}.wiggly .ltile:nth-child(3n){animation-delay:-.6s}@keyframes wig{25%{transform:translateY(-4px) rotate(-5deg)}75%{transform:translateY(4px) rotate(5deg)}}
+/* A page redrawn while it slides in carries on from where it was. --went is set by render() in app.js. */
+.stagger>*{animation-delay:calc(var(--i,0)*25ms - var(--went,0ms))}.track i{animation-delay:calc(0ms - var(--went,0ms))}
