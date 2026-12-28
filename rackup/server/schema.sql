@@ -108,3 +108,16 @@ create table if not exists pushes (
 );
 create index if not exists pushes_user on pushes (user_id);
 create index if not exists pushes_session on pushes (session);
+-- Progress in the daily puzzles, one row for each puzzle a person has started.
+create table if not exists puzzles (
+  user_id uuid not null references users on delete cascade,
+  id text not null,                -- the game, its level if it has any, and the day: rack:20815, sudoku2:20815
+  day int not null,                -- the day number in the id
+  done smallint not null default 0, -- 0 under way, 1 solved, 2 finished without solving it
+  upd bigint not null,             -- when it last changed on a phone, in ms
+  rev bigint not null,             -- counts along with users.rev
+  state jsonb not null,            -- as web/puzzles.js keeps it
+  primary key (user_id, id)
+);
+create index if not exists puzzles_rev on puzzles (user_id, rev);
+create index if not exists puzzles_day on puzzles (user_id, day);

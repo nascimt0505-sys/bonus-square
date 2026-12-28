@@ -108,6 +108,33 @@ test('two phones saving at once keep both games', async () => {
   await Promise.all(Array.from({ length: 12 }, (_, i) => post('sync', { items: [game('r' + i, 1, i)] }, t)));
   const r = await post('sync', {}, t); assert.equal(r.items.length, 12); assert.equal(r.rev, 12);
 });
+test('puzzle progress: the copy that is further along wins, and older apps never see it', async () => {
+  const mk = async n => (await post('auth/signup', { email: n + '@z.co', username: n, password: 'hunter22x' })).token, t = await mk('z_a'), other = await mk('z_b');
+  const t2 = (await post('auth/password', { login: 'z_a', password: 'hunter22x' })).token, day = Math.floor(Date.now() / 864e5);
+  const puz = async (tok, since, ...l) => (await post('sync', { puz: { since, items: l.map(([id, upd, d]) => ({ id, upd, d })) } }, tok)).puz, W = 'word:' + day, S = 'sudoku2:' + day;
+  let r = await puz(t, 0, [W, 10, { g: ['crane'], ms: 5000 }], [S, 10, { g: [1], ms: 100 }]); assert.equal(r.items.length, 2); assert.equal(r.rev, 1);
+  const one = async (...x) => (await puz(t2, 1e9, x)).items[0];
+  assert.deepEqual((await one(W, 99, { g: [], ms: 4000 })).d.g, ['crane']);                              // less time played, so the winner comes back
+  assert.deepEqual((await one(W, 5, { g: ['crane', 'slate'], ms: 9000 })).d.g, ['crane', 'slate']);
+  assert.equal((await one(W, 6, { g: ['x'], ms: 1, done: 2, on: day })).d.done, 2);                      // finished beats unfinished
+  assert.equal((await one(W, 7, { g: ['y'], ms: 99999 })).d.done, 2); assert.equal((await one(W, 1, { ms: 1, done: 1, on: day, r: 4 })).d.r, 4);
+  assert.equal((await one(W, 2, { ms: 1, done: 1, on: day, r: 5 })).d.r, 5); assert.equal((await one(W, 1, { ms: 1, done: 1, on: day, r: 6 })).d.r, 5);
+  // Games alone still work as before, and hold no puzzles
+  r = await post('sync', { items: [game('a', 1, 1)] }, t); assert.equal(r.puz, undefined); assert.deepEqual(r.items.map(i => i.k), ['g']);
+  assert.equal((await puz(other, 0)).items.length, 0);
+  // Odd ones are left out without stopping the rest
+  r = await post('sync', { items: [game('b', 1, 1)], puz: { items: [{ id: 'word:' + (day + 400), upd: 1, d: {} }, { id: '<b>:1', upd: 1, d: {} }, { id: 'fit:' + day, upd: 1, d: [] }, { id: 'rack:' + day, upd: 1, d: { x: 'y'.repeat(30000) } }, { id: 'fours:' + day, upd: 1, d: { ms: 1 } }] } }, t);
+  assert.equal(r.status, 200); assert.deepEqual(r.puz.items.map(i => i.id).sort(), [S, W, 'fours:' + day].sort()); assert.equal((await post('sync', { puz: 1 }, t)).status, 400);
+  // A long history comes in pages without gaps
+  for (let b = 0; b < 5; b++) await puz(other, 1e9, ...Array.from({ length: 190 }, (_, i) => [`petals:${day - b * 190 - i}`, 1, { done: 1, on: 1, ms: 5, r: 3, f: ['word'] }]));
+  await puz(other, 1e9, ['petals:' + (day - 951), 1, { ms: 5 }]);
+  const all = async () => { const m = new Map(); let since = 0, r; do { r = await puz(other, since); r.items.forEach(i => m.set(i.id, i.d)); since = r.rev; } while (r.more); return m; };
+  assert.equal((await all()).size, 951);
+  // The daily visit trims the old ones down to their result
+  await get('/api/alive'); await get('/api/alive'); const m = await all(); assert.equal(m.size, 950); assert.deepEqual(m.get('petals:' + (day - 300)), { done: 1, on: 1, ms: 5, r: 3 }); assert.deepEqual(m.get('petals:' + day).f, ['word']);
+  await Promise.all([t, t2].map((k, i) => puz(k, 0, [`cross:${day - i}`, 1, { ms: 1 }]))); assert.equal((await puz(t, 0)).items.filter(i => i.id.startsWith('cross')).length, 2);
+  await post('delete-account', {}, other); assert.equal((await sql.query(`select count(*)::int as n from scrabbler.puzzles where id like 'petals%'`)).rows[0].n, 0);
+});
 test('bad input and future clocks', async () => {
   const t = await mail('bad@x.co');
   assert.equal((await post('sync', {}, 'x'.repeat(43))).status, 401); assert.equal((await post('sync', {})).status, 401);
