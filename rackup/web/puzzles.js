@@ -125,15 +125,26 @@ const petals={id:'petals',name:'Petals',sub:'Make words from seven letters',c:'#
   icon:'<circle cx="12" cy="12" r="2.400" fill="currentColor"/><circle cx="12" cy="5.500" r="2.700"/><circle cx="17.700" cy="8.700" r="2.700"/><circle cx="17.700" cy="15.300" r="2.700"/><circle cx="12" cy="18.500" r="2.700"/><circle cx="6.300" cy="15.300" r="2.700"/><circle cx="6.300" cy="8.700" r="2.700"/>',
   make(n){const [l,w]=PUZDATA.petals[n%PUZDATA.petals.length],a=w.split(' ');return {mid:l[0],out:[...l.slice(1)],a:new Set(a),max:a.reduce((t,x)=>t+petPts(x),0)}},
   start:p=>({f:[],x:[],t:'',o:p.out.join('')}),
+  // Help picks a word that is still missing, short ones first, and shows its length and one more letter with every tap. With only the last letter
+  // left it moves on to another word. Saved: h is how often it was tapped, c the word, n the letters shown, k the words it moved on from.
+  left:(p,s)=>[...p.a].filter(w=>!s.f.includes(w)).sort((a,b)=>a.length-b.length),
+  hinted:s=>s.c&&!s.f.includes(s.c)?s.c:'',
+  canHelp(p,s){const c=this.hinted(s),n=p.a.size-s.f.length;return n>1||n==1&&(!c||s.n<c.length-1)},
+  hint(p,s){let c=this.hinted(s);s.h=(s.h||0)+1;
+    if(c&&s.n<c.length-1)s.n++;
+    else{const l=this.left(p,s);if(c)s.k=[...(s.k||[]),c];let to=l.find(w=>!s.k?.includes(w));if(!to){s.k=[c];to=l.find(w=>w!=c)}s.c=to;s.n=1}
+    return `${s.c.length} letters, starting with ${up(s.c.slice(0,s.n))}`},
   pts:s=>s.f.reduce((t,w)=>t+petPts(w),0),
   rank(p,s){const v=this.pts(s)/p.max;return RANKS.findLastIndex(r=>v>=r[0])},
-  html(p,s){const r=this.rank(p,s),v=this.pts(s),next=RANKS[r+1],all=[...s.f,...s.x].reverse();
+  html(p,s){const r=this.rank(p,s),v=this.pts(s),next=RANKS[r+1],all=[...s.f,...s.x].reverse(),c=this.hinted(s),
+      ghost=c&&s.t.length<c.length&&[s.t,c.slice(0,s.n)].some((x,i,l)=>l[1-i].startsWith(x))?[...c].slice(s.t.length).map((x,i)=>`<i>${i+s.t.length<s.n?up(x):'_'}</i>`).join(''):'';// the hinted word, for as long as the typed letters fit it
     return `<div class="pt-top"><div class="row"><b>${RANKS[r][1]}</b><span class="note">${v} points${next?` · ${Math.ceil(next[0]*p.max)-v} to ${next[1]}`:''}</span></div><div class="pt-bar">${RANKS.slice(1).map((x,i)=>`<i class="${r>i?'on':''}"></i>`).join('')}</div>
       <button type="button" class="pt-found" data-k="list"><span>${all.length?all.map(w=>up(w[0])+w.slice(1)).join('  '):'Words you find show up here'}</span><small>${s.f.length} of ${p.a.size}</small></button></div>
-    <div class="pt-in${anim=='bad'?' shake':''}" aria-live="polite">${s.t?[...s.t].map(c=>`<span class="${c==p.mid?'mid':''}">${up(c)}</span>`).join(''):'<span class="note">Tap letters to make a word</span>'}</div>
+    <div class="pt-in${anim=='bad'?' shake':anim=='hint'?' pop':''}${ghost&&c.length>9?' long':''}" aria-live="polite">${s.t||ghost?[...s.t].map(c=>`<span class="${c==p.mid?'mid':''}">${up(c)}</span>`).join('')+ghost:'<span class="note">Tap letters to make a word</span>'}</div>
     <div class="pt${anim=='mix'?' mix':''}">${[...s.o].map((c,i)=>{const a=i*60-90;return `<button type="button" class="petal" data-k="${c}" aria-label="${up(c)}" style="left:${(50+33*Math.cos(a*Math.PI/180)).toFixed(2)}%;top:${(50+33*Math.sin(a*Math.PI/180)).toFixed(2)}%;rotate:${a-45}deg"><span style="rotate:${45-a}deg">${up(c)}</span></button>`}).join('')}<button type="button" class="petal mid" data-k="${p.mid}" aria-label="${up(p.mid)}, needed in every word"><span>${up(p.mid)}</span></button></div>`},
-  pad:(p,s)=>`<div class="three">${btn('del','Delete')}${btn('mix','Shuffle')}${btn('enter','Enter','pri')}</div>`,
-  press(k,p,s){if(k=='del'){s.t=s.t.slice(0,-1);K().feel('del')}
+  pad(p,s){return `<div class="three four">${btn('del','Delete')}${btn('mix','Shuffle')}${btn('hint','Help','glass',this.canHelp(p,s)?'':' disabled')}${btn('enter','Enter','pri')}</div>`},
+  press(k,p,s){if(k=='hint'){if(!this.canHelp(p,s))return;s.t='';anim='hint';K().feel('on');say(this.hint(p,s))}
+    else if(k=='del'){s.t=s.t.slice(0,-1);K().feel('del')}
     else if(k=='mix'){const o=s.o;do s.o=rng(String(Math.random())).mix([...s.o]).join('');while(s.o==o);anim='mix';K().feel('mix')}
     else if(k=='list')this.list(p,s);
     else if(k=='enter'){const w=s.t,bad=t=>{anim='bad';s.t='';nope(t)};if(!w)return;
@@ -150,8 +161,8 @@ const petals={id:'petals',name:'Petals',sub:'Make words from seven letters',c:'#
       ${left.length?open?`<span class="mono lbl">The words you missed</span><div class="wl">${left.map(x=>`<span>${x}</span>`).join('')}</div>`:!opt('pzPetHint')?`<button type="button" class="big glass" id="pzAll" style="margin-top:14px">${s.done?'Show the rest':'Give up and show the rest'}</button>`:`<span class="mono lbl">Hints for the ${left.length} left</span><div class="wl">${Object.keys(by).sort().map(c=>`<span><b>${up(c)}</b> ${by[c].sort((a,b)=>a-b).join(', ')}</span>`).join('')}</div><p class="note">Each number is the length of a word that starts with that letter.</p><button type="button" class="big glass" id="pzAll" style="margin-top:14px">${s.done?'Show the rest':'Give up and show the rest'}</button>`:''}`};draw();
     w.addEventListener('click',e=>{if(!e.target.closest('#pzAll'))return;open=true;if(!s.done){finish(2);render()}draw()})},
   more:true,
-  end(p,s){const r=this.rank(p,s);return {t:s.done==1?RANKS[r][1]+'!':'Good try',n:`You found ${s.f.length} of ${p.a.size} words for ${this.pts(s)} points.${s.done==1&&s.f.length<p.a.size?' Keep going if you want them all.':''}`,share:`${RANKS[r][1]}, ${plural(s.f.length,'word')}, ${this.pts(s)} points 🌸`}},
-  help:`<p class="lead">Make as many words as you can from the seven letters.</p><ul><li>Every word needs the middle letter and at least four letters.</li><li>Letters can be used more than once.</li><li>A four-letter word is 1 point, and each extra letter adds 1. Using all seven letters adds 10.</li><li>Reach <b>Full bloom</b> to finish the puzzle, then keep going if you like.</li><li>Tap your word list for hints.</li></ul>`};
+  end(p,s){const r=this.rank(p,s);return {t:s.done==1?RANKS[r][1]+'!':'Good try',n:`You found ${s.f.length} of ${p.a.size} words for ${this.pts(s)} points${s.h?`, with ${plural(s.h,'hint')}`:''}.${s.done==1&&s.f.length<p.a.size?' Keep going if you want them all.':''}`,share:`${RANKS[r][1]}, ${plural(s.f.length,'word')}, ${this.pts(s)} points${s.h?`, ${plural(s.h,'hint')}`:''} 🌸`}},
+  help:`<p class="lead">Make as many words as you can from the seven letters.</p><ul><li>Every word needs the middle letter and at least four letters.</li><li>Letters can be used more than once.</li><li>A four-letter word is 1 point, and each extra letter adds 1. Using all seven letters adds 10.</li><li>Reach <b>Full bloom</b> to finish the puzzle, then keep going if you like.</li><li>Stuck? <b>Help</b> picks a word you haven't found and shows how long it is and how it starts. Every tap adds a letter, and then it moves on to another word. Use it as often as you like.</li><li>Tap your word list to see how all the missing words start.</li></ul>`};
 
 /* ---------- Sudoku ---------- */
 const PEERS=range(81).map(i=>{const r=i/9|0,c=i%9;return range(81).filter(j=>j!=i&&((j/9|0)==r||j%9==c||((j/27|0)==(i/27|0)&&(j%9/3|0)==(c/3|0))))});

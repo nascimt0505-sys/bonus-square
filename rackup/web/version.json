@@ -1,10 +1,10 @@
 {
- "code": 60,
- "name": "3.40",
- "size": 5999257,
- "sha256": "2f9eb0bd740a8421c97d3d2f98e2c5e2112df14fa8f8017cbad1635e06fae769",
+ "code": 61,
+ "name": "3.41",
+ "size": 5999861,
+ "sha256": "c820601b61ef0cd7ad1b6ed85fa08fef8a419f7c68f35d85f40d46f90f62d953",
  "notes": [
-  "The keyboard's old look is back",
-  "Want a space bar, and Backspace above Enter? Pick the Phone layout in Settings > Keyboard"
+  "Stuck in Petals? The new Help button picks a word you haven't found and shows you one letter at a time",
+  "Use Help as often as you like, words you find with it still count"
  ]
 }
