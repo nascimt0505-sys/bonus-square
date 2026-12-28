@@ -391,7 +391,8 @@ const PAGEHTML={
   feel:()=>[ssec('Vibration'),`<div class="glass set">${srow('Vibration',canBuzz()?'':'Not available in this browser',canBuzz()?tg('buzz','Vibration'):'')}
       ${canBuzz()&&set.buzz?pickrow('force','Strength','',[['soft','Gentle'],['mid','Medium'],['firm','Strong']]):''}</div>`,
     ssec('Motion'),`<div class="glass set">${pickrow('motion','Animations','',[['full','Full'],['reduced','Reduced']])}
-      ${srow('Squiggle when the app opens','',tg('intro','Squiggle when the app opens'))}
+      ${srow('Squiggle when the app opens','It suits the sounds you picked',tg('intro','Squiggle when the app opens'))}
+      ${set.intro&&motionOK()?golink('sHello','See it now'):''}
       ${srow('Confetti for the winner','',tg('confetti','Confetti'))}</div>`]};
 const KEYLAY=[['qwerty','Qwerty'],['azerty','Azerty'],['qwertz','Qwertz'],['abc','A to Z']];
 const slideVal=k=>k=='kh'&&!KB.kh?'Automatic':k!='kh'&&!KB[k]?'Normal':(k!='kh'&&KB[k]>0?'+':'')+KB[k];
@@ -425,12 +426,13 @@ let eggN=0,eggT=0;
 $('vSettings').addEventListener('click',e=>{if(e.target.id=='sVer'){eggN=now()-eggT<700?eggN+1:1;eggT=now();if(eggN==5&&motionOK()){eggN=0;HELLO.wander(set)}return}
   const b=e.target.closest('button');if(!b)return;const d=b.dataset,k=b.closest('[data-opt]')?.dataset.opt;
   const open={sShare:openShare,sJoin:openJoin,sBackup:openBackup,sRules:openRules,sAbout:openAbout,sUpdate:()=>openUpdate(),sAcct:()=>window.ACCT.open()}[b.id];if(open)return open()
+  if(b.id=='sHello'){pend=false;return HELLO.show(set)}
   if(d.page)return goSetPage(d.page);if(b.id=='sBack'){feel('close');return setPage?goSetPage(''):show(upTo)}
   if(d.fold){openRow=openRow==d.fold?'':d.fold;renderSettings(true);document.querySelector('.fold.open>.in')?.classList.add('opening');return}
   if(d.ltab){lookTab=d.ltab;return renderSettings(true)}
   if(d.k&&b.closest('.kbp')){if(d.k=='del')tryText=tryText.slice(0,-1);else if(d.k=='enter')tryText='';else tryText=(tryText+d.k).slice(-14);
     feel(d.k=='del'?'del':'key',4);$('tryT').innerHTML=esc(tryText.toUpperCase())||'<span>Tap the keys to try them</span>';return}
-  if(k){setOpt(k,d.v);if(k=='timer')resetTimer();if(k.startsWith('sn_')){pend=false;FEEL.sample(k.slice(3),set)}else if(/^(pack|vol|pitch|echo|force)$/.test(k))feel('score',{s:24})}
+  if(k){setOpt(k,d.v);if(k=='timer')resetTimer();if(k.startsWith('sn_')){pend=false;if(k=='sn_hello'&&set.intro&&motionOK())HELLO.show(set);else FEEL.sample(k.slice(3),set)}else if(/^(pack|vol|pitch|echo|force)$/.test(k))feel('score',{s:24})}
   else if(d.look)Object.assign(set,LOOKS[+d.look][1]);else if(d.themeK)set.theme=d.themeK;else if(d.acc)set.accent=d.acc;
   else if(b.id=='sDice'){set.g1=Math.random()*360|0;set.g2=(set.g1+40+Math.random()*280|0)%360;feel('tick')}
   else if(d.sw){if(d.sw.startsWith('show')&&set[d.sw]&&window.PUZ.GAMES.filter(g=>window.PUZ.shown(g)).length<2)return oops('Keep at least one puzzle');setOpt(d.sw,!optOf(d.sw));feel(optOf(d.sw)?'on':'off')}
