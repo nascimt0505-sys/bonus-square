@@ -1,9 +1,9 @@
 {
- "code": 41,
- "name": "3.21",
- "size": 4164385,
- "sha256": "823c0cbe852e6d7fdd15c38ac230de8914525be4061635c43b90f570de5d5035",
+ "code": 42,
+ "name": "3.22",
+ "size": 4165945,
+ "sha256": "28b12ac0ad2ab2354bf1a06a9f294c780b182f5470da1ca8bb05dafd0b9118fb",
  "notes": [
-  "Pick your own app logo: twelve in Settings"
+  "The opening now suits the sounds you picked, with a different one for each sound set"
  ]
 }
