@@ -52,6 +52,12 @@ Settings live in the Vercel project's environment variables, never in this repo:
 
 The app only shows the ways to sign in that are set up. Redeploy after changing one.
 
+## Sound, vibration and motion
+
+`web/feel.js` makes every sound from plain tones and noise, so there are no audio files. Call `feel(kind, arg)`; each kind has one recipe that says what is heard and what is felt, on the same clock. Touches are short and dry, like tiles on a table. Moments are tunes, all in the same five notes, so they fit together when they overlap. The sound sets on the You page only change the instrument. Some recipes are timed to an animation (points flying to a score, tiles landing one by one, letters turning over, the winner's columns), so change both together. Android plays the vibrations through `Buzz.java`, which uses the best the phone can do; browsers can only switch the motor on and off.
+
+Stats and Settings open from the icons on the You page, and `show()` in `web/app.js` remembers where Back goes. The Games page is `hub()` in `web/puzzles.js`.
+
 ## Build the Android app
 
 Put a `keystore.properties` file (never committed) in `android/`, raise the version, then run `./release.sh "What changed"`. It builds the APK, copies it to the three download names friends have links to, and writes `web/version.json`.

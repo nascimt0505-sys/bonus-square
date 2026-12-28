@@ -24,7 +24,8 @@
 .q .mine{outline:.45cqw solid var(--acc);outline-offset:-.1cqw}
 .q .last{background:color-mix(in srgb,var(--acc) 34%,var(--tf))}
 .ltile.gone{opacity:.25}
-.q .drop{animation:tdrop .34s cubic-bezier(.25,1.3,.4,1) backwards}
+.q .drop{animation:tdrop .34s calc(var(--d,0)*80ms) cubic-bezier(.25,1.3,.4,1) backwards}
+.q .put{animation:tset .18s ease-out}@keyframes tset{from{scale:1.25}}
 @keyframes tdrop{from{opacity:0;transform:translateY(-45%) scale(1.5)}to{opacity:1;transform:none}}
 .bfoot{display:flex;flex-direction:column;gap:9px;padding:0 2px}
 .bsay{display:flex;align-items:center;gap:10px;min-height:34px;font-size:14px;line-height:1.25}
@@ -54,7 +55,7 @@
 .foes button:first-child{border-top-left-radius:var(--r);border-top-right-radius:var(--r)}.foes button:last-child{border-bottom-left-radius:var(--r);border-bottom-right-radius:var(--r)}
 .foes button[aria-pressed=true]{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 13%,transparent)}
 .foes b,.foes small{display:block}.foes em{font-style:normal;font-weight:600;color:var(--mute);margin-left:4px}.foes small{color:var(--mute);font-weight:600;font-size:12.5px}.foes .num{font-size:22px}
-#setupS .pchips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+:is(#setupS,.was-setupS) .pchips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 /* A phone on its side: the board on the left, everything else beside it */
 @media(orientation:landscape) and (max-height:600px){
   .bgame{max-width:none!important;display:grid!important;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto 1fr;gap:8px 14px;min-height:0;padding:0 14px 8px;height:auto!important}
@@ -62,7 +63,7 @@
 [data-size=xl] .bbtn button{font-size:12.5px;padding:0 3px}[data-size=xl] .bbtn .pri{font-size:15px}
 /* online games */
 .onl{margin-top:var(--gap,10px)}.onl .pc{padding:11px 14px}.onl .yt{background:var(--acc);color:var(--accInk);font-size:13px;font-weight:800;padding:7px 12px;border-radius:50px}
-#setupS .pickseg button{font-size:13.5px}
+:is(#setupS,.was-setupS) .pickseg button{font-size:13.5px}
 #tabs [data-tab=home]{position:relative}#tabs [data-dot]::after{content:"";position:absolute;top:8px;left:calc(50% + 8px);width:9px;height:9px;border-radius:50%;background:var(--acc)}
 /* learning against the computer: what words mean, words lined up on the rack, hints */
 .bgame.learn .bwrap{--side:min(100%,max(230px,calc(100vh/var(--z,1) - 350px - var(--lift,0px))));--side:min(100%,max(230px,calc(100dvh/var(--z,1) - 350px - var(--lift,0px))))}
@@ -74,3 +75,7 @@
 .bbtn.four{grid-template-columns:1fr 1.25fr 1fr 1.35fr}
 @media(orientation:landscape) and (max-height:600px){.bgame.learn .bwrap{--side:calc(100dvh/var(--z,1) - 72px)}}
 @media(orientation:landscape) and (max-height:370px){.bgame.learn .brack{max-width:320px}.bgame.learn .bmean{height:18px;min-height:18px}.bgame.learn .bmean span{-webkit-line-clamp:1}}
+
+/* new tiles slide out of the bag one after another, in time with the sound */
+.slot .deal{animation:deal .3s calc(var(--d,0)*50ms + 60ms) cubic-bezier(.2,1.2,.4,1) backwards}@keyframes deal{from{opacity:0;transform:translate(26px,-10px) rotate(8deg)}}
+.ways .ico{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}

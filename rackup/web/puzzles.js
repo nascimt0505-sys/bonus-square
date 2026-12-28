@@ -65,7 +65,7 @@ const word={id:'word',name:'Hidden Word',sub:'Find it in six guesses',c:'#7fcf9b
     else if(/^[a-z]$/.test(k)){if(s.t.length<5){s.t+=k;K().feel('key',Math.min(9,s.t.length))}}
     else if(k=='enter'){if(s.t.length<5){anim='bad';return nope('Not enough letters')}if(!isWord(s.t)){anim='bad';return nope('Not in the word list')}
       const miss=opt('pzHard')&&unused(s.t,p.a,s.g);if(miss){anim='bad';return nope(miss)}
-      s.g.push(s.t);s.t='';anim='row';const won=s.g.at(-1)==p.a;if(won||s.g.length==6)return finish(won?1:2);K().feel('add')}},
+      s.g.push(s.t);s.t='';anim='row';const won=s.g.at(-1)==p.a;K().feel('reveal',marks(s.g.at(-1),p.a));if(won||s.g.length==6)return finish(won?1:2,750)}},
   end:(p,s)=>({t:s.done==1?['First try!','Superb','Great','Nice','Good','Just in time'][s.g.length-1]:'So close',n:`The word was <b>${up(p.a)}</b>.`,def:p.a,
     share:(s.done==1?s.g.length:'X')+'/6\n'+s.g.map(w=>marks(w,p.a).map(v=>['⚫','🔵','🟢'][v]).join('')).join('\n')}),
   help:`<p class="lead">Guess the five-letter word. You have six tries.</p><ul><li><span class="hk m2">A</span> A filled square is the right letter in the right place.</li><li><span class="hk m1">A</span> A blue circle is in the word, but somewhere else.</li><li><span class="hk m0">A</span> A faded letter isn't in the word.</li></ul>`};
@@ -86,7 +86,7 @@ const petals={id:'petals',name:'Petals',sub:'Make words from seven letters',c:'#
     <div class="pt${anim=='mix'?' mix':''}">${[...s.o].map((c,i)=>{const a=i*60-90;return `<button type="button" class="petal" data-k="${c}" aria-label="${up(c)}" style="left:${(50+33*Math.cos(a*Math.PI/180)).toFixed(2)}%;top:${(50+33*Math.sin(a*Math.PI/180)).toFixed(2)}%;rotate:${a-45}deg"><span style="rotate:${45-a}deg">${up(c)}</span></button>`}).join('')}<button type="button" class="petal mid" data-k="${p.mid}" aria-label="${up(p.mid)}, needed in every word"><span>${up(p.mid)}</span></button></div>`},
   pad:(p,s)=>`<div class="three">${btn('del','Delete')}${btn('mix','Shuffle')}${btn('enter','Enter','pri')}</div>`,
   press(k,p,s){if(k=='del'){s.t=s.t.slice(0,-1);K().feel('del')}
-    else if(k=='mix'){const o=s.o;do s.o=rng(String(Math.random())).mix([...s.o]).join('');while(s.o==o);anim='mix';K().feel('tick')}
+    else if(k=='mix'){const o=s.o;do s.o=rng(String(Math.random())).mix([...s.o]).join('');while(s.o==o);anim='mix';K().feel('mix')}
     else if(k=='list')this.list(p,s);
     else if(k=='enter'){const w=s.t,bad=t=>{anim='bad';s.t='';nope(t)};if(!w)return;
       if(w.length<4)return bad('Use at least four letters');if(!w.includes(p.mid))return bad(`Every word needs the ${up(p.mid)}`);
@@ -95,7 +95,7 @@ const petals={id:'petals',name:'Petals',sub:'Make words from seven letters',c:'#
       if(!p.a.has(w)){if(!isWord(w))return bad('Not in the word list');s.x.push(w);s.t='';K().feel('on');return say('Rare word! It goes on your list as a bonus')}
       const was=this.rank(p,s);s.f.push(w);s.t='';const r=this.rank(p,s);
       if(r>=5&&!s.done){finish(1);return}
-      K().feel(all?'bingo':r>was?'big':'add');say(all?`All seven letters! +${petPts(w)}`:r>was?RANKS[r][1]+'!':'+'+petPts(w))}
+      K().feel(all?'bingo':r>was?'big':'found',petPts(w)-1);say(all?`All seven letters! +${petPts(w)}`:r>was?RANKS[r][1]+'!':'+'+petPts(w))}
     else if(k==p.mid||p.out.includes(k)){if(s.t.length<18){s.t+=k;K().feel('key',Math.min(9,s.t.length))}}},
   list(p,s){const left=[...p.a].filter(w=>!s.f.includes(w)),by={};left.forEach(w=>(by[w[0]]??=[]).push(w.length));let open=false;
     const w=K().sheet('',{title:'Your words'}),draw=()=>{w.querySelector('.body').innerHTML=`<div class="wl">${s.f.slice().sort().map(x=>`<span${new Set(x).size==7?' class="all"':''}>${x}</span>`).join('')||'<p class="note">Nothing yet.</p>'}</div>${s.x.length?`<span class="mono lbl">Rare words, just for fun</span><div class="wl">${s.x.map(x=>`<span>${x}</span>`).join('')}</div>`:''}
@@ -190,7 +190,7 @@ const fit={id:'fit',name:'Domino Fit',sub:'Place every domino by the rules',c:'#
   drop(i,x,y,p,s,out){const r=s.r[i],ax=r==2?x+1:x,ay=r==3?y+1:y;
     if(out){if(s.p[i])K().feel('del');s.p[i]=null;return}
     if(!this.fits(p,s,i,ax,ay)){K().feel('err');return}
-    s.p[i]=[ax,ay];anim='d'+i;if(s.p.every(Boolean)){const m=filled(p,s);if(p.regs.every(R=>!R.rule||ok(R.rule,R.g.map(c=>m.get(c.join())))))return finish(1);nope('All placed, but some rules are broken');return}K().feel('drop')},
+    s.p[i]=[ax,ay];anim='d'+i;if(s.p.every(Boolean)){const m=filled(p,s);if(p.regs.every(R=>!R.rule||ok(R.rule,R.g.map(c=>m.get(c.join())))))return finish(1);nope('All placed, but some rules are broken');return}K().feel('place')},
   end:(p,s)=>({t:'It fits!',n:`${fit.levels[lvl]} in ${clock(s.ms)}.`,share:`${fit.levels[lvl]}, ${clock(s.ms)} 🁫`}),
   help:`<p class="lead">Place every domino so each coloured area follows its rule.</p><ul><li><b>A number</b>: the dots in that area add up to it.</li><li><b>=</b> all halves in the area are the same.</li><li><b>≠</b> all halves in the area are different.</li><li><b>&gt; or &lt;</b> the dots add up to more or less than the number.</li><li>Grey areas can hold anything.</li></ul><p>Drag a domino to the board. Tap one in the tray to turn it, or tap one on the board to take it back.</p>`};
 
@@ -248,12 +248,12 @@ const fours={id:'fours',name:'Fours',sub:'Sort 16 words into four groups',c:'#4d
   html(p,s){const bars=[...s.f,...(s.done?range(4).filter(i=>!s.f.includes(i)):[])],left=s.done?[]:s.o.filter(w=>!s.f.some(i=>p.g[i][1].includes(w)));
     return `<div class="fo">${bars.map(i=>`<div class="fo-b${anim=='g'+i?' pop':''}" style="--gc:${FC[i]}"><b>${p.g[i][0]}</b><span>${p.g[i][1].join(', ')}</span></div>`).join('')}<div class="fo-g${anim=='bad'?' shake':''}">${left.map(w=>`<button type="button" data-k="w:${w}" aria-pressed="${s.s.includes(w)}" class="${Math.max(...w.split(' ').map(x=>x.length))>8?'xs':w.length>6?'sm':''}">${w}</button>`).join('')}</div></div>`},
   pad(p,s){const m=MISS-this.miss(p,s);return `<p class="note fo-m" aria-label="${plural(m,'mistake')} left">Mistakes left ${range(MISS).map(i=>`<i class="${i<m?'on':''}"></i>`).join('')}</p><div class="three">${btn('mix','Shuffle')}${btn('clear','Clear','glass',s.s.length?'':' disabled')}${btn('enter','Submit','pri',s.s.length==4?'':' disabled')}</div>`},
-  press(k,p,s){if(k=='mix'){rng(String(Math.random())).mix(s.o);K().feel('tick')}
+  press(k,p,s){if(k=='mix'){rng(String(Math.random())).mix(s.o);K().feel('mix')}
     else if(k=='clear'){s.s=[];K().feel('del')}
     else if(k.startsWith('w:')){const w=k.slice(2),i=s.s.indexOf(w);if(i>=0){s.s.splice(i,1);K().feel('del')}else if(s.s.length<4){s.s.push(w);K().feel('key',s.s.length)}}
     else if(k=='enter'&&s.s.length==4){const t=s.s.slice().sort();if(s.t.some(x=>x.join()==t.join()))return nope('You already tried those four');s.t.push(t);
       const n=p.g.map(g=>g[1].filter(w=>t.includes(w)).length),i=n.indexOf(4);
-      if(i>=0){s.f.push(i);s.s=[];anim='g'+i;if(s.f.length==4)return finish(1);K().feel('big');return}
+      if(i>=0){s.f.push(i);s.s=[];anim='g'+i;if(s.f.length==4)return finish(1);K().feel('found',s.f.length*2);return}
       anim='bad';if(this.miss(p,s)>=MISS){s.s=[];return finish(2)}nope(n.includes(3)&&opt('pzNear')?'So close! Three of those go together':'Those four do not go together')}},
   end(p,s){const m=this.miss(p,s);return {t:s.done==1?['Perfect','Excellent','Well done','Phew'][m]:'Out of tries',n:s.done==1?m?`Solved with ${plural(m,'mistake')}.`:'Solved without a mistake.':`You found ${s.f.length} of the 4 groups.`,
     share:(s.done==1?m?plural(m,'mistake'):'no mistakes':`${s.f.length} of 4 groups`)+'\n'+s.t.map(t=>t.map(w=>['🟢','🔵','🟠','🟣'][p.g.findIndex(g=>g[1].includes(w))]).sort().join('')).join('\n')}},
@@ -277,7 +277,7 @@ const trails={id:'trails',name:'Word Trails',sub:'Trace hidden words on a theme'
     else if(k=='hint'){const w=p.w.slice(1).find(x=>!s.f.includes(x[0]))||p.w[0];s.u++;s.h=w[0];K().feel('on')}
     else if(k=='give'){if(!s.arm){s.arm=1;return say('Tap again to give up and see the answer')}s.p=[];s.h='';finish(2)}},
   enter(p,s){const w=s.p.map(i=>p.l[i]).join('');if(!w)return;s.p=[];const i=p.w.findIndex(x=>x[0]==w);
-    if(i>=0){s.f.push(w);if(s.h==w)s.h='';if(s.f.length==p.w.length)return finish(1);K().feel(i?'add':'bingo');if(!i)say('You found the word that names the theme!');return}
+    if(i>=0){s.f.push(w);if(s.h==w)s.h='';if(s.f.length==p.w.length)return finish(1);K().feel(i?'found':'bingo',s.f.length);if(!i)say('You found the word that names the theme!');return}
     anim='bad';if(w.length<4)return nope('Use at least four letters');if(!isWord(w))return nope('Not in the word list');if(s.x.includes(w))return nope('You already have that one');
     anim='';s.x.push(w);K().feel('on');const NEXT=opt('pzTrailN'),n=s.x.length%NEXT;say(n?`Not on the theme. ${NEXT-n} more for a hint`:'Not on the theme, but you earned a hint')},
   end:(p,s)=>({t:s.done==1?s.u?'All found':'All found, no hints':'Next time',n:`The theme was <b>${up(p.w[0][0])}</b>.`,share:`“${p.t}” ${s.done==1?'found all '+p.w.length:s.f.length+' of '+p.w.length}, ${s.u?plural(s.u,'hint'):'no hints'}\n${s.f.map(w=>w==p.w[0][0]?'⭐':'🟣').join('')}`}),
@@ -349,7 +349,7 @@ const OPTS={
   fours:[['pzNear','Say when three fit','',true]],
   ...quiz.opts,cross:CX,midi:CX,big:[['pzBigZoom','Start zoomed in','',false],...CX]};
 const showKey=g=>'show'+g.id[0].toUpperCase()+g.id.slice(1),shown=g=>window.RU.set[showKey(g)]!==false;
-const options=g=>[...(OPTS[g.id]||[]).map(o=>CX.includes(o)?[o[0],o[1],o[2]||SAMEX,...o.slice(3)]:o),[showKey(g),'Show this puzzle','On Home and in the list',true]];
+const options=g=>[...(OPTS[g.id]||[]).map(o=>CX.includes(o)?[o[0],o[1],o[2]||SAMEX,...o.slice(3)]:o),[showKey(g),'Show this puzzle','On the Games page',true]];
 const GAMES=[word,rare,close,fours,petals,trails,cross,midi,sudoku,fit,sides,layers,big],gamesOn=n=>GAMES.filter(g=>!(g.from>n)&&shown(g)),dailyOn=n=>gamesOn(n).filter(g=>!g.week);// a game added later isn't on the days before it
 
 /* ---------- the open puzzle ---------- */
@@ -359,8 +359,9 @@ function open(id){const g=GAMES.find(x=>x.id==id);if(!g)return;const go=()=>{cur
   const ready=()=>g.prepare?g.prepare(bad=>bad?nope('Could not load the word list'):go()):go();
   if(!g.words||WORDS)return ready();say('Loading the word list…');K().loadWords(w=>{if(w){LIST=w;WORDS=new Set(w);$('snack').hidden=true;ready()}else nope('Could not load the word list')})}
 function keep(){const t=now();if(!st.done||!st.ms)st.ms=(st.ms||0)+Math.min(t-seen,6e4);seen=t;P.s[keyOf(cur,slot(cur,day),lvl)]=st;save()}
-function finish(how){st.done=how;st.on=today();fresh=true;keep();
-  if(how==1){const c=cur.c;K().feel('win');setTimeout(()=>K().confetti([c,'#ffffff','#ffc93d']),150)}else K().feel('undo')}
+// wait is how long the last move still needs to be seen, in ms, before the ending starts.
+function finish(how,wait=0){st.done=how;st.on=today();fresh=true;keep();const c=cur.c,g=cur;
+  setTimeout(()=>{if(cur==g)K().feel(how==1?'solved':'lose')},wait);if(how==1)setTimeout(()=>{if(cur==g)K().confetti([c,'#ffffff','#ffc93d'])},wait+340)}
 function press(k){if(!cur)return;if(st.done&&!(cur.more&&st.done==1)&&k!='list')return;anim='';if(cur.press(k,pz,st)===false)return;keep();render();anim=''}
 function result(){const e=cur.end(pz,st),l=gamesOn(day),i=l.indexOf(cur),next=[...l.slice(i+1),...l.slice(0,i)].find(g=>!best(g,day)?.done);
   return `<div class="glass pz-end${fresh?' in':''}" role="status"><b>${e.t}</b><p class="note">${e.n}</p>${e.def?`<button type="button" class="link" data-pz="def" data-w="${e.def}">What does it mean?</button>`:''}<div class="acts">${`<button type="button" class="glass" data-pz="share">Share</button>`}${next?`<button type="button" class="pri" data-pz="go" data-id="${next.id}">Next: ${next.name}</button>`:`<button type="button" class="pri" data-pz="hub">All puzzles</button>`}</div></div>`}
@@ -373,31 +374,31 @@ async function share(){const t=`Scrabbler ${cur.name}, ${dateOf(slot(cur,day))}:
 const TICK='<path d="M5 12.500l4.500 4.500L19 7.500"/>';
 const doneCount=n=>dailyOn(n).filter(g=>best(g,n)?.done).length;
 function hub(){const d=doneCount(day),s=streak(),t=today();
-  return [`<header class="hero pz-h"><div class="row"><div class="mono">${day==t?'Today':day==t-1?'Yesterday':'Earlier'}</div><span class="pz-d"><button type="button" class="ib" data-pz="day" data-d="-1" aria-label="Earlier day"${day<=t-BACK?' disabled':''}>${svg(BACKI)}</button><button type="button" class="ib" data-pz="day" data-d="1" aria-label="Later day"${day>=t?' disabled':''}>${svg('<path d="M9 5l7 7-7 7"/>')}</button></span></div><h1>${day==t?'Puzzles':dateOf(day)}</h1><p>${d} of ${dailyOn(day).length} done${s?` · ${s}-day streak`:''}</p></header>`,
+  const way=(v,t,d)=>`<button type="button" class="tool" data-new="${v}">${svg(d)}<span>${t}</span></button>`;
+  return [`<header class="hero"><h1>Games</h1></header>`,
+    `<div class="sec"><span class="mono">Board game</span></div>`,
+    `<div class="tools ways">${way('cpu','Computer','<rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9.500 13v.01M14.500 13v.01M9.500 16h5"/>')}${way('net','Friend online','<circle cx="9" cy="9" r="3.200"/><path d="M3.500 19c0-3.200 2.400-5 5.500-5s5.500 1.800 5.500 5M16 6.500a5 5 0 0 1 0 5M18.700 4.500a8.500 8.500 0 0 1 0 9"/>')}${way('pass','Pass the phone','<rect x="8" y="3" width="8" height="14" rx="2"/><path d="M4 16c1 3 4 5 8 5s7-2 8-5M20 16l.5 3M20 16l-3 .8"/>')}</div>`,
+    `<div class="sec pz-h"><span><span class="mono">${day==t?"Today's puzzles":day==t-1?"Yesterday's puzzles":'Puzzles, '+dateOf(day)}</span><small>${d} of ${dailyOn(day).length} done${s?` · ${s}-day streak`:''}</small></span><span class="pz-d"><button type="button" class="ib" data-pz="day" data-d="-1" aria-label="Earlier day"${day<=t-BACK?' disabled':''}>${svg(BACKI)}</button><button type="button" class="ib" data-pz="day" data-d="1" aria-label="Later day"${day>=t?' disabled':''}>${svg('<path d="M9 5l7 7-7 7"/>')}</button></span></div>`,
     `<div class="glass pz-g">${gamesOn(day).map(g=>{const b=best(g,day);return `<button type="button" class="pz-c" data-pz="go" data-id="${g.id}" style="--pc:${g.c}"><span class="pz-i">${svg(g.icon)}</span><span class="pz-n"><b>${g.name}</b><small>${g.sub}</small></span><span class="pz-s${b?.done==1?' ok':''}">${b?.done==1?svg(TICK)+'Done':b?.done?'Finished':b?'Continue':'Play'}</span></button>`}).join('')}</div>`,
     `<p class="fine">New puzzles every day, and the last ${BACK} days stay open. They work without internet, and your friends get the same ones. These are Scrabbler's own puzzles, not from any newspaper.</p>`]}
 // The clock in the title, for people who want it. It stops counting a minute after the last tap, as the saved time does.
 const tick=()=>opt('pzClock')&&(st.ms||!st.done)?' · '+clock((st.ms||0)+(st.done?0:Math.min(now()-seen,6e4))):'';
 setInterval(()=>{if(cur&&!st.done&&!$('vPuzzles').hidden&&$('pzT'))$('pzT').textContent=tick()},1000);
 function playHTML(){const lv=cur.levels?`<div class="seg pz-l">${cur.levels.map((n,i)=>`<button type="button" data-pz="lv" data-l="${i}" aria-pressed="${i==lvl}">${n}${stateOf(cur,day,i)?.done==1?' ✓':''}</button>`).join('')}</div>`:'';
-  return `<div class="gtop pz-t"><button type="button" class="ib" data-pz="back" aria-label="Back to puzzles">${svg(BACKI)}</button><div class="ttl">${cur.name}<small>${pz.title||dateOf(day)}<span id="pzT">${tick()}</span></small></div><button type="button" class="ib" data-pz="help" aria-label="How to play">?</button></div>
+  return `<div class="gtop pz-t"><button type="button" class="ib" data-pz="back" aria-label="Back to games">${svg(BACKI)}</button><div class="ttl">${cur.name}<small>${pz.title||dateOf(day)}<span id="pzT">${tick()}</span></small></div><button type="button" class="ib" data-pz="help" aria-label="How to play">?</button></div>
     <div class="pz-w g-${cur.id}${st.done?' over-now':''}${opt('pzMark')=='strong'?' strong':''}${opt('pzDom')=='dark'?' dark-dom':''}" style="--pc:${cur.c}">${lv}<div class="pz-b">${cur.html(pz,st)}</div><div class="pz-p">${st.done?result():''}${!st.done||(cur.more&&st.done==1)?cur.pad(pz,st):''}</div></div>`}
 function render(enter){if(dragging)return;const el=$('vPuzzles'),act=document.activeElement?.closest?.('#vPuzzles [data-k]')?.dataset.k;
   if(today()!=dayNow){if(day==dayNow&&!cur)day=today();dayNow=today()}
   document.documentElement.dataset.screen=cur?'puzzle':'main';
   if(cur){el.innerHTML=playHTML();if(enter)scrollTo?.(0,0)}else el.innerHTML=`<div class="stagger${enter?'':' still'}">${hub().map(K().stag).join('')}</div>`;
   cur?.shown?.();fresh=false;if(act)el.querySelector(`[data-k="${act}"]`)?.focus({preventScroll:true})}
-function reset(){cur=null}
-function back(){if(!cur)return false;K().feel('close');cur=null;render(true);return true}
+function reset(){cur=null;day=today()}
+function back(){if(!cur)return false;K().feel('close');K().face(-1);cur=null;render(true);return true}
 function help(){const w=K().sheet(`<div class="rules pz-help${opt('pzMark')=='strong'?' strong':''}">${cur.help}</div><div class="pz-sets">${btn('games','Game settings')}${btn('keys','Keyboard')}</div>`,{title:cur.name}),id=cur.id;
   w.addEventListener('click',e=>{const k=e.target.closest('.pz-sets [data-k]')?.dataset.k;if(k)K().openSettingsAt(k,k=='games'?'g-'+id:'')})}
-// The card on Home.
-function card(){const t=today(),d=doneCount(t),s=streak();
-  return `<button type="button" class="glass pz-home" data-pz="open"><span class="row"><b>Puzzles</b><small>${d==dailyOn(t).length?'All done today':d?`${d} of ${dailyOn(t).length} done`:'New today'}${s>1?` · ${s}-day streak`:''}</small></span><span class="pz-m">${gamesOn(t).map(g=>{const b=best(g,t);return `<i class="${b?.done?'ok':''}" style="--pc:${g.c}">${svg(b?.done?TICK:g.icon)}</i>`}).join('')}</span></button>`}
-
 document.addEventListener('click',e=>{const q=e.target.closest?.('[data-clue]');if(q&&cur?.pick&&!st.done){cur.pick(+q.dataset.clue);K().closeSheets();return render()}
-  const b=e.target.closest?.('#vPuzzles [data-pz],#vHome [data-pz]');
-  if(b){const d=b.dataset;if(d.pz=='open'){day=today();cur=null;return window.RU.show('puzzles')}
+  const b=e.target.closest?.('#vPuzzles [data-pz]');
+  if(b){const d=b.dataset;
     if(d.pz=='go')return open(d.id);if(d.pz=='back')return back();if(d.pz=='hub'){cur=null;return render(true)}if(d.pz=='help')return help();if(d.pz=='share')return share();
     if(d.pz=='def'){window.RU.openTool('words');const q=$('dq');q.value=up(d.w);q.dispatchEvent(new Event('input'));return}
     if(d.pz=='day'){day=Math.max(today()-BACK,Math.min(today(),day+ +d.d));return render()}
@@ -424,5 +425,5 @@ document.addEventListener('pointerdown',e=>{const b=e.target.closest?.('#vPuzzle
       keep();render();anim=''};
   addEventListener('pointermove',move,{passive:false});addEventListener('pointerup',stop);addEventListener('pointercancel',stop)});
 
-window.PUZ={quiz,defaults:Object.fromEntries([['pzHome',true],['pzClock',false],...GAMES.flatMap(g=>options(g).map(o=>[o[0],o[3]]))]),options,shown,keyboard,render,back,reset,card,open,GAMES,rng,streak,get state(){return st},get puzzle(){return pz},get playing(){return !!cur}};
+window.PUZ={quiz,defaults:Object.fromEntries([['pzClock',false],...GAMES.flatMap(g=>options(g).map(o=>[o[0],o[3]]))]),options,shown,keyboard,render,back,reset,open,GAMES,rng,streak,get state(){return st},get puzzle(){return pz},get playing(){return !!cur}};
 })();

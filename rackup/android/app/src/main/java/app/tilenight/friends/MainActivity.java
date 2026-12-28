@@ -6,8 +6,6 @@ import android.content.pm.ActivityInfo;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.VibrationEffect;
-import android.os.Vibrator;
 import android.view.View;
 import android.view.WindowInsetsController;
 import android.widget.FrameLayout;
@@ -141,21 +139,8 @@ public class MainActivity extends Activity {
         }
       });
     }
-    // A vibration. Single taps use the phone's own crisp effects where it has them; ms is "on,off,on…".
-    @JavascriptInterface public void haptic(String effect, String ms) {
-      Vibrator v = (Vibrator) getSystemService(VIBRATOR_SERVICE);
-      if (v == null || !v.hasVibrator()) return;
-      try {
-        if (Build.VERSION.SDK_INT >= 29 && !effect.isEmpty()) {
-          v.vibrate(VibrationEffect.createPredefined("heavy".equals(effect) ? VibrationEffect.EFFECT_HEAVY_CLICK : "click".equals(effect) ? VibrationEffect.EFFECT_CLICK : VibrationEffect.EFFECT_TICK));
-          return;
-        }
-        String[] parts = ms.split(",");
-        long[] wave = new long[parts.length + 1];  // Android's patterns start with a wait
-        for (int i = 0; i < parts.length; i++) wave[i + 1] = Math.min(1000, Math.max(0, Long.parseLong(parts[i])));
-        if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createWaveform(wave, -1)); else v.vibrate(wave, -1);
-      } catch (RuntimeException e) { }  // never let a bump break the app
-    }
+    // A vibration, as "kind:when:strength,...", see Buzz.
+    @JavascriptInterface public void buzz(String bumps) { Buzz.play(MainActivity.this, bumps); }
     // The sideways scoreboard: holds the screen sideways even when the phone's rotation lock is on.
     @JavascriptInterface public void sideways(boolean on) {
       runOnUiThread(() -> setRequestedOrientation(on ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED));

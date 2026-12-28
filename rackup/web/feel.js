@@ -1,0 +1,128 @@
+/* Sound and vibration. app.js calls window.FEEL.play(kind, arg) through feel(); nothing else makes a sound or a buzz.
+   Everything is made here from tones and short bursts of noise, so there are no audio files.
+   One recipe per kind says what is heard and what is felt, on the same clock, so the two always land together.
+   Two families: touches (dry, short, like tiles on a wooden table) and moments (tunes, all in D, with a little room around them). */
+(function(){
+'use strict';
+let AC=null,OUT=null,ROOM=null,VOL=null,NOISE=null,sleep=0,T=0,loud=true,B=[],pack='wood',level=1;
+const LOUD={low:.4,mid:.75,high:1.15},FORCE={soft:.6,mid:1,firm:1.5};
+const rnd=(a,b)=>a+Math.random()*(b-a);
+
+/* ---------- the sound desk ---------- */
+function wire(ctx){AC=ctx;KS.clear();const n=ctx.sampleRate;
+  OUT=ctx.createDynamicsCompressor();OUT.threshold.value=-16;OUT.ratio.value=4;OUT.attack.value=.002;OUT.release.value=.12;
+  const top=ctx.createBiquadFilter(),low=ctx.createBiquadFilter();top.type='lowpass';top.frequency.value=8500;low.type='highpass';low.frequency.value=90;// phone speakers only rattle below this
+  VOL=ctx.createGain();OUT.connect(top);top.connect(low);low.connect(VOL);VOL.connect(ctx.destination);
+  NOISE=ctx.createBuffer(1,n,n);const d=NOISE.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
+  // The room: a second of noise that fades and gets duller, as a real one does.
+  const ir=ctx.createBuffer(2,n*1.1|0,n);for(let c=0;c<2;c++){const x=ir.getChannelData(c);let y=0;for(let i=0;i<x.length;i++){const t=i/n,k=.12+.6*Math.exp(-t*5);y+=k*(Math.random()*2-1-y);x[i]=y*Math.exp(-t*5.5)*Math.min(1,t/.012)}}
+  ROOM=ctx.createConvolver();ROOM.buffer=ir;const back=ctx.createGain();back.gain.value=.9;ROOM.connect(back);back.connect(OUT)}
+// Gets the phone's audio going. Called as a finger lands, so the sound is ready by the time it lifts. It sleeps again after a while.
+function wake(){if(!AC){try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch(_){}// on iPhone: mix with music, and follow the silent switch
+    wire(new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'}))}
+  if(AC.state!='running')AC.resume().catch(()=>{});
+  clearTimeout(sleep);sleep=setTimeout(()=>AC.suspend().catch(()=>{}),20000)}
+// Runs a source through a volume curve: a quick rise to peak, then a fade that is all but gone after dec seconds.
+function shape(src,at,peak,dec,att,room,stop){const g=AC.createGain(),t=T+at;peak*=level;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+att);g.gain.setTargetAtTime(0,t+att,dec/4.6);
+  src.connect(g);g.connect(OUT);if(room){const s=AC.createGain();s.gain.value=room;g.connect(s);s.connect(ROOM)}(stop||src).start(t);(stop||src).stop(t+att+dec*1.6)}
+function osc(type,f,at,peak,dec,{att=.002,to=0,room=0}={}){if(!loud)return;const o=AC.createOscillator(),t=T+at;o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+att+dec);shape(o,at,peak,dec,att,room)}
+function puff(f,q,at,peak,dec,{att=.001,to=0,room=0}={}){if(!loud)return;const s=AC.createBufferSource(),b=AC.createBiquadFilter(),t=T+at;s.buffer=NOISE;s.loop=true;s.loopStart=rnd(0,.5);b.type='bandpass';b.Q.value=q;b.frequency.setValueAtTime(f,t);if(to)b.frequency.exponentialRampToValueAtTime(to,t+att+dec);
+  s.connect(b);const g={connect:x=>b.connect(x)};shape(g,at,peak,dec,att,room,s)}
+
+/* ---------- the instruments ---------- */
+// One tile touching something. f is how small and hard it sounds. No two are quite the same, so fast taps never sound like a machine.
+function knock(at,f,vol,hard=.5){f*=rnd(.965,1.035);vol*=rnd(.88,1.08);
+  if(pack=='chime'){osc('sine',f*2.1,at,vol*.6,.11);osc('sine',f*5.6,at,vol*.18,.05);puff(6500,1,at,vol*hard*.5,.008);return}
+  if(pack=='retro')return osc('square',f*.9,at,vol*.3,.03,{to:f*.6});
+  if(pack=='pluck'){osc('triangle',f*.55,at,vol*1.1,.06,{to:f*.45});puff(f*2.4,.9,at,vol*hard,.02);return}
+  osc('sine',f,at,vol,.055);osc('sine',f*2.57,at,vol*.42,.028);osc('sine',f*.49,at,vol*.5,.075);puff(f*4.6,.9,at,vol*hard*1.9,.014)}
+const hz=n=>440*Math.pow(2,(n-69)/12);// n is a MIDI note number: 60 is middle C
+const KS=new Map();// plucked strings are worked out once for each note
+function string(n){if(KS.has(n))return KS.get(n);const f=hz(n),r=AC.sampleRate,p=Math.round(r/f),b=AC.createBuffer(1,r*1.1|0,r),x=b.getChannelData(0);let y=0;
+  for(let i=0;i<p;i++){y+=.55*(Math.random()*2-1-y);x[i]=y}for(let i=p+1;i<x.length;i++)x[i]=.498*(x[i-p]+x[i-p-1]);const o={b,k:f*(p+.5)/r};KS.set(n,o);return o}
+// One note. len is roughly how long it rings, room how much of it goes out into the room.
+function tone(n,at,vol,len=.3,room=0){const f=hz(n);if(!loud)return;
+  if(pack=='chime'){osc('sine',f,at,vol*.8,len*2,{room});osc('sine',f*1.004,at,vol*.3,len*2.2,{room});osc('sine',f*2.76,at,vol*.26,len*1.1,{room});osc('sine',f*5.4,at,vol*.1,len*.5);return}
+  if(pack=='retro'){osc('square',f,at,vol*.32,len*.9,{room:room*.4});return osc('triangle',f/2,at,vol*.4,len*.7)}
+  if(pack=='pluck'){const s=AC.createBufferSource(),o=string(n);s.buffer=o.b;s.playbackRate.value=o.k;return shape(s,at,vol*1.5,len*2.6,.001,room)}
+  // a marimba bar: the note, two overtones that die quickly, and the soft bump of the mallet
+  osc('sine',f,at,vol,len*1.25,{room});osc('sine',f*3.98,at,vol*.24,len*.3,{room});osc('sine',f*9.8,at,vol*.05,.03);puff(Math.min(f*3,5000),.9,at,vol*.4,.012)}
+const chord=(l,at,vol,len,room)=>l.forEach((n,i)=>tone(n,at+i*.012,vol,len,room));
+const air=(at,len,f,to,vol)=>puff(f,.7,at,vol,len*.7,{att:len*.3,to});// something light moving past
+
+/* ---------- vibration ---------- */
+// tick, low, click and thud, from lightest to heaviest. at is in seconds, s from 0 to 1.
+const bump=(at,kind,s)=>B.push([Math.round(at*1000),kind,s]);
+const MS={tick:9,low:13,click:16,thud:42};
+function buzz(force){if(!B.length)return;const l=B.sort((a,b)=>a[0]-b[0]).map(([t,k,s])=>[t,k,Math.min(1,s*(FORCE[force]||1))]);
+  if(window.Android?.buzz)return window.Android.buzz(l.map(x=>`${x[1]}:${x[0]}:${Math.round(x[2]*100)}`).join(','));
+  // Browsers can only switch the motor on and off, so a stronger bump is a longer one.
+  const p=[];let end=0;for(const [t,k,s] of l){const on=Math.max(6,Math.round(MS[k]*(.55+s*.75)));if(!p.length){if(t)p.push(0,t)}else{if(t-end<12)continue;p.push(t-end)}p.push(on);end=t+on}
+  navigator.vibrate?.(p)}
+
+/* ---------- the recipes ---------- */
+const STEP=[62,64,66,69,71,74,76,78,81,83,86,88,90,93,95];// five notes to the octave, so anything played together fits
+const LAND=.43;// when flying points reach the player's score, see flyScore in app.js
+const rattle=(at,n,gap,vol)=>{for(let i=0;i<n;i++)knock(at+i*gap+rnd(0,gap*.5),rnd(700,1250),vol*rnd(.6,1.1),.6)};
+// Points going onto a score: a run that climbs while they fly and lands when they do. More points, a longer run and a fuller landing.
+function score({s=0,bingo,draw=0}={}){const big=bingo||s>=40,k=bingo?7:s<10?2:s<20?3:s<30?4:5,gap=bingo?.055:.07,t0=LAND-(k-1)*gap;let end=LAND+.12;
+  knock(0,760,.16);bump(0,'click',.45);
+  for(let i=0;i<k-1;i++){const t=t0+i*gap;if(bingo)knock(t,600+i*110,.17,.8);tone(STEP[(big?1:3)+i],t,.09+i*.012,.2,.12);if(t>.04)bump(t,'tick',.2+i*.08)}
+  if(!big){tone(STEP[2+k],LAND,.17,.42,.3);tone(STEP[2+k]-12,LAND,.08,.4,.2);bump(LAND,'click',.5+k*.08)}
+  else{chord(bingo?[50,62,69,74,78,81]:[62,69,74,78],LAND,bingo?.12:.115,bingo?.95:.7,.5);bump(LAND,'thud',bingo?1:.75);
+    const sp=bingo?[86,90,93,98]:[86,90];sp.forEach((n,i)=>{tone(n,LAND+.13+i*.075,.055,.5,.6);bump(LAND+.13+i*.075,'tick',.35)});end+=sp.length*.075}
+  // new tiles coming out of the bag
+  for(let i=0;i<draw;i++)knock(end+.08+i*.05,rnd(850,1150),.07,.5)}
+const R={
+  /* touches */
+  tap(){knock(0,820,.12);bump(0,'tick',.4)},
+  tab(i=0){knock(0,600+i*70,.15,.4);bump(0,'click',.32)},
+  press(){knock(0,700,.15,.6);bump(0,'tick',.5)},// a key going down
+  key(d=4,half){if(!half)R.press();tone(STEP[d],0,.085,.2)},// and its note as it comes up. The digits climb the scale
+  del(_,half){if(!half){knock(0,500,.15,.4);bump(0,'low',.5)}air(0,.09,1500,600,.03)},
+  tick(){knock(0,1250,.1,.4);bump(0,'tick',.35)},
+  open(){air(0,.17,450,1900,.05);knock(.01,560,.09,.3);bump(0,'tick',.45)},
+  close(){air(0,.15,1700,450,.045);knock(.09,470,.08,.3);bump(.08,'tick',.32)},
+  on(){knock(0,820,.13);knock(.05,1230,.14);bump(0,'tick',.35);bump(.05,'click',.6)},
+  off(){knock(0,1100,.12);knock(.05,680,.12);bump(0,'tick',.45)},
+  lift(){knock(0,1500,.08,.3);air(0,.08,900,1900,.02);bump(0,'tick',.5)},
+  hover(){bump(0,'low',.32)},// a held tile passing over a bonus square: felt, not heard
+  // a tile put on the board. sq is the kind of bonus square, good says that it finished a word
+  place({sq,good}={}){knock(0,610,.27,.95);bump(0,'click',.75);const n={d:74,t:78,2:81,3:86}[sq];if(n){tone(n,.035,.075,.4,.35);bump(.06,'tick',.35)}if(good){tone(81,.1,.05,.3,.3);tone(86,.16,.055,.4,.4);bump(.15,'tick',.4)}},
+  back(){knock(0,880,.13,.4);air(0,.1,1500,700,.03);bump(0,'low',.5)},
+  recall(n=3){n=Math.min(7,n);for(let i=0;i<n;i++){knock(i*.038,1050-i*70,.12,.5);bump(i*.038,'tick',.5-i*.04)}},
+  mix(){rattle(0,8,.026,.13);for(let i=0;i<4;i++)bump(i*.045,'tick',rnd(.2,.5))},
+  draw(n=7){air(0,.2,700,1300,.035);for(let i=0;i<n;i++){knock(.12+i*.05,rnd(850,1150),.12,.5);bump(.12+i*.05,'tick',.28)}},
+  lay({n=1,bingo}={}){for(let i=0;i<n;i++){knock(.12+i*.08,560+i*12,.24,.9);bump(.12+i*.08,'click',.5)}if(bingo){chord([62,69,74,78],.2+n*.08,.1,.7,.5);bump(.2+n*.08,'thud',.7)}},
+  clock(left=9){const hot=left<=3;knock(0,left%2?1650:1350,hot?.17:.1,.5);bump(0,hot?'click':'tick',hot?.6:.3)},
+  err(){[0,.11].forEach((t,i)=>{knock(t,330-i*40,.2,.5);osc('triangle',185-i*12,t,.09,.12);bump(t,'low',.85-i*.15)})},// a soft "nuh-uh", in time with the shake
+  /* moments */
+  add(){tone(69,0,.12,.2,.15);tone(74,.075,.15,.36,.3);bump(0,'tick',.4);bump(.075,'click',.6)},
+  score,big:()=>score({s:40}),bingo:()=>score({s:60,bingo:true}),
+  found(n=0){n=Math.max(0,Math.min(8,Math.round(n)));[0,2,4].forEach((d,i)=>{tone(STEP[n+d],i*.065,.11+i*.02,.32,.3);bump(i*.065,i==2?'click':'tick',.35+i*.18)})},
+  // letters turning over one by one: a dull knock for a miss, a note for a near miss, a climbing one for a hit
+  reveal(m=[]){let up=3;m.forEach((v,i)=>{const t=.12+i*.11;knock(t,v?760:430,v?.12:.16,.5);if(v==1)tone(66,t,.07,.22,.1);if(v==2)tone(STEP[up++],t,.12,.34,.25);bump(t,v==2?'click':'tick',[.25,.45,.65][v])})},
+  pass(){air(0,.22,900,420,.045);tone(66,.02,.08,.22,.15);tone(62,.12,.08,.32,.2);bump(0,'tick',.4)},
+  undo(){air(0,.18,600,1700,.04);tone(71,0,.07,.13);tone(66,.06,.08,.2,.1);bump(0,'tick',.45);bump(.07,'tick',.3)},
+  drop(){air(0,.16,1200,300,.05);knock(.1,270,.26,.5);osc('sine',150,.1,.16,.14,{to:90});bump(.1,'thud',.5)},
+  start(){rattle(0,9,.034,.12);for(let i=0;i<5;i++)bump(i*.055,'tick',rnd(.2,.45));[62,69,74].forEach((n,i)=>tone(n,.34+i*.085,.12,.5,.4));tone(78,.34+3*.085,.13,.8,.5);bump(.6,'click',.7)},
+  turn(n=0){for(let i=0;i<Math.min(7,n);i++){knock(.12+i*.08,560+i*12,.2,.9);bump(.12+i*.08,'tick',.4)}const t=n?.25+Math.min(7,n)*.08:0;[74,78,81].forEach((m,i)=>tone(m,t+i*.11,.11,.5,.45));bump(t,'click',.8);bump(t+.22,'click',.6)},
+  time(){[0,.17,.42,.59].forEach((t,i)=>{tone(i%2?74:78,t,.14,.3,.2);bump(t,'thud',i%2?.7:.9)})},
+  lead(){[81,86,93].forEach((n,i)=>tone(n,i*.06,.06,.45,.6));bump(0,'tick',.5);bump(.12,'click',.45)},
+  earn(){[78,83,86,90].forEach((n,i)=>{tone(n,i*.08,.08,.5,.6);bump(i*.08,'tick',.3+i*.1)})},
+  solved(){[62,66,69,74].forEach((n,i)=>{tone(n,i*.08,.11,.25,.2);bump(i*.08,'tick',.25+i*.1)});chord([62,69,74,81],.34,.11,.9,.5);bump(.34,'thud',.8);[86,90].forEach((n,i)=>tone(n,.5+i*.09,.05,.6,.7))},
+  // the columns climb, then everything lands together with the confetti, see celebrate in app.js
+  win(){[62,64,66,69,71,74].forEach((n,i)=>{knock(i*.1,520+i*60,.1,.6);tone(n,i*.1,.09+i*.012,.22,.15);bump(i*.1,'tick',.22+i*.09)});chord([50,62,69,74,78,81],.62,.115,1.3,.55);bump(.62,'thud',1);[86,90,93,98].forEach((n,i)=>{tone(n,.78+i*.08,.055,.7,.7);bump(.95+i*.08,'tick',.4)})},
+  tie(){[62,69,64,71].forEach((n,i)=>{tone(n,i*.14,.1,.25,.2);bump(i*.14,'tick',.4)});chord([62,69,71,76],.62,.1,1.1,.5);bump(.62,'click',.9)},
+  lose(){[74,71,69].forEach((n,i)=>tone(n,i*.17,.09,.35,.35));chord([57,62,66],.54,.09,1.1,.5);bump(0,'low',.5);bump(.54,'low',.8)}};
+// Touches are heard all the time, so they sit well under the moments. Square waves need a lift to match the rest.
+const levelOf=kind=>(TOUCH.has(kind)?.55:1)*(pack=='retro'?1.6:pack=='pluck'?1.2:1);
+const TOUCH=new Set(['tap','tab','press','key','del','tick','open','close','on','off','lift','back']);// what "Sounds on every tap" switches off
+// set is the app's settings. half says the key's knock was already heard as it went down.
+function play(kind,arg,set,half){const r=R[kind];if(!r)return;B=[];loud=!!set.sound&&!(set.taps===false&&TOUCH.has(kind));pack=set.pack;level=levelOf(kind);
+  if(loud)try{wake();VOL.gain.value=LOUD[set.vol]||LOUD.mid;T=AC.currentTime+.004}catch(_){loud=false}
+  try{r(arg,half);if(set.buzz)buzz(set.force)}catch(_){}}
+window.FEEL={play,wake,kinds:Object.keys(R),
+  // for tools/listen: draws one sound into any audio context
+  draw(ctx,kind,arg,p='wood',at=0){wire(ctx);VOL.gain.value=LOUD.mid;pack=p;level=levelOf(kind);loud=true;T=at;B=[];R[kind](arg);return B}};
+})();

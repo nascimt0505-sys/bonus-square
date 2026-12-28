@@ -37,12 +37,14 @@ function record(pid){const out={};window.RU.DB.games.forEach(g=>{if(!isCpu(g)||!
 /* ---------- what is on screen but not played yet ---------- */
 let U=null;// {id, n, slots:[letters in rack order], pend:[{i,s,ch}], sel, cur, seen, z}
 const seat=g=>{const B=g.B;return g.M?g.M.me:alone(B)?B.bots.indexOf(''):g.S.cur};
+// How many tiles at the end of the rack have just come out of the bag, so they can slide in.
+function dealt(g,slots,me){if(!g.S.turns.length)return slots.length;if(U.me!==me||!U.slots||U.n<0)return 0;const left=[...U.slots];let k=0;while(k<slots.length&&left.includes(slots[k])){left.splice(left.indexOf(slots[k]),1);k++}return slots.length-k}
 function sync(g){const n=g.S.turns.length,me=seat(g);
-  if(!U||U.id!=g.id)U={id:g.id,n:-1,z:{k:1,x:0,y:0},seen:-1};
+  if(!U||U.id!=g.id)U={id:g.id,n:-1,z:{k:1,x:0,y:0},seen:-1,deal:0,just:-1};
   const slots=[...g.B.racks[me]];
   // Tiles laid out while the computer was thinking stay put, unless its word took a square.
   const keep=U.me===me&&U.slots&&U.slots.join('')==slots.join('');
-  if(!keep){U.slots=slots;U.pend=[];U.sel=-1;U.cur=null;U.groups=null;U.untidy=true}
+  if(!keep){U.deal=dealt(g,slots,me);U.slots=slots;U.pend=[];U.sel=-1;U.cur=null;U.groups=null;U.untidy=true}
   else if(U.n!=n&&U.pend.some(p=>g.B.cells[p.i]!='.'))U.pend=[];
   U.me=me;if(U.cur&&g.B.cells[U.cur.i]!='.')U.cur=null;
   if(U.n!=n){U.tip=null;U.fresh=U.n>=0&&n==U.n+1&&g.S.turns[n-1].p!=me;U.n=n}}
@@ -50,6 +52,7 @@ const at=i=>U.pend.find(p=>p.i==i),usedSlot=s=>U.pend.some(p=>p.s==s);
 const myTurn=g=>!g.S.end&&!(g.M&&window.ONLINE.sending)&&g.S.cur==U.me&&!g.B.bots[g.S.cur];
 const covered=g=>!g.M&&!alone(g.B)&&U.seen!=g.S.turns.length;
 const saveRack=g=>{const s=g.B.racks[U.me]=U.slots.join('');g.M?window.ONLINE.keepOrder(g.M.id,s):K().store()};
+const playable=v=>!!(v&&!v.err&&!v.wait&&!v.bad.length);
 function judge(g){if(!U.pend.length)return null;const v=E.read(g.B.cells,U.pend.map(p=>[p.i,p.ch]));if(v.err)return v;
   if(T){v.bad=v.words.filter(w=>!E.has(T,w.w)).map(w=>w.w)}else v.wait=true;return v}
 const SAY={line:'Keep your tiles in one straight line.',gap:'There is a gap between your tiles.',middle:'The first word has to cover the middle square.',short:'The first word needs two letters or more.',touch:'Your word has to touch one on the board.',taken:'That square is taken.'};
@@ -81,7 +84,7 @@ function lesson(g,v){if(!T)return {};
 function help(){const g=cur(),k=K(),left=set().bhelp-g.B.hints,row=(id,t,note,off)=>`<button type="button" id="${id}"${off?' disabled':''}>${t} <small>${note}</small></button>`;if(!myTurn(g))return;
   const w=k.sheet(`<p class="note" style="margin-bottom:10px">Each hint tells you a bit more about the same word.</p><div class="menu">${row('hWhere','Where can I play?','lights up a good spot')}${row('hClue','Give me a clue','what the word means')}${row('hTiles','Which tiles?','lifts the ones you need')}${row('hShow','Show me the word',left>50?'puts it on the board':left>0?left+' left this game':'none left',left<=0)}${row('hSort','Arrange my letters','into words you can spell')}</div>`,{title:'Help'});
   w.addEventListener('click',e=>{const id=e.target.closest('button')?.id;if(!/^h[A-Z]/.test(id||''))return;k.closeTop();if(cur()!==g||!myTurn(g))return;
-    if(id=='hSort')return ready(()=>{if(cur()!==g)return;const l=arrange(g);k.feel('tick');redraw();k.toast(l.length?'Your letters spell '+l.join(' and '):'These letters spell no words by themselves')});
+    if(id=='hSort')return ready(()=>{if(cur()!==g)return;const l=arrange(g);k.feel('mix');redraw();hop();k.toast(l.length?'Your letters spell '+l.join(' and '):'These letters spell no words by themselves')});
     tip(g,t=>{U.pend=[];U.cur=null;U.sel=-1;if(id=='hWhere')t.glow=true;else if(id=='hClue')t.clue=true;else if(id=='hTiles')t.lift=true;else{g.B.hints++;const free=[...U.slots.keys()];t.tiles.forEach(([i,ch])=>{const c=E.isBlank(ch)?'?':ch,s=free.findIndex(s=>U.slots[s]==c);U.pend.push({i,s:free.splice(s,1)[0],ch})});K().store()}
       k.feel('add');if(U.z.k>1)zoomOut();redraw()})})}
 
@@ -89,9 +92,9 @@ function help(){const g=cur(),k=K(),left=set().bhelp-g.B.hints,row=(id,t,note,of
 const NAME={'3':'triple word','2':'double word',t:'triple letter',d:'double letter'},TAG={'3':'3W','2':'2W',t:'3L',d:'2L'};
 const tile=(ch,cls)=>{const b=E.isBlank(ch)||ch=='?';return `<i class="ltile${b?' blank':''}${cls?' '+cls:''}">${ch=='?'?'':ch.toUpperCase()}${b?'':`<sub>${E.val(ch)}</sub>`}</i>`};
 const where=i=>`row ${(i/15|0)+1}, column ${i%15+1}`;
-function squares(B,live){let o='';const last=new Set(B.last);for(let i=0;i<225;i++){const ch=B.cells[i],p=live&&at(i),q=E.SQ[i],c=live&&U.cur&&U.cur.i==i;
-    const body=ch!='.'?tile(ch,last.has(i)?'last'+(live&&U.fresh?' drop':''):''):p?tile(p.ch,'mine'):c?`<em class="arrow${U.cur.down?' down':''}">➜</em>`:i==E.MID?'<em>★</em>':q?`<em>${TAG[q]}</em>`:'';
-    o+=`<div${live?` data-i="${i}" role="gridcell" aria-label="${where(i)}, ${ch!='.'?ch.toUpperCase():p?'your '+p.ch.toUpperCase():q?NAME[q]:'empty'}"`:''} class="q${q?' q'+q:''}${c?' at':''}${live&&U.tip?.glow&&ch=='.'&&!p&&U.tip.cells.includes(i)?' tip':''}">${body}</div>`}return o}
+function squares(B,live){let o='';const last=new Set(B.last);for(let i=0;i<225;i++){const ch=B.cells[i],p=live&&at(i),q=E.SQ[i],nth=live&&U.fresh&&ch!='.'?B.last.indexOf(i):-1,c=live&&U.cur&&U.cur.i==i;
+    const body=ch!='.'?tile(ch,last.has(i)?'last'+(live&&U.fresh?' drop':''):''):p?tile(p.ch,'mine'+(U.just==i?' put':'')):c?`<em class="arrow${U.cur.down?' down':''}">➜</em>`:i==E.MID?'<em>★</em>':q?`<em>${TAG[q]}</em>`:'';
+    o+=`<div${live?` data-i="${i}" role="gridcell" aria-label="${where(i)}, ${ch!='.'?ch.toUpperCase():p?'your '+p.ch.toUpperCase():q?NAME[q]:'empty'}"`:''} class="q${q?' q'+q:''}${c?' at':''}${live&&U.tip?.glow&&ch=='.'&&!p&&U.tip.cells.includes(i)?' tip':''}"${nth>0?` style="--d:${nth}"`:''}>${body}</div>`}return o}
 const picture=g=>`<div class="bwrap still" role="img" aria-label="The final board"><div class="bd">${squares(g.B)}</div></div>`;
 const turnWords=x=>x.kind=='pass'?'passed':x.w?`played <b>${esc(x.w)}</b> for ${x.s}`:`scored ${x.s}`;
 function status(g,v){const S=g.S,B=g.B,x=S.turns[S.turns.length-1];
@@ -104,20 +107,20 @@ function status(g,v){const S=g.S,B=g.B,x=S.turns[S.turns.length-1];
   if(!x)return '<span class="soft">Drag tiles onto the board. The first word covers the star.</span>';
   return `<span class="soft">${x.p==U.me?'You':esc(S.players[x.p])}</span> ${turnWords(x)}${x.bingo?' ★':''}${wait?'.'+wait:''}`}
 function strip(g){const S=g.S,t=window.RU.totals(g);return `<div class="bps" data-n="${S.players.length}">${S.players.map((n,i)=>`<div class="bp1${i==S.cur?' on':''}" style="--pc:${K().pcol(g,i)}">${K().gAv(g,i,'sm')}<span>${esc(n)}</span><b class="num" data-cv="${t[i]}" data-ck="${g.id}:${i}">${t[i]}</b></div>`).join('')}</div>`}
-function foot(g){const B=g.B,v=judge(g),ok=!!(v&&!v.err&&!v.wait&&!v.bad.length);
+function foot(g){const B=g.B,v=judge(g),ok=playable(v);
   if(covered(g)){const x=g.S.turns[g.S.turns.length-1],n=esc(g.S.players[g.S.cur]);
     return `<div class="glass pass" style="--pc:${K().pcol(g,g.S.cur)}">${x?`<p class="note">${esc(g.S.players[x.p])} ${turnWords(x)}.</p>`:''}${K().gAv(g,g.S.cur,'lg')}<b>${x?'Pass the phone to '+n:n+' goes first'}</b><button type="button" class="big pri" id="bShow">Show my tiles</button></div>`}
   const mine=myTurn(g),t=teach(g),helps=t&&set().bhelp>0,les=t&&set().bmean?lesson(g,v):null,up=tipSlots();
   return `<div class="bsay" id="bSay" aria-live="polite"><span>${status(g,v)}</span><small class="num" aria-label="${B.bag.length} tiles left in the bag">${svg('<path d="M7 8h10l2 9a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3zM9 8c0-3-1-4 3-4s3 1 3 4"/>')}${B.bag.length}</small></div>${les?`<button type="button" class="bmean" id="bMean"${les.w?` data-w="${esc(les.w)}"`:' disabled'}><span>${les.h||''}</span></button>`:''}
-  <div class="brack" id="bRack">${U.slots.map((ch,s)=>`<button type="button" data-s="${s}" class="slot${usedSlot(s)?' out':''}${U.sel==s?' sel':''}${up.includes(s)?' up':''} ${groupOf(s)}" aria-label="${ch=='?'?'Blank tile':ch}"${usedSlot(s)?' disabled':''}>${usedSlot(s)?'':tile(ch)}</button>`).join('')}</div>
+  <div class="brack" id="bRack">${U.slots.map((ch,s)=>`<button type="button" data-s="${s}"${U.deal?` style="--d:${Math.max(0,s-U.slots.length+U.deal)}"`:''} class="slot${usedSlot(s)?' out':''}${U.sel==s?' sel':''}${up.includes(s)?' up':''} ${groupOf(s)}" aria-label="${ch=='?'?'Blank tile':ch}"${usedSlot(s)?' disabled':''}>${usedSlot(s)?'':tile(ch,s>=U.slots.length-U.deal?'deal':'')}</button>`).join('')}</div>
   <div class="bbtn${helps?' four':''}">${helps?`<button type="button" class="glass" id="bHelp"${mine?'':' disabled'}>Help</button>`:''}${U.pend.length?`<button type="button" class="glass" id="bBack">Take back</button>`:`<button type="button" class="glass" id="bMix">Shuffle</button>`}<button type="button" class="glass" id="bSwap"${mine?'':' disabled'}${helps?' aria-label="Swap or pass">Swap':'>Swap or pass'}</button><button type="button" class="pri" id="bPlay"${ok&&mine?'':' disabled'}>${ok?'Play '+v.score:'Play'}</button></div>`}
 function render(box,g){sync(g);autoArrange(g);if(teach(g))K().meaning('a',()=>{if(cur()===g&&K().inGame()&&!D)redraw()});const S=g.S;document.body.style.setProperty('--turn',K().pcol(g,S.cur));
   box.innerHTML=`<div class="gtop"><button type="button" class="ib" id="gBack" aria-label="Back">${svg('<path d="M15 5l-7 7 7 7"/>')}</button><span class="ttl"><span>${isCpu(g)||g.M?'You and '+esc(S.players[g.M?1-g.M.me:g.B.bots.findIndex(Boolean)]):'Round '+(Math.floor(S.turns.length/S.players.length)+1)}</span></span><button type="button" class="ib" id="gWords">Check word</button><button type="button" class="ib" id="gMenu" aria-label="More options">${svg('<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>')}</button></div>
   <div class="gw bgame${teach(g)&&set().bmean?' learn':''}">${strip(g)}<div class="bwrap" id="bWrap"><div class="bd" id="bd" role="grid" aria-label="Board">${squares(g.B,true)}</div></div><div class="bfoot" id="bFoot">${foot(g)}</div></div>`;
-  U.fresh=false;moveZoom(false);K().countUp(box);if(!T)ready(()=>{if(cur()===g&&K().inGame())redraw()});
+  U.fresh=false;U.deal=0;moveZoom(false);K().countUp(box);if(!T)ready(()=>{if(cur()===g&&K().inGame())redraw()});
   if(g.B.bots[S.cur])think(g)}
 // Only the parts that change while tiles are being moved about.
-function redraw(){const g=cur(),b=$('bd');if(!g||!b)return;autoArrange(g);b.innerHTML=squares(g.B,true);$('bFoot').innerHTML=foot(g)}
+function redraw(){const g=cur(),b=$('bd');if(!g||!b)return;autoArrange(g);b.innerHTML=squares(g.B,true);$('bFoot').innerHTML=foot(g);U.just=-1;U.deal=0}
 
 /* ---------- zoom ---------- */
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
@@ -131,10 +134,10 @@ function blank(then){const w=K().sheet(`<div class="abc">${[...'ABCDEFGHIJKLMNOP
   w.addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(b){K().closeTop();then(b.dataset.l)}})}
 function place(s,i,letter,after){const g=cur();if(g.B.cells[i]!='.'||at(i))return K().feel('err');
   if(U.slots[s]=='?'&&!letter){const id=g.id,n=U.n;return blank(l=>{if(cur()&&cur().id==id&&U.n==n&&!at(i)&&!usedSlot(s)&&cur().B.cells[i]=='.')place(s,i,l,after)})}
-  U.pend.push({i,s,ch:letter||U.slots[s]});U.sel=-1;K().feel('tick');
+  U.pend.push({i,s,ch:letter||U.slots[s]});U.sel=-1;U.just=i;K().feel('place',{sq:E.SQ[i],good:playable(judge(g))});
   if(after)after();else U.cur=null;redraw();if(set().zoomin&&U.z.k==1&&matchMedia('(pointer:coarse)').matches&&$('bWrap').clientWidth<520)zoomTo(i,1.6)}
-function takeBack(i){U.pend=U.pend.filter(p=>p.i!=i);K().feel('del');redraw()}
-function recall(){if(!U.pend.length)return;U.pend=[];U.cur=null;K().feel('undo');redraw();if(U.z.k>1)zoomOut()}
+function takeBack(i){U.pend=U.pend.filter(p=>p.i!=i);K().feel('back');redraw()}
+function recall(){if(!U.pend.length)return;K().feel('recall',U.pend.length);U.pend=[];U.cur=null;redraw();if(U.z.k>1)zoomOut()}
 // The next empty square along from the marker, or nothing at the edge.
 function nextEmpty(i,down,back){const d=(down?15:1)*(back?-1:1),B=cur().B;let k=i;for(;;){const p=down?k/15|0:k%15;if(back?p==0:p==14)return -1;k+=d;if(B.cells[k]=='.'&&!at(k))return k}}
 function atCursor(s,letter){const c=U.cur;place(s,c.i,letter,()=>{const n=nextEmpty(c.i,c.down);U.cur=n<0?null:{i:n,down:c.down}})}
@@ -147,9 +150,9 @@ function tapSquare(i){const g=cur();if(at(i))return takeBack(i);if(g.B.cells[i]!
 let D=null,tap={t:0,i:-1},pts=new Map(),pinch=null;
 const cellAt=(x,y)=>{const e=document.elementFromPoint(x,y)?.closest?.('#bd [data-i]');return e?+e.dataset.i:-1};
 function lift(d,e){d.moved=true;d.g=document.createElement('div');d.g.className='ghost';d.g.innerHTML=tile(d.ch);
-  const w=$('bWrap').getBoundingClientRect().width/15;d.g.style.setProperty('--gs',clamp(w*1.35,34,58)+'px');document.documentElement.appendChild(d.g);d.el?.classList.add('gone');K().feel('tick')}
+  const w=$('bWrap').getBoundingClientRect().width/15;d.g.style.setProperty('--gs',clamp(w*1.35,34,58)+'px');document.documentElement.appendChild(d.g);d.el?.classList.add('gone');K().feel('lift')}
 const point=(d,e)=>[e.clientX,e.clientY-(e.pointerType=='mouse'?0:38)];
-function drag(d,e){const [x,y]=point(d,e);d.g.style.transform=`translate(${x}px,${y}px) translate(-50%,-50%)`;const i=cellAt(x,y);if(i!==d.over){document.querySelector('.q.aim')?.classList.remove('aim');d.over=i;const g=cur();if(i>=0&&g.B.cells[i]=='.'&&(!at(i)||at(i).i==d.from))document.querySelector(`#bd [data-i="${i}"]`).classList.add('aim')}}
+function drag(d,e){const [x,y]=point(d,e);d.g.style.transform=`translate(${x}px,${y}px) translate(-50%,-50%)`;const i=cellAt(x,y);if(i!==d.over){document.querySelector('.q.aim')?.classList.remove('aim');d.over=i;const g=cur();if(i>=0&&g.B.cells[i]=='.'&&(!at(i)||at(i).i==d.from)){document.querySelector(`#bd [data-i="${i}"]`).classList.add('aim');if(E.SQ[i])K().feel('hover')}}}
 function dropGhost(){if(D?.g)D.g.remove();document.querySelector('.q.aim')?.classList.remove('aim');document.querySelectorAll('.gone').forEach(x=>x.classList.remove('gone'));D=null}
 function down(e){const g=cur();if(!g||!g.B||g.S.end||!K().inGame()||!U)return;
   const wrap=e.target.closest('#bWrap'),slot=e.target.closest('[data-s]');if(!wrap&&!slot)return;if(e.button>0)return;
@@ -171,12 +174,13 @@ function up(e){pts.delete(e.pointerId);if(pinch){if(pts.size<2)pinch=null;if(U&&
   if(d.pan){dropGhost();return}
   const [x,y]=point(d,e),i=cellAt(x,y),free=i>=0&&g.B.cells[i]=='.'&&(!at(i)||i==d.from),rack=document.elementFromPoint(e.clientX,e.clientY)?.closest?.('#bRack');dropGhost();
   if(rack&&!free){if(d.from!==undefined)U.pend=U.pend.filter(p=>p.i!=d.from);const bs=[...rack.querySelectorAll('[data-s]')];
-    let to=bs.findIndex(b=>{const r=b.getBoundingClientRect();return e.clientX<r.left+r.width/2});if(to<0)to=bs.length;reorder(d.s,to>d.s?to-1:to);K().feel('tick');saveRack(g);return redraw()}
-  if(d.from!==undefined){U.pend=U.pend.filter(p=>p.i!=d.from);if(free)return place(d.s,i,E.isBlank(d.ch)&&i==d.from?d.ch:undefined);K().feel('del');return redraw()}
+    let to=bs.findIndex(b=>{const r=b.getBoundingClientRect();return e.clientX<r.left+r.width/2});if(to<0)to=bs.length;reorder(d.s,to>d.s?to-1:to);K().feel('back');saveRack(g);return redraw()}
+  if(d.from!==undefined){U.pend=U.pend.filter(p=>p.i!=d.from);if(free)return place(d.s,i,E.isBlank(d.ch)&&i==d.from?d.ch:undefined);K().feel('back');return redraw()}
   if(free)place(d.s,i);else redraw()}
 function reorder(a,b){if(a==b)return;const order=U.slots.map((_,i)=>i),[m]=order.splice(a,1);order.splice(b,0,m);U.slots=order.map(i=>U.slots[i]);U.pend.forEach(p=>p.s=order.indexOf(p.s));U.sel=-1;U.groups=null}
 function mix(){const order=[...U.slots.keys()];for(let i=order.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[order[i],order[j]]=[order[j],order[i]]}
-  U.slots=order.map(i=>U.slots[i]);U.sel=-1;U.groups=null;K().feel('tick');saveRack(cur());redraw();document.querySelectorAll('.brack .ltile').forEach((t,i)=>{t.classList.add('hop');t.style.animationDelay=i*22+'ms'})}
+  U.slots=order.map(i=>U.slots[i]);U.sel=-1;U.groups=null;K().feel('mix');saveRack(cur());redraw();hop()}
+const hop=()=>document.querySelectorAll('#bRack .ltile').forEach((t,i)=>{t.classList.add('hop');t.style.animationDelay=i*26+'ms'});
 
 /* ---------- turns ---------- */
 function commit(g,m){if(g.M)return window.ONLINE.move(g,m&&m.tiles?{do:'play',tiles:m.tiles}:m&&m.swap?{do:'swap',tiles:m.swap}:{do:'pass'},m&&m.tiles?()=>{U.pend=[];U.cur=null;U.z={k:1,x:0,y:0}}:null);// m: {tiles, score, words, bingo}, or {swap:'letters'}, or nothing for a pass
@@ -189,13 +193,13 @@ function commit(g,m){if(g.M)return window.ONLINE.move(g,m&&m.tiles?{do:'play',ti
   K().after()}
 function finish(g){U=null;K().finishGame(E.leftovers(g.B.racks))}
 function play(){const g=cur(),v=judge(g);if(!v||v.err||v.wait||v.bad.length||!myTurn(g))return;const tiles=U.pend.map(p=>[p.i,p.ch]);
-  K().feel(v.bingo?'bingo':v.score>=40?'big':'add');if(g.M)return commit(g,{tiles});U.pend=[];U.cur=null;U.z={k:1,x:0,y:0};commit(g,{tiles,...v})}
+  K().feel('score',{s:v.score,bingo:v.bingo,draw:g.M?0:Math.min(tiles.length,g.B.bag.length)});if(g.M)return commit(g,{tiles});U.pend=[];U.cur=null;U.z={k:1,x:0,y:0};commit(g,{tiles,...v})}
 let job=0;
 function think(g){const n=g.S.turns.length,mine=++job,live=()=>mine==job&&cur()===g&&K().inGame()&&!g.S.end&&g.S.turns.length==n,t0=Date.now();
   ready(()=>{if(!live())return;const lv=g.B.bots[g.S.cur],rack=g.B.racks[g.S.cur],it=E.moves(T,g.B.cells,rack,E.LEVELS[lv].know),all=[];
     const go=()=>{if(!live())return;const t=performance.now();for(;;){const s=it.next();if(s.done)break;all.push(...s.value);if(performance.now()-t>12)return setTimeout(go,0)}// a few lines at a time keeps the screen smooth
       const m=E.choose(lv,all,rack,g.B.bag.length);setTimeout(()=>{if(!live()||D)return live()&&think(g);const name=g.S.players[g.S.cur];
-        if(m){const v=E.read(g.B.cells,m.tiles);K().feel(v.bingo?'bingo':'drop');return commit(g,{tiles:m.tiles,...v})}
+        if(m){const v=E.read(g.B.cells,m.tiles);K().feel('lay',{n:m.tiles.length,bingo:v.bingo});return commit(g,{tiles:m.tiles,...v})}
         const sw=g.B.bag.length>=SWAP_MIN?E.swapPick(rack):'';K().feel('pass');commit(g,sw?{swap:sw}:null);K().toast(sw?`${name} swapped ${sw.length} tiles`:`${name} passed`)},Math.max(0,900-(Date.now()-t0)))};go()})}
 
 /* ---------- sheets ---------- */
@@ -204,7 +208,7 @@ function openSwap(){const g=cur();if(!myTurn(g))return;U.pend=[];redraw();const 
     ${can?`<div class="brack pickr">${U.slots.map((ch,s)=>`<button type="button" class="slot${pick.has(s)?' sel':''}" data-x="${s}" aria-pressed="${pick.has(s)}" aria-label="${ch=='?'?'Blank tile':ch}">${tile(ch)}</button>`).join('')}</div><button type="button" class="big pri" id="xGo"${pick.size?'':' disabled'}>${pick.size?`Swap ${pick.size} tile${pick.size==1?'':'s'}`:'Swap'}</button>`:''}
     <button type="button" class="big glass" id="xPass" style="margin-top:10px">Pass this turn</button>`};draw();
   w.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(b){const s=+b.dataset.x;pick.has(s)?pick.delete(s):pick.add(s);k.feel('tick');return draw()}
-    const id=e.target.closest('button')?.id;if(id!='xGo'&&id!='xPass')return;if(cur()!==g||g.S.turns.length!=n)return k.closeTop();const sw=[...pick].map(s=>U.slots[s]).join('');k.closeTop();k.feel('pass');commit(g,id=='xGo'?{swap:sw}:null)})}
+    const id=e.target.closest('button')?.id;if(id!='xGo'&&id!='xPass')return;if(cur()!==g||g.S.turns.length!=n)return k.closeTop();const sw=[...pick].map(s=>U.slots[s]).join('');k.closeTop();k.feel(id=='xGo'?'draw':'pass',sw.length);commit(g,id=='xGo'?{swap:sw}:null)})}
 function menu(){const g=cur(),k=K(),cpu=isCpu(g);let arm=false;
   const w=k.sheet(`<div class="menu">${cpu?'<button type="button" id="mLearn">Learning settings <small>meanings, arranging, help</small></button>':''}
     <button type="button" id="mHist"${g.S.turns.length?'':' disabled'}>Words played</button><button type="button" id="mLeft"${covered(g)?' disabled':''}>Tiles still to come</button><button type="button" id="mRules">How to play and score</button>${g.M?window.ONLINE.quiet(g)?'<button type="button" id="mEnd" data-do="end">End this game <small>no turn from them in a week</small></button>':'<button type="button" id="mEnd" data-do="resign">Give up <small>they win</small></button>':'<button type="button" id="mEnd">End this game <small>leftover tiles come off</small></button>'}</div>`,{title:'Game'});
@@ -219,13 +223,13 @@ function unseen(g){const c={};[...E.FULL].forEach(ch=>c[ch]=(c[ch]||0)+1);[...g.
 /* ---------- buttons and keys ---------- */
 function click(e){const id=e.target.closest('button')?.id,g=cur();
   if(id=='gMenu'){menu();return true}
-  if(id=='bShow'){U.seen=g.S.turns.length;K().feel('open');redraw();return true}
+  if(id=='bShow'){U.seen=g.S.turns.length;U.deal=U.slots.length;K().feel('draw',U.deal);redraw();return true}
   if(id=='bPlay'){play();return true}if(id=='bBack'){recall();return true}if(id=='bMix'){mix();return true}if(id=='bSwap'){openSwap();return true}if(id=='bHelp'){help();return true}if(id=='bMean'){K().openWords(e.target.closest('button').dataset.w);return true}
   const s=e.target.closest('#bRack [data-s]');if(s){if(!e.detail)tapSlot(+s.dataset.s);return true}// a real tap was handled when the finger lifted; this is a keyboard or screen reader
   return false}
 function key(e){const g=cur();if(!U||covered(g)||e.ctrlKey||e.metaKey||e.altKey)return;const c=U.cur;
   if(/^[a-z]$/i.test(e.key)&&c){const L=e.key.toUpperCase();let s=U.slots.findIndex((ch,i)=>ch==L&&!usedSlot(i)),b;if(s<0){s=U.slots.findIndex((ch,i)=>ch=='?'&&!usedSlot(i));b=L.toLowerCase()}e.preventDefault();return s<0?K().feel('err'):atCursor(s,b)}
-  if(e.key=='Backspace'&&U.pend.length){e.preventDefault();const p=U.pend[U.pend.length-1];U.pend.pop();if(c)U.cur={i:p.i,down:c.down};K().feel('del');return redraw()}
+  if(e.key=='Backspace'&&U.pend.length){e.preventDefault();const p=U.pend[U.pend.length-1];U.pend.pop();if(c)U.cur={i:p.i,down:c.down};K().feel('back');return redraw()}
   if(e.key=='Enter'&&!e.target.closest?.('button')){e.preventDefault();return play()}
   const a={ArrowLeft:-1,ArrowRight:1,ArrowUp:-15,ArrowDown:15}[e.key];if(a){e.preventDefault();const i=c?c.i:E.MID-a,dn=Math.abs(a)==15;if(dn?i+a<0||i+a>224:(i/15|0)!=((i+a)/15|0))return;U.cur={i:i+a,down:dn};redraw()}
   else if(e.key==' '&&c){e.preventDefault();U.cur={i:c.i,down:!c.down};redraw()}}

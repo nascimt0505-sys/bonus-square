@@ -72,13 +72,13 @@ const earned=()=>{const s=mine();return s&&{list:earnedFrom(s),lv:level(xpOf(s))
 // After a game: say what it earned.
 function news(had){const s=had&&mine();if(!s)return;const got=earnedFrom(s).filter(k=>!had.list.includes(k)),lv=level(xpOf(s));if(!got.length&&lv.n<=had.lv)return;
   const [k,id]=(got[0]||'').split(':'),x=k&&COLL[k].list().find(x=>x[0]==id);
-  setTimeout(()=>{toast(x?`You earned ${x[1]} ${{avatars:'avatar',looks:'look',tiles:'tiles',confetti:'confetti',crowns:'crown',sounds:'sounds'}[k]}${got.length>1?` and ${got.length-1} more`:''}`:`You reached level ${lv.n}, ${lv.name}`,'See',()=>{window.RU.show('players');if(x)go(got.length==1?k:'')})},2600)}
+  setTimeout(()=>{feel('earn');toast(x?`You earned ${x[1]} ${{avatars:'avatar',looks:'look',tiles:'tiles',confetti:'confetti',crowns:'crown',sounds:'sounds'}[k]}${got.length>1?` and ${got.length-1} more`:''}`:`You reached level ${lv.n}, ${lv.name}`,'See',()=>{window.RU.show('players');if(x)go(got.length==1?k:'')})},2600)}
 
 /* ---------- the page ---------- */
 let page='',top=0,friend=null,arm=false;
 const leaving=()=>{if(page=='friends'&&INV){INV='';dropInvite()}};// an invite is offered once
 const reset=()=>{leaving();page='';friend=null;arm=false};
-function go(k){if(!page)top=scrollY;if(k!='friends')leaving();arm=false;page=k;K.enter();scrollTo?.(0,k?0:top)}
+function go(k){if(!page)top=scrollY;if(k!='friends')leaving();arm=false;page=k;K.face(k?1:-1);K.enter();scrollTo?.(0,k?0:top)}
 function back(){if(!page)return false;feel('close');go(page=='friend'?'friends':'');return true}
 const sub=(t,r)=>`<header class="hero sub"><button type="button" class="ib" data-yback aria-label="Back">${I(G.back)}</button><h1>${t}</h1>${r?`<span class="note" style="margin-left:auto">${r}</span>`:''}</header>`;
 // A person's picture, large. Someone with no picture gets their initial as a letter tile.
@@ -101,11 +101,13 @@ function styleHTML(v,turns,who){const you=!who;
     ${corner('bc',12,34)}${corner('bq',340,34)}${corner('sc',12,284)}${corner('sq',340,284)}</svg></div>`}
 const tile=(l,v,u,foot)=>`<div class="glass st"><small>${l}</small><span class="num">${v}${u?`<em>${u}</em>`:''}</span>${foot}</div>`;
 const tens=r=>`<span class="tens" aria-hidden="true">${Array.from({length:10},(_,i)=>`<i style="--f:${Math.max(0,Math.min(100,(r-i)*100))}%"></i>`).join('')}</span>`;
-function pickMe(){const ps=DB().profiles;return `<header class="hero"><h1>Which player are you?</h1><p>Your level, awards and play style come from that player's games.</p></header>
+function pickMe(){const ps=DB().profiles;return corner2()+`<header class="hero" style="padding-top:12px"><h1>Which player are you?</h1><p>Your level, awards and play style come from that player's games.</p></header>
   ${ps.length?`<div class="pl" style="margin-top:18px">${ps.slice().sort((a,b)=>pstats(b).gs.length-pstats(a).gs.length).slice(0,12).map(p=>`<button type="button" class="glass pc" data-iam="${p.id}">${K.pAv(p)}<span><b>${esc(p.name)}</b><small>${plural(pstats(p).gs.length,'game')}</small></span><span class="go">›</span></button>`).join('')}</div>`:''}
   ${head(ps.length?'Not in the list?':'Your name')}<form class="addp" id="ymF" style="margin-top:0"><input type="text" id="ymN" maxlength="20" placeholder="Your name" aria-label="Your name" autocomplete="off"><button class="pri">Save</button></form>`}
+// The small icons at the top: edit on the left, Stats and Settings on the right.
+const corner2=p=>`<div class="ytop">${p?`<button type="button" class="ib" data-prof="${p.id}" aria-label="Edit your player">${I(G.edit)}</button>`:''}<span></span><button type="button" class="ib" data-tabgo="stats" aria-label="Stats">${I('<path d="M5 20V10M12 20V4M19 20v-7"/>')}</button><button type="button" class="ib" data-tabgo="settings" aria-label="Settings">${I('<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.600"/><circle cx="8" cy="17" r="2.600"/>')}</button></div>`;
 function main(p){const s=ST.s,acct=window.ACCT?.me,u=acct?.username;let o=[];
-  o.push(`<header class="yh"><button type="button" class="ib" data-prof="${p.id}" aria-label="Edit your player">${I(G.edit)}</button><button type="button" class="yav" data-ygo="avatars" aria-label="Change avatar">${bigAv(p)}</button><h1>${esc(p.name)}</h1>${u?`<p class="note">@${esc(u)}</p>`:''}</header>`);
+  o.push(`${corner2(p)}<header class="yh"><button type="button" class="yav" data-ygo="avatars" aria-label="Change avatar">${bigAv(p)}</button><h1>${esc(p.name)}</h1>${u?`<p class="note">@${esc(u)}</p>`:''}</header>`);
   o.push(levelHTML(xpOf(s)));
   const n=FR?.friends.length||0,asks=FR?.asks.length||0;
   o.push(`<div class="glass frc"><button type="button" data-ygo="friends">${n?`<span class="avs">${FR.friends.slice(0,3).map(f=>cardAv(f)).join('')}</span>`:''}<span><b>${n?plural(n,'friend'):'Friends'}</b><small${asks?' class="hot"':''}>${asks?`${asks==1?esc(FR.asks[0].username)+' wants':asks+' people want'} to be friends`:n?'See their profiles':'Compare levels and wins'}</small></span></button><button type="button" class="wh" data-ygo="friends">${asks?'See':I(G.add,20)+'Add'}</button></div>`);
@@ -113,7 +115,6 @@ function main(p){const s=ST.s,acct=window.ACCT?.me,u=acct?.username;let o=[];
   o.push(styleHTML(s.style,s.turns));
   const g=s.bestGame,foes=g?g.S.players.filter((_,i)=>g.S.pids[i]!=p.id):[],h=s.time/36e5;
   o.push(`<div class="tiles4">${tile('Win rate',s.rate,'%',tens(s.rate/10))}${tile('Best game',s.best||'–','',`<small>${foes.length==1?'Against '+esc(foes[0]):foes.length?'Against '+foes.length+' others':'No games yet'}</small>`)}${tile('Best turn',s.big||'–','',`<small>${plural(s.bingos,'bingo')} so far</small>`)}${tile('Time played',h<10?h.toFixed(1):Math.round(h),'h',`<small>${plural(s.fin,'finished game')}</small>`)}</div>`);
-  o.push(`<button type="button" class="glass big" data-tabgo="stats" style="margin-top:10px">See all stats</button>`);
   const got=gotOf(s);
   o.push(head('Awards',note(`${got.length} of ${AWARDS.length}`))+`<div class="glass awards"><div class="podium">${[['1st','#ffd35e','#c2952a','win'],['2nd','#d5dae2','#9299a5','time'],['3rd','#e0a070','#a56a3f','time']].map(([t,c,e,w],i)=>`<div><span class="ltile" style="--tf:${c};--te:${e};--ti:#173a29">${t}</span><small>${plural(s.places[i],w)}</small></div>`).join('')}</div>${awardGrid(got)}</div>`);
   const foe=Object.entries(s.foes).map(([id,f])=>({...f,p:K.prof(id)})).filter(f=>f.p).sort((a,b)=>b.g-a.g).slice(0,4);
