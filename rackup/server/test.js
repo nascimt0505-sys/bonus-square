@@ -332,5 +332,27 @@ test('notifications: only phones that asked, the right words, and gone after sig
   await post('push', { sub: S1, turn: true }, b); assert.equal(await count(), 2);
   pushGone = [S1]; await post('friends/remove', { id: ask.id }, a); await post('friends/add', { username: 'p_b' }, a); await wait(); pushGone = []; assert.equal(await count(), 1);
   await post('signout', {}, b); assert.equal(await count(), 0);
-  await next(); await get('/api/alive'); await get('/api/alive'); l = await next(); assert.equal(l.length, 2); assert.equal(l[0].idempotency_key, l[1].idempotency_key); assert.match(l[0].idempotency_key, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-a[0-9a-f]{3}-[0-9a-f]{12}$/); assert.equal(l[0].filters[0].key, 'daily');
+  await next(); await get('/api/alive'); await get('/api/alive'); l = await next(); const news = l.filter(x => x.data.open === 'update'); l = l.filter(x => x.data.open !== 'update'); assert.equal(l.length, 2); assert.equal(l[0].idempotency_key, l[1].idempotency_key);
+  const v = JSON.parse(readFileSync(new URL('../web/version.json', import.meta.url), 'utf8')), [major, minor] = v.name.split('.').map(Number);
+  assert.equal(news.length, 2); assert.equal(news[0].idempotency_key, news[1].idempotency_key); assert.notEqual(news[0].idempotency_key, l[0].idempotency_key); assert.equal(news[0].headings.en, `Sqiggle ${v.name} is ready`); assert.deepEqual(news[0].filters, [{ field: 'tag', key: 'update', relation: 'exists' }, { field: 'tag', key: 'update', relation: '<', value: String(major * 1000 + minor) }]);
+  assert.match(l[0].idempotency_key, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-a[0-9a-f]{3}-[0-9a-f]{12}$/); assert.equal(l[0].filters[0].key, 'daily');
+});
+test('nudges: friends only, not too soon, not too often, and gone once you play', async () => {
+  await sql.query('delete from scrabbler.hits');
+  const mk = async n => (await post('auth/signup', { email: n + '@n.co', username: n, password: 'hunter22x' })).token, wait = () => new Promise(r => setTimeout(r, 150));
+  const [a, b, c] = [await mk('n_a'), await mk('n.b'), await mk('n_c')], S1 = '44444444-4444-4444-8444-444444444444', S2 = '55555555-5555-4555-8555-555555555555';
+  const next = async () => { await wait(); const l = pushed; pushed = []; return l.map(x => [x.include_subscription_ids[0], x.headings.en, x.contents.en, x.data.open]); }, old = () => sql.query("update scrabbler.nudges set at=at-interval '5 hours'");
+  await post('friends/add', { username: 'n.b' }, a); assert.equal((await post('nudge', { username: 'n.b' }, a)).error, 'not_friends'); await post('friends/add', { username: 'n_a' }, b);
+  await post('push', { sub: S1, turn: false, friend: true }, a); await post('push', { sub: S2, turn: false, friend: false, nudge: true }, b); await next();
+  assert.equal((await post('nudge', { username: 'n.b' })).status, 401); assert.equal((await post('nudge', { username: 'n.b' }, c)).error, 'not_friends');
+  assert.equal((await post('nudge', { username: 'N.B' }, a)).ok, true); assert.deepEqual(await next(), [[S2, 'n_a nudged you', 'They want to play Sqiggle with you.', 'play:n_a']]);
+  assert.equal((await post('nudge', { username: 'n.b' }, a)).error, 'nudged'); assert.equal((await post('nudge', { username: 'n_a' }, b)).ok, true); // the other way round still can, and an older app gets it with its friend news
+  assert.deepEqual((await next()).map(x => x[0]), [S1]);
+  let f = (await post('friends', {}, b)).friends[0]; assert.ok(Math.abs(f.nudge - Date.now()) < 6e4);
+  const id = (await post('match/new', { username: 'n_a' }, b)).list[0].id; f = (await post('friends', {}, b)).friends[0]; assert.equal(f.nudge, undefined);
+  await old(); assert.equal((await post('nudge', { id }, b)).error, 'your_turn'); assert.equal((await post('nudge', { id }, a)).error, 'too_soon'); assert.equal((await post('nudge', { id }, c)).error, 'gone');
+  await sql.query("update scrabbler.matches set updated=now()-interval '2 hours' where id=$1", [id]);
+  assert.equal((await post('nudge', { id }, a)).ok, true); assert.deepEqual(await next(), [[S2, 'n_a nudged you', 'They are waiting for your move.', 'match:' + id]]); assert.equal((await post('nudge', { id }, a)).error, 'nudged');
+  assert.equal((await post('friends', {}, b)).friends[0].nudge, undefined);
+  await post('push', { sub: S2, turn: true, friend: true, nudge: false }, b); await old(); assert.equal((await post('nudge', { id }, a)).ok, true); assert.deepEqual(await next(), []);
 });

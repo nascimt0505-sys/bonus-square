@@ -297,10 +297,13 @@ const peek = c => c && { c: c.c, e: c.e, a: c.a, t: c.t, xp: c.xp };
 async function friendList(user, body) {
   await limit('fr:' + user.id, 600, 3600);
   if (body.card) await saveCard(user, body.card);
-  const rows = await q(`select f.id,f.accepted,f.asker=$1 as mine,u.username,u.card,u.many from friends f join users u on u.id=case when f.asker=$1 then f.asked else f.asker end
+  const rows = await q(`select f.id,f.accepted,f.asker=$1 as mine,u.username,u.card,u.many,
+      (select extract(epoch from n.at)*1000 from nudges n where n.from_id=u.id and n.to_id=$1 and n.game is null and n.at>now()-interval '3 days'
+        and not exists (select 1 from matches m where m.created>n.at and u.id in (m.p0,m.p1,m.p2,m.p3) and $1 in (m.p0,m.p1,m.p2,m.p3))) as nudge
+    from friends f join users u on u.id=case when f.asker=$1 then f.asked else f.asker end
     where $1 in (f.asker,f.asked) and u.username is not null order by lower(u.username)`, [user.id]);
   // The full card is for friends only. Someone who asks shows their picture and level. Someone who was asked shows nothing yet.
-  return { friends: rows.filter(r => r.accepted).map(r => ({ id: r.id, username: r.username, card: r.card, many: r.many })),
+  return { friends: rows.filter(r => r.accepted).map(r => ({ id: r.id, username: r.username, card: r.card, many: r.many, ...(r.nudge ? { nudge: Math.round(r.nudge) } : {}) })),
     asks: rows.filter(r => !r.accepted && !r.mine).map(r => ({ id: r.id, username: r.username, card: peek(r.card) })),
     sent: rows.filter(r => !r.accepted && r.mine).map(r => ({ id: r.id, username: r.username })) };
 }
@@ -342,6 +345,26 @@ async function friendAccept(user, body) {
 async function friendRemove(user, body) {
   await q('delete from friends where id=$1 and $2 in (asker,asked)', [rowId(body.id), user.id]);
   return friendList(user, {});
+}
+
+// "Want to play?" to a friend, or "it's your turn" to whoever an online game is waiting for. Only after they have had an hour,
+// and one person can nudge another once in four hours, so it stays a nudge.
+async function nudge(user, body) {
+  await limit('nudge:' + user.id, 60, 86400);
+  const [me] = await q('select username from users where id=$1', [user.id]); need(me?.username, 'need_username');
+  let to, game = null;
+  if (body.id !== undefined) {
+    game = rowId(body.id);
+    const [m] = await q(`select p0,p1,p2,p3,cur,updated>now()-interval '1 hour' as fresh from matches where id=$1 and $2 in (p0,p1,p2,p3) and over is null and not gone ? $2::text`, [game, user.id]);
+    need(m, 'gone', 404); to = [m.p0, m.p1, m.p2, m.p3][m.cur]; need(to !== user.id, 'your_turn', 409); need(!m.fresh, 'too_soon', 409);
+  } else {
+    const [f] = await q('select u.id from users u join friends f on f.accepted and (f.asker=u.id and f.asked=$2 or f.asked=u.id and f.asker=$2) where lower(u.username)=lower($1)', [cleanName(body.username), user.id]);
+    need(f, 'not_friends', 403); to = f.id;
+  }
+  const [ok] = await q(`insert into nudges (from_id,to_id,game) values ($1,$2,$3) on conflict (from_id,to_id) do update set game=excluded.game,at=now() where nudges.at<now()-interval '4 hours' returning 1 as ok`, [user.id, to, game]);
+  need(ok, 'nudged', 409);
+  if (game) push.tell(to, 'nudge', `${me.username} nudged you`, 'They are waiting for your move.', 'match:' + game); else push.tell(to, 'nudge', `${me.username} nudged you`, 'They want to play Sqiggle with you.', 'play:' + me.username);
+  return { ok: true };
 }
 
 // Friends' results on some days' puzzles. Only how it ended, the score and the time leave a person's saved progress, never
@@ -396,6 +419,7 @@ async function route(req) {
   if (at === 'POST match') { const u = await whoIs(req); return games.list(u, await readBody(req)); }
   if (at === 'POST match/new') { const u = await whoIs(req); return games.create(u, await readBody(req)); }
   if (at === 'POST match/play') { const u = await whoIs(req); return games.play(u, await readBody(req)); }
+  if (at === 'POST nudge') { const u = await whoIs(req); return nudge(u, await readBody(req)); }
   if (at === 'POST push') { const u = await whoIs(req); return push.save(u, await readBody(req)); }
   if (at === 'POST card') { const u = await whoIs(req); await limit('card:' + u.id, 600, 3600); await saveCard(u, (await readBody(req)).card); return { ok: true }; }
   if (at === 'POST username') { const u = await whoIs(req); return setName(u, await readBody(req)); }
