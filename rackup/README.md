@@ -1,11 +1,11 @@
-# Squiggle
+# Sqiggler
 
 A Scrabble score keeper for a group of friends. It is separate from Bonus Square and is not published in any store.
 
 - `web/` is the app. The Android app packs the same files.
 - `android/` is the Android wrapper. The app ID `app.tilenight.friends` must stay the same, even if the name changes, or updates won't install over the old version.
 
-The app was first called Rack Up, then Scrabbled, then Scrabbler. This folder, the storage keys (`ru-*`) and the live-share topic (`rackup/v1`) keep the first name, and the web address, `Scrabbler.apk`, the `scrabbler://` sign-in link and the database keep the third, so old links, saved games and older installs keep working. The first web address, rack-up-friends.vercel.app, stays up and offers to move saved games to playsquiggle.vercel.app. The second, scrabbler-app.vercel.app, keeps working in full for people who already use it (installed apps up to 3.13 look for updates there) and sends newcomers to playsquiggle.vercel.app.
+The app was first called Rack Up, then Scrabbled, then Scrabbler, and for a moment Squiggle. This folder, the storage keys (`ru-*`) and the live-share topic (`rackup/v1`) keep the first name, and the web address, `Scrabbler.apk`, the `scrabbler://` sign-in link and the database keep the third, so old links, saved games and older installs keep working. The first web address, rack-up-friends.vercel.app, stays up and offers to move saved games to sqiggler.vercel.app. The second, scrabbler-app.vercel.app, keeps working in full for people who already use it (installed apps up to 3.13 look for updates there) and sends newcomers to sqiggler.vercel.app. So does playsquiggle.vercel.app, where version 3.14 looks for updates.
 
 ## Rename it
 
@@ -62,9 +62,9 @@ Stats and Settings open from the icons on the You page, and `show()` in `web/app
 
 Put a `keystore.properties` file (never committed) in `android/`, raise the version, then run `./release.sh "What changed"`. It builds the APK, copies it to the three download names friends have links to, and writes `web/version.json`.
 
-`web/get.html` (at `/get`) is the page that **Share Squiggle** in Settings sends people to: the download on Android, the Home Screen steps on iPhone, a code to scan on a computer. `web/get-qr.png` holds that address, so make a new one if the address ever changes.
+`web/get.html` (at `/get`) is the page that **Share Sqiggler** in Settings sends people to: the download on Android, the Home Screen steps on iPhone, a code to scan on a computer. `web/get-qr.png` holds that address, so make a new one if the address ever changes.
 
-**Check for updates** in the app's Settings reads `version.json` from playsquiggle.vercel.app, so friends can update as soon as `web/` is published. Every release needs a higher `versionCode` and the same signing key.
+**Check for updates** in the app's Settings reads `version.json` from sqiggler.vercel.app, so friends can update as soon as `web/` is published. Every release needs a higher `versionCode` and the same signing key.
 
 Scrabble is a trademark of Hasbro, Inc. in the US and Canada and of Mattel elsewhere. This app is not affiliated with them.
 

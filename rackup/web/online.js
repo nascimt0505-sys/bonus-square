@@ -84,7 +84,7 @@ function setup(picked){const a=acct(),box=(t,n,id,l)=>`<div class="glass empty">
   const fs=window.YOU.friends();if(!fs)return '<p class="note" style="text-align:center;padding:24px 0">Loading your friends…</p>';
   if(!fs.length)return box('Add a friend first','Send them your invite link. Once they accept, you can start a game here.','onFriends','Add a friend');
   const n=u=>live().filter(v=>v.foe.username==u).length;
-  return `<p class="note" style="margin-bottom:10px">Take turns whenever you like. They need Squiggle 3.2 or newer.</p><div class="foes">${fs.map(f=>`<button type="button" data-su="foe" data-v="${esc(f.username)}" aria-pressed="${picked==f.username}">${face(f)}<span><b>${esc(f.username)}</b><small>${n(f.username)?n(f.username)+' going':'No game going'}</small></span></button>`).join('')}</div>
+  return `<p class="note" style="margin-bottom:10px">Take turns whenever you like. They need Sqiggler 3.2 or newer.</p><div class="foes">${fs.map(f=>`<button type="button" data-su="foe" data-v="${esc(f.username)}" aria-pressed="${picked==f.username}">${face(f)}<span><b>${esc(f.username)}</b><small>${n(f.username)?n(f.username)+' going':'No game going'}</small></span></button>`).join('')}</div>
     <button type="button" class="big pri" id="suStart" style="margin-top:16px"${picked?'':' disabled'}>${picked?'Play '+esc(picked):'Choose a friend'}</button>`}
 document.addEventListener('click',e=>{const b=e.target.closest?.('button');if(!b)return;
   if(b.dataset.match){feel('open');show(b.dataset.match)}
