@@ -320,7 +320,69 @@ mess# antic store seven #rent
 ##lot fauna occur wrist led##
 ##let drive eaves event pen##
 wild# idiom dense eager #lose
-##two strip pride eaten dye##`;
+##two strip pride eaten dye##
+##lot shape totes event per##
+#the# piano ogled theme #try#
+##set above wafer alarm yes##
+mess# antic store seven #rent
+#rush taste aware legal crew#
+#team horse awake reset drew#
+wild# idiom dense eager #lose
+#pass #rich today even# nest#
+saw## troll eerie marks ##yet
+##lot shape totes event per##
+#the# piano ogled theme #try#
+#chap #home sinew anon# yard#
+mass# enter stove siren #cent
+#rush taste aware legal crew#
+#she# share array terse #dye#
+road# erred above mimic #talk
+##eat scare hotel ideal pen##
+#old# groan adore beset #red#
+#the# piano ogled theme #try#
+#plus raise askew stern pass#
+mass# enter stove siren #cent
+#chap #home diner anon# yard#
+#stew #hove lamed open# west#
+#prod #rave token ever# nest#
+wild# idiom dense eager #lose
+##she dated among tense any##
+##the steel tames apple yet##
+saw## troll eerie parks ##yes
+#top# burro undid sieve #cry#
+mass# enter stove siren #cent
+#flew drive ravel amend gent#
+lobe# ever# delay #rise #teen
+##for shape level irony per##
+wild# idiom dense eager #lose
+ship# aural image dates #nest
+##ten prove latex agent yes##
+#show #tour party else# need#
+less# antic store seven #rent
+#plus front loose askew west#
+lean# edge# tires #cede #test
+##say china honor amend pew##
+lobe# ever# delay #rise #teen
+#top# burro undid sieve #cry#
+#saw# below aroma tunas #men#
+ship# aural image dates #nest
+##end favor arena renew mat##
+#hard rawer usage straw heel#
+#code faded among terse else#
+##lay china honor amend pen##
+#plus front loose askew west#
+she## pints ideal tempo ##yet
+see## lasts issue meant ##yes
+#bus# tunic order privy #ode#
+##for shape level irony per##
+##net prove liven users gel##
+mess# antic store seven #rent
+trap# hero# event #undo #easy
+#hard rawer usage straw heel#
+#sat# filed atone renew #set#
+spit# hide# enemy #tape #slot
+#char #home dined anon# yard#
+#top# burro undid sieve #cry#`;
 
 // Midi: nine rows of nine. Clues come from clues.mjs.
 export const midi=`
@@ -351,7 +413,43 @@ day##spot one##high got#genre #nitrate# ###hot### #flashes# coins#vat hunk##ego 
 him###she icon#thud type#hind ###twenty ##aware## ashore### beer#blot leak#your end###wry
 sat###fib area#mire wear#oboe ###rodent #drapery# prints### long#trio else#yard ale###wed
 old##dude for##aria foe#anger #twigged# ###ore### #federal# movie#was oxen##ate pyre##yet
-sat##atom age##wane yes#input #studies# ###pen### #paragon# carol#rob onto##any west##lee`;
+sat##atom age##wane yes#input #studies# ###pen### #paragon# carol#rob onto##any west##lee
+got##odds ego#trial try#hasty #essence# ###lag### #bootees# range#led altar#sea neon##end
+him###toy amen#cone tale#open egoism### #entered# ###healed ogle#dove fear#epic fly###elk
+far###hat owes#dare gain#area synonym## ###wet### ##pitiful able#mine near#ends den###dot
+for##wrap owe##ripe gnaw#idea #spotted# ###rat### #largest# taxi#neat idle##ace eyes##son
+long##any odor##wee were#lava ###nearer #quarter# sundae### wide#rots ate##aria per##lent
+ill###ash vial#into yeti#moat #setting# ###eat### #garbage# mama#toad evil#easy wed###lee
+men##blip ago#arena pot#fancy #selfish# ###yes### #percent# limit#ear epics#sky gets##tee
+art##dirt cow#vicar two#alone ##strange ###hit### seaweed## karat#use every#may west##bye
+get###ran ogre#bale toys#onto ###slogan #theater# orange### disc#else date#seen sly###dad
+lay###ham oxen#nice tile#edit #spitted# ###tow### #schools# rare#reek ever#knee dew###dry
+him##hobo are##owed tore#need enemies## ###icy### ##kneecap wane#dare open##see newt##tar
+offs##and flee##boo fears#log #written# ###air### #ballads# cog#lurid hue##mute its##amen
+top###sat anew#dire gene#iris ###sagest #latrine# select### pair#away oven#lice ten###net
+ill###sap door#null ease#only adepts### ##slits## ###aerial epic#idle rave#lets any###dos
+ago###sop tame#wore evil#afar #eternal# ###men### #prevent# soon#seas post#tack ale###toy
+tea##spew ear#store eve#treat #esteems# ###awe### #gelatin# layer#cop amend#ode west##new
+art##mash cow##onto two#groan ##strange ###yes### surpass## trait#eat eggs##ego meet##ken
+hit###mob ones#care scan#aped throat### ##swift## ###idiots else#snap near#hale dew###led
+ran##pomp are##aria wee#press #address# ###eon### #refuted# livid#nab open##dry were##see
+eye###par dads#easy grim#like entered## ###lag### ##attacks some#none awed#tree yen###den
+for###sat anew#cage rush#oven #stemmed# ###top### #schools# tile#soap odor#toga wed###key
+met##lava ape##owes kin#loath ecstasy## ###ice### ##grenade atlas#red road##mad code##sly
+got##spar era##tuba tap#tally #legible# ###ill### #panders# gauge#imp ogre##sue bear##egg
+hot##bait eve##alto reap#nest orchid### #throats# ###angels thus#emit ease##pea eyes##try
+tea###war here#game elms#even ###talent #steward# street### poem#iron eras#nine wet###pet
+map##trap ago##hair yes#handy #strange# ###elk### #modesty# pager#hem isle##ate them##tin
+law##amid ore##soda test#calm #athlete# ###eat### #playing# flat#cool lute##toe user##end
+him##plea ode#groan wee#roost #attempt# ###rap### #spotted# spell#nab early#dry ants##see
+wets##pay evil##are below#sit #regatta# ###air### #century# all#scoop gas##edge eye##sear
+hit###cam ones#cope scan#anew throat### ##swift## ###idiots bone#snap odor#halo add###let
+low##spar era##tuba gag#tally #legible# ###ill### #panders# gauge#imp ogre##sue bear##egg
+acre##ten shunt#aye haste#pew #phrases# ###act### #nephews# mud#error old#snare ply##sped
+nor###has epic#sofa tell#claw #neither# ###moo### #seaport# boat#loot ease#saga try###dab
+war###map alas#dire sent#emit ###remiss #chalice# thanks### rang#edit aide#save pry###dye
+tin##sics ore##echo roam#rein enrages## ###den### ##entered gave#rear owes##eve tens##few
+the##odds ion#trial end#hasty #essence# ###lag### #tritest# pride#lug outer#one tees##wee`;
 
 // Sunday Cross: theme, then fifteen rows of fifteen. The date picks one a week.
 export const big=`
