@@ -2,7 +2,7 @@
    To rename the app, change APP here, the two names in index.html, manifest.webmanifest and android strings.xml. */
 (function(){
 'use strict';
-const APP='Sqiggle',VERSION='3.19';
+const APP='Sqiggle',VERSION='3.20';
 const WEB_URL='https://sqiggle.vercel.app/',OLD_HOST='rack-up-friends.vercel.app',PAST_HOSTS=['scrabbler-app.vercel.app','playsquiggle.vercel.app','sqiggler.vercel.app'];  // used in invites sent from the Android app
 const MIN_PLAYERS=2,MAX_PLAYERS=4;
 const $=id=>document.getElementById(id);
@@ -17,6 +17,7 @@ const IC={
   book:'<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5"/>',
   photo:'<path d="M4 8h3l1.5-2.5h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/>',
   link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  logo:'<rect x="4" y="4" width="16" height="16" rx="4.500"/><path d="M14.800 9.300c-.5-.8-1.500-1.300-2.800-1.300-1.600 0-2.700.8-2.700 2 0 2.800 5.600 1.200 5.600 4 0 1.300-1.200 2-2.900 2-1.300 0-2.400-.5-2.900-1.400"/>',
   look:'<path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 2-2 0-1.5-1-1.7-1-2.8 0-.9.7-1.7 1.7-1.7H17a4 4 0 0 0 4-4C21 6.2 17 3 12 3z"/><circle cx="8" cy="10" r=".8"/><circle cx="12.5" cy="7.5" r=".8"/><circle cx="16.5" cy="10" r=".8"/>',
   type:'<path d="M4 18L9 6l5 12M5.7 14h6.6"/><path d="M20 18v-6M20 15a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z"/>',
   screen:'<rect x="6" y="3" width="12" height="18" rx="2.5"/><path d="M9 7h6M9 14h.01M12 14h.01M15 14h.01M9 17h.01M12 17h.01M15 17h.01"/>',
@@ -310,6 +311,7 @@ function previewHTML(){const card=(n,v,sub,c,on)=>`<div class="pcard${on?' on':'
 let setPage='',setTop=0;
 const SETPAGES={
   looks:['Looks and colours','look',()=>{const l=LOOKS.find(([,o])=>Object.keys(o).every(k=>set[k]==o[k]));return (l?l[0]:'Your own mix')+' · '+{dark:'Dark',light:'Light',auto:'Auto'}[set.mode]}],
+  logo:['App logo','logo',()=>LOGO.get(LOGO.current())[1]],
   style:['Text and tiles','type',()=>FONTS.find(f=>f[0]==set.font)[1]+' font · '+{m:'Normal',l:'Large',xl:'Extra large'}[set.size]+' text'],
   screen:['Screen layout','screen',()=>({tiles:'Tiles',list:'List',focus:'Focus'})[set.lay]+' layout · Crown '+(set.crown?'on':'off')],
   keys:['Keyboard','keys',()=>KEYLAY.find(l=>l[0]==KB.klay)[1]+' · '+(KB.kh?KB.kh+' high':'Fits itself')+(KB.klift?' · Raised':'')],
@@ -331,6 +333,7 @@ const fold=(k,label,note,value,body)=>`<div class="fold${openRow==k?' open':''}"
 const pickrow=(k,label,note,list)=>fold(k,label,note,(list.find(([v])=>String(v)==String(optOf(k)))||list[0])[1],()=>seg(k,list));
 const ssec=t=>`<div class="sec"><span class="mono">${t}</span></div>`;
 let lookTab='';// 'grad' or 'solid'; empty means the kind that is in use
+const onIPhone=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1);
 const PAGEHTML={
   looks:()=>{const light=isLight(),look=LOOKS.findIndex(([,o])=>Object.keys(o).every(k=>set[k]==o[k])),grad=lookTab?lookTab=='grad':!!THEMES[set.theme][4];
     const sw=(attr,on,t,col,n)=>`<button type="button" ${attr} aria-pressed="${on}"><span style="background:${pageOf(t,light)}">${col?`<i style="background:${col}"></i>`:''}</span>${n}</button>`,acc=set.accent=='custom'?'var(--acc)':ACCENTS.find(a=>a[0]==set.accent)?.[1];
@@ -345,6 +348,12 @@ const PAGEHTML={
       ${fold('theme','Background','',THEMES[set.theme][0],()=>`<span class="accs bgs">${Object.entries(THEMES).filter(([k])=>myTheme(k)).map(([k,t])=>swatch('data-theme-k',k,set.theme==k,`background:${pageOf(t,light)}`,t[0])).join('')}</span>`)}
       ${THEMES[set.theme][4]?srow('Flip the gradient','',tg('gflip','Flip the gradient')):''}
       ${srow('Background glow','',tg('glow','Background glow'))}</div></div>`]},
+  logo:()=>{const id=LOGO.current(),stuck=onIPhone&&navigator.standalone;// an iPhone keeps the icon the app was added with
+    return [`<div class="glass set one logos" role="group" aria-label="App logo">${LOGO.LOGOS.map(([k,n])=>`<button type="button" data-logo="${k}" aria-pressed="${!stuck&&k==id}"${stuck?' disabled':''}><span>${LOGO.svg(k)}</span>${n}</button>`).join('')}</div>`,
+      `<p class="fine">${window.Android?.setLogo?`The icon on your phone changes when you leave the app. It may land in a new spot, so if you can't see it, look in your list of apps.`
+      :stuck?`An iPhone keeps the logo an app was added with. To change it, open ${esc(WEB_URL.replace(/^https?:\/\/|\/$/g,''))} in Safari, pick a logo there and add it to your Home Screen again. The new one starts empty, so sign in or make a backup before you delete this one.`
+      :onIPhone?'Pick a logo first, then tap Share and Add to Home Screen. An icon you already added keeps its logo.'
+      :'This changes the icon on the browser tab, and the one you get if you install the app from here. An icon you already have may keep its logo.'}</p>`]},
   style:()=>[`<div class="looks">${previewHTML()}
     ${ssec('Text')}
     <div class="glass set">${pickrow('font','Font','',FONTS)}
@@ -427,6 +436,7 @@ $('vSettings').addEventListener('click',e=>{if(e.target.id=='sVer'){eggN=now()-e
   const open={sShare:openShare,sJoin:openJoin,sBackup:openBackup,sRules:openRules,sAbout:openAbout,sUpdate:()=>openUpdate(),sAcct:()=>window.ACCT.open()}[b.id];if(open)return open()
   if(d.page)return goSetPage(d.page);if(b.id=='sBack'){feel('close');return setPage?goSetPage(''):show(upTo)}
   if(d.fold){openRow=openRow==d.fold?'':d.fold;renderSettings(true);document.querySelector('.fold.open>.in')?.classList.add('opening');return}
+  if(d.logo){if(d.logo!=LOGO.current()){LOGO.use(d.logo);feel('tick');renderSettings(true)}return}
   if(d.ltab){lookTab=d.ltab;return renderSettings(true)}
   if(d.k&&b.closest('.kbp')){if(d.k=='del')tryText=tryText.slice(0,-1);else if(d.k=='enter')tryText='';else tryText=(tryText+d.k).slice(-14);
     feel(d.k=='del'?'del':'key',4);$('tryT').innerHTML=esc(tryText.toUpperCase())||'<span>Tap the keys to try them</span>';return}

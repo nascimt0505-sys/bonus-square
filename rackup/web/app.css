@@ -408,6 +408,12 @@ button,.big,.keys button,.ib,.seg button,.menu button,.selp,.pick div,input[type
 .lookg button{min-height:0;padding:0;background:none;border:0;border-radius:var(--r2);font-size:12px;font-weight:600;color:var(--mute);white-space:nowrap}
 .lookg span{display:flex;align-items:flex-end;justify-content:flex-end;aspect-ratio:1;padding:8px;margin-bottom:6px;border-radius:min(var(--r2),18px);border:1.5px solid var(--edge2)}
 .lookg i{width:12px;height:12px;border-radius:50%}
+#vSettings .set.logos{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:20px 10px;padding:20px 14px}
+.logos+.fine{color:var(--mute);font-size:14px}
+.logos button{min-height:0;padding:0;background:none;border:0;font-size:13px;font-weight:600;color:var(--mute)}
+.logos button:disabled{opacity:1}
+.logos span{display:block;width:72px;margin:0 auto 9px;border-radius:18px}.logos svg{display:block;width:100%;border-radius:18px}
+.logos button[aria-pressed=true]{color:var(--ink)}.logos button[aria-pressed=true] span{box-shadow:0 0 0 3px var(--bg),0 0 0 5.500px var(--acc)}
 .lookg button[aria-pressed=true]{color:var(--ink)}.lookg button[aria-pressed=true] span{border-color:var(--acc);box-shadow:0 0 0 1.5px var(--acc)}
 .accs{margin-top:10px}.bgs button{border:1.5px solid var(--faint)}
 .accs button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:2px;border-color:transparent;box-shadow:none}
