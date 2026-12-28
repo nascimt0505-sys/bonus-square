@@ -1,4 +1,4 @@
-/* Facts for Rare Find and Close Call, written for Sqiggler. tools/check-quiz.mjs looks for mistakes.
+/* Facts for Rare Find and Close Call, written for Sqiggle. tools/check-quiz.mjs looks for mistakes.
    A name can have other spellings after it: "United States=usa=america". Order in the rarity lists: what most people say; less often; seldom; hardly anyone. */
 window.QUIZDATA={
 // name=other names;continent;how rare 1-4;capital;people in millions;thousand square km;L landlocked, I island
