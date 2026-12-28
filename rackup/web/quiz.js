@@ -80,12 +80,12 @@ const quiz=g=>({letters:true,digits:true,full:true,from:20814,...g,shown:place,o
     if(s.i<0)return `<div class="qz qz-0">${view(g,0,0,false,'','')}<h2>${g.lead}</h2><p class="note">${g.intro}</p></div>`;
     const a=s.a[s.i],q=s.q[s.i];
     return `<div class="qz${s.show?' shown':''}">${scene(g,s)}<div class="qz-t"${s.tm&&!s.show?'':' hidden'}><i id="qzBar"></i></div><p class="qz-q">${g.title(q)}</p>${s.show?`<div class="qz-a pop k${kind(a)}"><i class="qz-d k${kind(a)}">${a.p?'+'+a.p:0}</i><div><em>${a.t}</em><b>${a.w?esc(a.w):s.late?'Out of time':'Skipped'}</b><span>${esc(a.note)}</span>${a.f?`<small>Fixed from ${esc(a.f).toUpperCase()}</small>`:''}</div></div>${g.after(q,a)}`
-      :`<div class="qz-v" id="qzV" aria-live="polite">${g.numeric(q)?typed(s.v):esc(s.v).toUpperCase()}${s.v?'':'<span>'+(g.numeric(q)?'Type a number':'Type your answer')+'</span>'}${g.unit(q)?`<small>${g.unit(q)}</small>`:''}</div><div class="qz-c">${(s.m||g.chips(q,s.v)).map(x=>`<button type="button" class="glass" data-k="pick:${esc(x)}">${esc(x)}</button>`).join('')}</div>`}</div>`},
+      :`<div class="qz-v" id="qzV" aria-live="polite">${g.numeric(q)?typed(s.v):esc(s.v).toUpperCase().replace(/ $/,'\u00a0')}${s.v?'':'<span>'+(g.numeric(q)?'Type a number':'Type your answer')+'</span>'}${g.unit(q)?`<small>${g.unit(q)}</small>`:''}</div><div class="qz-c">${(s.m||g.chips(q,s.v)).map(x=>`<button type="button" class="glass" data-k="pick:${esc(x)}">${esc(x)}</button>`).join('')}</div>`}</div>`},
   pad(p,s){
     if(s.i<0)return `<div class="acts qz-go">${btn('go',g.go,'pri')}</div>`;
     if(s.show)return `<div class="acts">${btn('next',s.i==ROUNDS-1?g.last:g.next,'pri')}</div>`;
-    return g.numeric(s.q[s.i])?`<div class="qz-n">${['1','2','3','del','4','5','6','k','7','8','9','m','.','0','b'].map(k=>k=='del'?btn(k,'⌫','glass',' aria-label="Delete"'):SUFFIX[k]?btn(k,k.toUpperCase(),'glass sf',` aria-label="${SUFFIX[k][1]}"`):btn(k,k)).join('')}${btn('enter',g.enter,'pri')}</div><button type="button" class="link fs-g" data-k="skip">Skip and see the answer</button>`
-      :`${keyboard({enter:true})}<button type="button" class="link fs-g" data-k="skip">Skip this one</button>`},
+    return g.numeric(s.q[s.i])?`<div class="qz-n">${['1','2','3','k','4','5','6','m','7','8','9','del','.','0','b'].map(k=>k=='del'?btn(k,'⌫','glass',' aria-label="Delete"'):SUFFIX[k]?btn(k,k.toUpperCase(),'glass sf',` aria-label="${SUFFIX[k][1]}"`):btn(k,k)).join('')}${btn('enter',g.enter,'pri')}</div><button type="button" class="link fs-g" data-k="skip">Skip and see the answer</button>`
+      :`${keyboard()}<button type="button" class="link fs-g" data-k="skip">Skip this one</button>`},
   press(k,p,s){
     if(s.i<0){if(k=='go'||k=='enter'){s.tm=opt(g.timer);s.i=0;s.t0=now();K().fullScreen(true);K().feel('on');return}return false}
     if(s.show){if(k!='next'&&k!='enter')return false;s.show=false;s.late=false;s.v='';s.i++;s.t0=now();if(s.i==ROUNDS)return finish(1);K().feel('tick');return}
@@ -94,6 +94,7 @@ const quiz=g=>({letters:true,digits:true,full:true,from:20814,...g,shown:place,o
     if(k=='skip')return lock({p:0,...g.miss(q)});
     if(k=='del'){s.v=s.v.slice(0,-1);K().feel('del');return}
     if(k.startsWith('pick:')||k=='enter'){const v=k=='enter'?s.v:k.slice(5);if(!v)return nope(g.numeric(q)?'Type a number first':'Type an answer first');const r=g.judge(q,v);if(r.no){s.m=r.maybe;return nope(!r.maybe?r.no:r.maybe.length>1?'Did you mean one of these?':'Did you mean this?')}return lock(r)}
+    if(k=='space'){if(g.numeric(q)||!s.v||s.v.endsWith(' ')||s.v.length>=28)return false;s.v+=' ';K().feel('key',4);return}
     if(g.numeric(q)?/^[0-9.kmb]$/.test(k):LETTERS_ONLY.test(k)){if(s.v.length>=28||g.numeric(q)&&(/[kmb]$/.test(s.v)||k=='.'&&s.v.includes('.')||SUFFIX[k]&&!s.v||s.v.length>13))return false;s.v+=k;K().feel('key',4);return}
     return false},
   end(p,s){const h=height(s.a,g.top),t=total(s);return {t:g.rank(h),n:`You ${g.up?'climbed to':'reached'} ${num0(h)} m with ${t} points.${g.extra(s,h)}`,

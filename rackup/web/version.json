@@ -1,11 +1,10 @@
 {
- "code": 57,
- "name": "3.37",
- "size": 5997201,
- "sha256": "11964d6ec942e1eaeae7a2ed0a7c172f5def44dff8638b7f8a598f9fb829e6bb",
+ "code": 59,
+ "name": "3.39",
+ "size": 5999029,
+ "sha256": "216e138c6f5fe330f0eaaad91414d1b7e63fb6f605fad6404b1091df895a7dd1",
  "notes": [
-  "Nudge a friend: ask them to play from their page, or remind them in a game that has waited an hour for them.",
-  "New switches in Settings > Notifications: nudges, and new versions of Sqiggle.",
-  "When a friend nudges you, Home shows who wants to play. Tap it to start a game."
+  "Settings > Home cards: choose how the cards on Home look, from soft or bright to a fade, an outline or plain.",
+  "Pick a colour for the game card and the word of the day, and change the puzzle tiles and corners."
  ]
 }
