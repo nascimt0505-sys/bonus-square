@@ -92,7 +92,7 @@ const newLook=o=>{if(o.taps===false)o.sn_touch??='off',o.sn_keys??='off';delete 
   if(!o.dv){o.dv=2;const [d]=LOOKS,c=LOOKS.find(l=>l[0]=='Classic');if(Object.keys(c[1]).every(k=>(o[k]??c[1][k])==c[1][k]))Object.assign(o,d[1]);else o.corner??='soft',o.theme??='classic'}return o};
 let set={...DEF};
 // The keyboard belongs to this phone, so it is kept apart from the settings that follow an account. kh 0 lets the screen decide the key height.
-const KBKEY='ru-kb',KBDEF={kh:0,klift:0,kw:0,kside:'mid',kgap:'mid',kfont:'m',klay:'qwerty',kent:'left',ktap:true};
+const KBKEY='ru-kb',KBDEF={kh:0,klift:0,kw:0,kside:'mid',kgap:'mid',kfont:'m',klay:'qwerty',ktap:true};
 let KB={...KBDEF};
 try{const o=JSON.parse(localStorage.getItem(KBKEY));if(o)Object.keys(KBDEF).forEach(k=>{if(typeof o[k]==typeof KBDEF[k])KB[k]=o[k]})}catch(e){}
 const optOf=k=>k in KBDEF?KB[k]:set[k];
@@ -393,8 +393,7 @@ const PAGEHTML={
     ssec('Letter keys'),`<div class="glass set">${pickrow('kside','One hand','',[['left','Left'],['mid','Off'],['right','Right']])}
       ${pickrow('kgap','Gaps between keys','',[['low','Small'],['mid','Medium'],['high','Large']])}
       ${pickrow('kfont','Letter size','',[['s','Small'],['m','Medium'],['l','Large']])}
-      ${pickrow('klay','Letter order','',KEYLAY)}
-      ${pickrow('kent','Enter key','',[['left','Left'],['right','Right']])}</div>`,
+      ${pickrow('klay','Letter order','',KEYLAY)}</div>`,
     ssec('Number keys for scores'),`<div class="glass set">${pickrow('kp','Size','',[['s','Small'],['m','Medium'],['l','Large']])}
       ${pickrow('hand','Add button side','',[['right','Right'],['left','Left']])}
       ${pickrow('ko','Key order','',[['phone','1 2 3 on top'],['calc','7 8 9 on top']])}</div>`,
@@ -429,7 +428,7 @@ const autoKey=()=>{const e=document.querySelector('.kbp button');return e?Math.r
 const slide=(k,label,min,max)=>`<div class="kslide"><label for="s-${k}">${label}</label><output id="o-${k}">${slideVal(k)}</output><input type="range" id="s-${k}" data-kb="${k}" min="${min}" max="${max}" value="${k=='kh'&&!KB.kh?52:KB[k]}"></div>`;
 // The keyboard itself, sitting exactly where it does in a puzzle, so each change can be seen and tried at once.
 let tryText='';
-const keysPreview=()=>`<div class="kbp" aria-label="Try the keyboard"><div class="try" id="tryT">${esc(tryText.toUpperCase())||'<span>Tap the keys to try them</span>'}</div>${window.PUZ.keyboard({enter:true})}</div>`;
+const keysPreview=()=>`<div class="kbp" aria-label="Try the keyboard"><div class="try" id="tryT">${esc(tryText.toUpperCase())||'<span>Tap the keys to try them</span>'}</div>${window.PUZ.keyboard()}</div>`;
 // The controls for "Your own", shown under the gradients while it is on.
 const hueRow=(k,label)=>`<label class="hue"><small>${label}</small><input type="range" data-hue="${k}" min="0" max="359" value="${+set[k]}" aria-label="${label}" class="on"></label>`;
 const ownHTML=()=>`<div class="glass set own"><div class="sr col">${hueRow('g1','Top colour')}${hueRow('g2','Bottom colour')}</div>
@@ -465,8 +464,8 @@ $('vSettings').addEventListener('click',e=>{if(e.target.id=='sVer'){eggN=now()-e
   if(d.fold){openRow=openRow==d.fold?'':d.fold;renderSettings(true);document.querySelector('.fold.open>.in')?.classList.add('opening');return}
   if(d.logo){if(d.logo!=LOGO.current()){LOGO.use(d.logo);feel('tick');renderSettings(true)}return}
   if(d.ltab){lookTab=d.ltab;return renderSettings(true)}
-  if(d.k&&b.closest('.kbp')){if(d.k=='del')tryText=tryText.slice(0,-1);else if(d.k=='enter')tryText='';else tryText=(tryText+d.k).slice(-14);
-    feel(d.k=='del'?'del':'key',4);$('tryT').innerHTML=esc(tryText.toUpperCase())||'<span>Tap the keys to try them</span>';return}
+  if(d.k&&b.closest('.kbp')){if(d.k=='del')tryText=tryText.slice(0,-1);else if(d.k=='enter')tryText='';else if(d.k=='space')tryText+=tryText&&!tryText.endsWith(' ')?' ':'';else tryText=(tryText+d.k).slice(-14);
+    feel(d.k=='del'?'del':'key',4);$('tryT').innerHTML=esc(tryText.toUpperCase()).replace(/ $/,'\u00a0')||'<span>Tap the keys to try them</span>';return}
   if(k){setOpt(k,d.v);if(k=='timer')resetTimer();if(k.startsWith('sn_')){pend=false;if(k=='sn_hello'&&set.intro&&motionOK())HELLO.show(set);else FEEL.sample(k.slice(3),set)}else if(/^(pack|vol|pitch|echo|force)$/.test(k))feel('score',{s:24})}
   else if(d.look)Object.assign(set,LOOKS[+d.look][1]);else if(d.themeK)set.theme=d.themeK;else if(d.acc)set.accent=d.acc;
   else if(b.id=='sDice'){set.g1=Math.random()*360|0;set.g2=(set.g1+40+Math.random()*280|0)%360;feel('tick')}
