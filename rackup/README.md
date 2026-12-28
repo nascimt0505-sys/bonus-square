@@ -39,7 +39,7 @@ The rules are common puzzle types, but the names, artwork and puzzles are our ow
 
 Friends need an account. Each phone sends the server a small card (picture, level, play style, stats, awards, wins this month), and only accepted friends can read it. The card never holds games or the names of other players. An invite link is `#friend=username`.
 
-One avatar belongs to the developer. It shows only for an account whose `users.dev` is true, which is set by hand in the database, and the server takes it off anyone else's card.
+One avatar belongs to the developer. It shows only for an account whose `users.dev` is true, which is set by hand in the database, and the server takes it off anyone else's card. The same account has every collection item unlocked.
 
 ## Accounts
 

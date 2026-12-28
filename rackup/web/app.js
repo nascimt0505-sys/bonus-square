@@ -2,7 +2,7 @@
    To rename the app, change APP here, the two names in index.html, manifest.webmanifest and android strings.xml. */
 (function(){
 'use strict';
-const APP='Sqiggle',VERSION='3.22';
+const APP='Sqiggle',VERSION='3.23';
 const WEB_URL='https://sqiggle.vercel.app/',OLD_HOST='rack-up-friends.vercel.app',PAST_HOSTS=['scrabbler-app.vercel.app','playsquiggle.vercel.app','sqiggler.vercel.app'];  // used in invites sent from the Android app
 const MIN_PLAYERS=2,MAX_PLAYERS=4;
 const $=id=>document.getElementById(id);
@@ -800,7 +800,7 @@ function openProfile(id){let p=id?prof(id):null;const isNew=!p;if(isNew){p={id:u
     w.querySelector('.body').innerHTML=`<div style="text-align:center">${pAv(p.name?p:{...p,name:'?'},'lg')}</div>
     <span class="mono lbl">Name</span><input type="text" id="pfName" maxlength="20" value="${esc(p.name)}" placeholder="Player name" aria-label="Player name" autocomplete="off">
     <span class="mono lbl">Colour</span><div class="swatches">${PAL.map((c,i)=>`<button type="button" data-c="${i}" style="--c:${c}" aria-label="Colour ${i+1}" aria-pressed="${p.c%PAL.length==i}"></button>`).join('')}</div>
-    <span class="mono lbl">Avatar</span><div class="faces">${ART.shown(p).filter(a=>!a[2]||a[2][1](st)||p.a==a[0]).map(a=>`<button type="button" data-av="${a[0]}" aria-pressed="${p.a==a[0]}" aria-label="${a[1]}">${ART.face(a[0])}</button>`).join('')}</div><div class="emojis" style="margin-top:8px">${EMOJI.map(em=>`<button type="button" data-em="${em}" aria-pressed="${!p.a&&p.e==em}" aria-label="${em||'Initial'}">${em||'Aa'}</button>`).join('')}</div>
+    <span class="mono lbl">Avatar</span><div class="faces">${ART.shown(p).filter(a=>!a[2]||(p.me&&ART.isDev())||a[2][1](st)||p.a==a[0]).map(a=>`<button type="button" data-av="${a[0]}" aria-pressed="${p.a==a[0]}" aria-label="${a[1]}">${ART.face(a[0])}</button>`).join('')}</div><div class="emojis" style="margin-top:8px">${EMOJI.map(em=>`<button type="button" data-em="${em}" aria-pressed="${!p.a&&p.e==em}" aria-label="${em||'Initial'}">${em||'Aa'}</button>`).join('')}</div>
     <div class="addp"><input type="text" id="pfEmoji" maxlength="16" placeholder="Or type any emoji" aria-label="Your own emoji" autocomplete="off" value="${EMOJI.includes(p.e)?'':esc(p.e)}"></div>
     <div class="sr" style="margin-top:12px"><span>This is me<small>Shows first and starts new games</small></span><button type="button" class="tg" role="switch" id="pfMe" aria-checked="${!!p.me}" aria-label="This is me"></button></div>
     ${isNew?'<button type="button" class="big pri" id="pfSave" style="margin-top:14px">Save player</button>':`
