@@ -1,11 +1,9 @@
 {
- "code": 55,
- "name": "3.35",
- "size": 5992592,
- "sha256": "411974d49d850036fae586463e03953492f61745e0f2903eea07669177ebefaa",
+ "code": 57,
+ "name": "3.37",
+ "size": 5997201,
+ "sha256": "11964d6ec942e1eaeae7a2ed0a7c172f5def44dff8638b7f8a598f9fb829e6bb",
  "notes": [
-  "Months of new puzzles for Fours, Word Trails and the crosswords",
-  "Rare Find has over 200 new prompts",
-  "Close Call has 88 new questions"
+  "Nudge a friend: ask them to play from their page, or remind them in a game that has waited an hour for them.\nNew switches in Settings > Notifications: nudges, and new versions of Sqiggle.\nWhen a friend nudges you, Home shows who wants to play. Tap it to start a game."
  ]
 }

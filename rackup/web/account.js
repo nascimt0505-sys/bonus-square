@@ -81,11 +81,11 @@ async function run(){const who=me;state='busy';paint();
   catch(e){if(me!==who)return false;const m=e.message;
     if(m=='signed_out'){drop();toast('You were signed out. Your games are still on this phone.');K.refresh(new Set());return false}
     state=m=='offline'?'offline':m=='full'||m=='storage'?'full':'error';if(state=='error')console.error(e);return false}}
-function drop(){window.YOU?.signedOut();me=null;window.ONLINE?.signedOut();window.PUSH?.signedOut();put(AKEY,null);put(SKEY,null);fresh();state='idle'}
+function drop(){window.YOU?.signedOut();me=null;window.ONLINE?.signedOut();window.PUSH?.signedOut();window.HERE?.signedOut();put(AKEY,null);put(SKEY,null);fresh();state='idle'}
 
 /* ---------- signing in ---------- */
 async function signedIn(r){me={token:r.token,email:r.email,name:r.name,username:r.username,id:Math.random().toString(36).slice(2)};put(AKEY,me);put(SKEY,null);readShadow();writeShadow();feel('add');while($('acctS'))closeTop();
-  const n=window.RU.DB.games.length;K.refresh(new Set());toast('Signed in. Saving your games…');window.YOU?.signedIn();window.ONLINE?.signedIn();window.PUSH?.signedIn();
+  const n=window.RU.DB.games.length;K.refresh(new Set());toast('Signed in. Saving your games…');window.YOU?.signedIn();window.ONLINE?.signedIn();window.PUSH?.signedIn();window.HERE?.signedIn();
   if(await sync()){const m=window.RU.DB.games.length;toast(m>n?`Signed in. ${m-n} saved game${m-n==1?'':'s'} added to this phone.`:'Signed in. Your games are saved online.')}}
 const b64=u=>btoa(String.fromCharCode(...u)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
 async function leaveFor(p){const secret=b64(crypto.getRandomValues(new Uint8Array(32)));

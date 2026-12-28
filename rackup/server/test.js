@@ -193,6 +193,19 @@ test('friends: ask, accept, what each side can see, and remove', async () => {
   assert.equal((await post('friends', {})).status, 401); assert.equal((await post('friends/accept', { id: "x'" }, a)).status, 400); assert.equal((await post('card', { card: [] }, a)).status, 400);
   await sql.query(`update scrabbler.users set username=null where username='Fr_B'`); assert.equal((await post('friends/add', { username: 'fr_a' }, b)).error, 'need_username');
 });
+test('online status: friends only, away at once, old signs of life, and hiding both ways', async () => {
+  const t = {}; for (const u of ['on_a', 'on_b', 'on_c']) t[u] = (await post('auth/signup', { username: u, email: u + '@on.co', password: 'password1' })).token;
+  const say = (u, b) => post('online', b, t[u]);
+  await post('friends/add', { username: 'on_b' }, t.on_a); await say('on_a'); assert.deepEqual((await say('on_b')).online, []); // only asked so far
+  await post('friends/add', { username: 'on_a' }, t.on_b); const { id } = (await post('friends', {}, t.on_a)).friends[0];
+  const r = await say('on_a'); assert.deepEqual([r.hide, r.online], [false, [id]]); assert.deepEqual((await say('on_b')).online, [id]); assert.deepEqual((await say('on_c')).online, []);
+  await say('on_b', { away: true }); assert.deepEqual((await say('on_a')).online, []);
+  await say('on_b'); await sql.query(`update scrabbler.users set seen=now()-interval '3 minutes' where username='on_b'`); assert.deepEqual((await say('on_a')).online, []);
+  assert.deepEqual((({ hide, online }) => ({ hide, online }))(await say('on_b', { hide: true })), { hide: true, online: [] });
+  assert.equal((await say('on_b')).hide, true); assert.deepEqual((await say('on_a')).online, []); // a second phone doesn't switch it back on
+  assert.deepEqual((await say('on_b', { hide: false })).online, [id]); assert.deepEqual((await say('on_a')).online, [id]);
+  assert.ok(!('seen' in (await post('friends', {}, t.on_a)).friends[0])); assert.equal((await post('online', {})).status, 401);
+});
 test('finding people: part of a username, best match first, usernames only', async () => {
   const t = {}; for (const u of ['Findme', 'xfind', 'find', 'a_b.c', ...Array.from({ length: 8 }, (_, i) => 'zz_find' + i)]) t[u] = u === 'a_b.c' || u.length < 7 ? (await post('auth/signup', { username: u, email: u.replace(/\W/g, '') + '@find.co', password: 'password1' })).token : null;
   for (const u of Object.keys(t).filter(u => !t[u])) await sql.query('insert into scrabbler.users (username) values ($1)', [u]);
