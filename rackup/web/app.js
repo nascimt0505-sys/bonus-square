@@ -2,7 +2,7 @@
    To rename the app, change APP here, the two names in index.html, manifest.webmanifest and android strings.xml. */
 (function(){
 'use strict';
-const APP='Sqiggle',VERSION='3.25';
+const APP='Sqiggle',VERSION='3.26';
 const WEB_URL='https://sqiggle.vercel.app/',OLD_HOST='rack-up-friends.vercel.app',PAST_HOSTS=['scrabbler-app.vercel.app','playsquiggle.vercel.app','sqiggler.vercel.app'];  // used in invites sent from the Android app
 const MIN_PLAYERS=2,MAX_PLAYERS=4;
 const $=id=>document.getElementById(id);
@@ -20,6 +20,7 @@ const IC={
   logo:'<rect x="4" y="4" width="16" height="16" rx="4.500"/><path d="M14.800 9.300c-.5-.8-1.500-1.300-2.800-1.300-1.600 0-2.700.8-2.700 2 0 2.800 5.600 1.200 5.600 4 0 1.300-1.200 2-2.900 2-1.300 0-2.400-.5-2.900-1.400"/>',
   look:'<path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 2-2 0-1.5-1-1.7-1-2.8 0-.9.7-1.7 1.7-1.7H17a4 4 0 0 0 4-4C21 6.2 17 3 12 3z"/><circle cx="8" cy="10" r=".8"/><circle cx="12.5" cy="7.5" r=".8"/><circle cx="16.5" cy="10" r=".8"/>',
   type:'<path d="M4 18L9 6l5 12M5.7 14h6.6"/><path d="M20 18v-6M20 15a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',tick:'<path d="M5 12.500l4.500 4.500L19 7.500"/>',
   screen:'<rect x="6" y="3" width="12" height="18" rx="2.5"/><path d="M9 7h6M9 14h.01M12 14h.01M15 14h.01M9 17h.01M12 17h.01M15 17h.01"/>',
   games:'<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
   keys:'<rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M7 10h.01M10.300 10h.01M13.700 10h.01M17 10h.01M8.500 14.200h7"/>',
@@ -243,27 +244,27 @@ const stag=(html,i)=>/^<\w+[^>]*?\sstyle="/.test(html)?html.replace(/^(<\w+[^>]*
 function greeting(){const h=new Date().getHours();return h<5?'Late night game?':h<12?'Good morning':h<18?'Good afternoon':'Good evening'}
 // An open game as a race: one bar per player, leader first, each as long as their share of the leader's score.
 function raceHTML(g){const r=ranking(g);return `<div class="race">${r.o.map(i=>`<span class="lane" style="--c:${pcol(g,i)};--w:${r.best>0?Math.max(0,r.t[i]/r.best*100).toFixed(1):0}%">${gAv(g,i,'sm')}<span class="who">${esc(g.S.players[i])}</span><span class="track"><i></i></span><b class="num">${r.t[i]}</b></span>`).join('')}</div>`}
+const gameCard=(g,attr,title,go)=>`<button type="button" class="h-game" ${attr}><span class="h-top"><b>${title}</b><span>${go}</span></span>${raceHTML(g)}</button>`;
+/* Today's rack, the open game, and four puzzles. The rest lives on the Games and You pages, so keep this page short. */
 function renderHome(){
-  const gs=DB.games.slice().sort((a,b)=>b.upd-a.upd),cur=DB.games.find(g=>g.id==DB.curId&&!g.S.end);let o='',i=0;
-  const d=new Date().toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
-  o+=stag(`<header class="hero"><div class="mono">${esc(d)}</div><h1>${greeting()}</h1></header>`,i++);
+  const cur=DB.games.find(g=>g.id==DB.curId&&!g.S.end);let o='',i=0;
+  const add=h=>{o+=stag(h,i++)},z=window.PUZ.home(),r=z.rack;
+  add(`<header class="hero"><h1>${r?r.done==1?'You found the best word':r.done?'The best word was':r.best?'Can you beat your word?':'What’s the best word?':greeting()}</h1></header>`);
   o+=updateBanner(()=>i++);
-  if(location.hostname==OLD_HOST)o+=stag(`<div class="glass moved"><b>${APP} has a new address</b><p class="note">Take your saved games with you to <span style="white-space:nowrap">${new URL(WEB_URL).host}</span>. They stay here too.</p><button type="button" class="big pri" id="moveBtn">Move my games</button></div>`,i++);
-  if(NET.role=='guest'&&NET.rg){const g=NET.rg;
-    o+=stag(`<button type="button" class="cont" id="contLive"><div class="row"><span class="mono"><span class="live-dot"></span>Live · ${esc(NET.code)}</span></div><b>${g.S.end?'Game over':'Watching '+esc(g.S.players.join(', '))}</b>${raceHTML(g)}</button>`,i++)}
-  if(cur)o+=stag(`<button type="button" class="cont" data-open="${cur.id}"><div class="row"><span class="mono">${NET.role=='host'&&NET.rg&&NET.rg.id==cur.id?'<span class="live-dot"></span>Live · ':''}Continue</span><span class="mono">${roundLabel(cur)}</span></div><b>${esc(cur.S.players[cur.S.cur])}'s turn</b>${raceHTML(cur)}</button>`,i++);
-  const onl=window.ONLINE?.home();if(onl)o+=stag(onl,i++);
-  o+=stag(`<button type="button" class="big ${cur?'glass':'pri'} start" data-new>New game</button>`,i++);
-  o+=stag(`<div class="tools">${[['words','book','Word check'],['pick','pick',"Who's first"]].map(([k,ic,l])=>`<button type="button" class="tool" data-tool="${k}">${ico(ic)}<span>${l}</span></button>`).join('')}<button type="button" class="tool" id="joinBtn">${ico('link')}<span>Join a game</span></button></div>`,i++);
-  const lb=leaderboard();
-  if(set.board&&lb.rows.length){o+=stag(`<div class="sec"><span class="mono">${lb.week?'This week':'Leaderboard'}</span></div>`,i++);
-    o+=stag(`<div class="glass lb">${lb.rows.map((r,k)=>`<div class="lbr"><span class="pos">${k+1}</span>${pAv(r.p)}<span><b>${esc(r.p.name)}</b><small>${r.g} game${r.g==1?'':'s'}</small></span><span class="xp">${r.w} win${r.w==1?'':'s'}</span></div>`).join('')}</div>`,i++)}
-  o+=stag(`<div class="sec"><span class="mono">Recent games</span>${gs.length?'<button type="button" class="link" data-tabgo="stats">See all</button>':''}</div>`,i++);
-  o+=gs.length?stag(`<ul class="gl">${gs.filter(g=>g!==cur).slice(0,3).map(g=>gameRow(g,true)).join('')}</ul>`,i++):stag(`<div class="glass empty"><b>No games yet</b><p class="note">Every game you play is saved here by itself.</p></div>`,i++);
+  if(location.hostname==OLD_HOST)add(`<div class="glass moved"><b>${APP} has a new address</b><p class="note">Take your saved games with you to <span style="white-space:nowrap">${new URL(WEB_URL).host}</span>. They stay here too.</p><button type="button" class="big pri" id="moveBtn">Move my games</button></div>`);
+  if(r){add(`<button type="button" class="h-rack" data-puz="rack" aria-label="Today's seven letters">${r.tiles.map(t=>`<i class="ltile">${t}</i>`).join('')}</button>`);
+    add(r.done?`<button type="button" class="big glass h-go" data-puz="rack">See how you did</button>`:`<button type="button" class="big pri h-go" data-puz="rack">${r.best?`Beat ${r.best}, ${r.pts} points`:'Play today’s rack'}</button>`)}
+  const guest=NET.role=='guest'&&NET.rg,live=t=>`<span class="live-dot"></span>${t}`;
+  if(guest)add(gameCard(guest,'id="contLive"',guest.S.end?'Game over':esc(guest.S.players[guest.S.cur])+"'s turn",live('Watch')));
+  if(cur)add(gameCard(cur,`data-open="${cur.id}"`,esc(cur.S.players[cur.S.cur])+"'s turn",NET.role=='host'&&NET.rg&&NET.rg.id==cur.id?live('Live'):'Continue'));
+  if(!cur&&!guest)add(`<button type="button" class="h-game" data-new><span class="h-top"><b>New game</b><span class="h-add">${ico('plus')}</span></span><span class="note">Keep score for your board, or play right here.</span></button>`);
+  const onl=window.ONLINE?.home();if(onl)add(onl);
+  if(z.list.length){add(`<div class="sec h-sec"><span>Today’s puzzles</span><button type="button" class="link" data-tabgo="puzzles">${z.left?z.left+' left':'All done'}</button></div>`);
+    add(`<div class="h-pz">${z.list.map(g=>`<button type="button" data-puz="${g.id}" class="${g.done?'done':''}" style="--pc:${g.c}" aria-label="${g.name}${g.done?', done':''}">${g.icon}${g.done?ico('tick'):''}</button>`).join('')}</div>`)}
   fill($('vHome'),`<div class="stagger">${o}</div>`)}
-function gameRow(g,bare){const r=ranking(g),sc=r.o.map(k=>esc(g.S.players[k])+' '+r.t[k]).join(' · ');
+function gameRow(g){const r=ranking(g),sc=r.o.map(k=>esc(g.S.players[k])+' '+r.t[k]).join(' · ');
   const st=g.S.end?(r.w.length>1?'Tie':esc(g.S.players[r.w[0]])+' won'):'<span style="color:var(--acc)">In progress</span>';
-  return `<li class="gi glass"><button type="button" class="open" data-open="${g.id}">${g.S.end?gAv(g,r.w[0]):gAv(g,g.S.cur)}<span class="gtx"><b>${sc}</b><small>${st} · ${fmtDate(g.start)}${g.photo?`<span class="hasph" role="img" aria-label="Has a board photo">${ico('photo')}</span>`:''}</small></span></button>${bare===true?'':`<button type="button" class="del" data-del="${g.id}" aria-label="Delete this game">Delete</button>`}</li>`}
+  return `<li class="gi glass"><button type="button" class="open" data-open="${g.id}">${g.S.end?gAv(g,r.w[0]):gAv(g,g.S.cur)}<span class="gtx"><b>${sc}</b><small>${st} · ${fmtDate(g.start)}${g.photo?`<span class="hasph" role="img" aria-label="Has a board photo">${ico('photo')}</span>`:''}</small></span></button><button type="button" class="del" data-del="${g.id}" aria-label="Delete this game">Delete</button></li>`}
 function leaderboard(){const wk=now()-7*864e5;
   const calc=since=>{const m={};DB.games.forEach(g=>{if(g.start<since||window.BOARD.isCpu(g))return;const r=g.S.end?ranking(g):null;g.S.pids.forEach((id,i)=>{const p=prof(id);if(!p)return;const x=m[id]||(m[id]={p,w:0,g:0});x.g++;if(r&&r.w.includes(i))x.w++})});return Object.values(m).sort((a,b)=>b.w-a.w||b.g-a.g).slice(0,5)};
   let rows=calc(wk);if(rows.some(r=>r.w))return {week:true,rows};rows=calc(0);return {week:false,rows:rows.some(r=>r.g)?rows:[]}}
@@ -280,6 +281,7 @@ function renderStats(){const gs=DB.games,fin=gs.filter(g=>g.S.end);let o='',i=0;
   o+=stag(`<header class="hero sub"><button type="button" class="ib" data-up aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Stats</h1><p><span class="num">${fin.length}</span> game${fin.length==1?'':'s'} finished</p></header>`,i++);
   o+=stag(`<div class="tiles4" style="margin-top:16px">${tile('Played',gs.length,'games in total')}${tile('Time',hrs<10?hrs.toFixed(1):Math.round(hrs),'hours of games')}${tile('Streak',dayStreak(gs),'days in a row')}${tile('Winning score',avg||'–','on average')}</div>`,i++);
   const rec=records();if(rec.length)o+=stag(`<div class="sec"><span class="mono">Records</span></div>`,i++)+stag(`<div class="glass lb rec">${rec.map(r=>`<div class="lbr">${r.av}<span><b>${esc(r.t)}</b><small>${esc(r.who)}</small></span><span class="xp">${esc(r.v)}</span></div>`).join('')}</div>`,i++);
+  const lb=leaderboard();if(set.board&&lb.rows.length)o+=stag(`<div class="sec"><span class="mono">${lb.week?'Wins this week':'Wins so far'}</span></div>`,i++)+stag(`<div class="glass lb">${lb.rows.map((r,k)=>`<div class="lbr"><span class="pos">${k+1}</span>${pAv(r.p)}<span><b>${esc(r.p.name)}</b><small>${r.g} game${r.g==1?'':'s'}</small></span><span class="xp">${r.w} win${r.w==1?'':'s'}</span></div>`).join('')}</div>`,i++);
   o+=stag(`<div class="sec"><span class="mono">Last 18 weeks</span></div>`,i++);
   o+=stag(`<div class="glass heat">${heatmap(gs,18)}<div class="hml"><span class="mono">Less</span><span class="mono">More</span></div></div>`,i++);
   o+=stag(`<div class="sec"><span class="mono">All games</span></div>`,i++);
@@ -375,7 +377,7 @@ const PAGEHTML={
       ${srow('Crown on the leader','',tg('crown','Crown on the leader'))}
       ${srow('Keep screen on','',tg('wake','Keep screen on'))}</div>`,
     ssec('Around the app'),`<div class="glass set">${pickrow('bar','Bottom bar','',[['auto','Match look'],['open','No box'],['box','Box']])}
-      ${srow('Leaderboard on Home','',tg('board','Leaderboard on Home'))}</div>`],
+      ${srow('Leaderboard in Stats','',tg('board','Leaderboard in Stats'))}</div>`],
   keys:()=>[ssec('Fit your phone'),`<div class="glass set">${slide('kh','Key height',36,72)}${slide('klift','Raise it',0,80)}${slide('kw','Side space',-10,40)}</div>`,
     ssec('Letter keys'),`<div class="glass set">${pickrow('kside','One hand','',[['left','Left'],['mid','Off'],['right','Right']])}
       ${pickrow('kgap','Gaps between keys','',[['low','Small'],['mid','Medium'],['high','Large']])}
@@ -472,6 +474,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('#vHome,#vStats,#vPla
   const n=e.target.closest('[data-new]');if(n)return openSetup(n.dataset.new&&{where:'app',vs:n.dataset.new})
   const o=e.target.closest('[data-open]');if(o)return openGame(o.dataset.open)
   const t=e.target.closest('[data-tool]');if(t)return openTool(t.dataset.tool)
+  const pu=e.target.closest('[data-puz]');if(pu)return window.PUZ.open(pu.dataset.puz,true);
   const tg_=e.target.closest('[data-tabgo]');if(tg_)return show(tg_.dataset.tabgo);
   const p=e.target.closest('[data-prof]');if(p)return openProfile(p.dataset.prof);
   if(e.target.closest('#vPlayers')&&window.YOU?.click(e))return;

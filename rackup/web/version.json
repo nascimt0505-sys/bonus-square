@@ -1,9 +1,10 @@
 {
- "code": 45,
- "name": "3.25",
- "size": 5854893,
- "sha256": "463317b1475bd7ee46c76e4300f5e3bc0cf1a1d43e3478f531fbbafdb9e95c39",
+ "code": 46,
+ "name": "3.26",
+ "size": 5862437,
+ "sha256": "a3ae0a6be39b565b66d4b53c1f819c1f2846933cba5235a59036df27a6d90f99",
  "notes": [
-  "Notifications on your phone when it's your turn, when a friend adds you, and when new daily puzzles are out. Turn them on in Settings > Notifications"
+  "A new Home, with a daily rack: seven letters, find the best word",
+  "Word check, Who's first and Join a game are now on the Games page"
  ]
 }

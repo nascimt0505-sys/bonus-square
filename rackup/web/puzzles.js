@@ -1,4 +1,4 @@
-/* Puzzles: twelve daily games and a weekly crossword. Everyone gets the same puzzles on the same day, worked out on the phone from the date.
+/* Puzzles: thirteen daily games and a weekly crossword. Everyone gets the same puzzles on the same day, worked out on the phone from the date.
    Each game in GAMES draws itself from its puzzle (never saved) and its state (saved). Loaded before app.js, which calls window.PUZ. */
 (function(){
 'use strict';
@@ -69,6 +69,34 @@ const word={id:'word',name:'Hidden Word',sub:'Find it in six guesses',c:'#7fcf9b
   end:(p,s)=>({t:s.done==1?['First try!','Superb','Great','Nice','Good','Just in time'][s.g.length-1]:'So close',n:`The word was <b>${up(p.a)}</b>.`,def:p.a,
     share:(s.done==1?s.g.length:'X')+'/6\n'+s.g.map(w=>marks(w,p.a).map(v=>['⚫','🔵','🟢'][v]).join('')).join('\n')}),
   help:`<p class="lead">Guess the five-letter word. You have six tries.</p><ul><li><span class="hk m2">A</span> A filled square is the right letter in the right place.</li><li><span class="hk m1">A</span> A blue circle is in the word, but somewhere else.</li><li><span class="hk m0">A</span> A faded letter isn't in the word.</li></ul>`};
+
+/* ---------- Daily Rack ----------
+   Seven letters, and one top score to find. The best word so far is kept, so there is no wrong try. */
+const LP=()=>window.ENGINE.VAL,ptsOf=w=>[...up(w)].reduce((t,c)=>t+LP()[c],0),tileHTML=c=>`${up(c)}<sub>${LP()[up(c)]}</sub>`;
+const rack={id:'rack',name:'Daily Rack',sub:'Seven letters, one best word',c:'#f4c95d',words:true,from:20814,
+  icon:'<rect x="4" y="5" width="7" height="8" rx="1.800"/><rect x="13" y="5" width="7" height="8" rx="1.800" fill="currentColor"/><path d="M3 17h18"/>',
+  make(n){const [l,max,a]=RACKDATA[(n-this.from)%RACKDATA.length];return {l,max,a:a.split(' ')}},
+  start:()=>({o:range(7),t:[],b:'',w:[]}),// o is the order of the tiles, t the ones in the word, b the best word, w every word tried
+  word:(p,s)=>s.t.map(i=>p.l[i]).join(''),
+  html(p,s){const w=s.done?s.done==1?s.b:p.a[0]:this.word(p,s);
+    return `<div class="rk-b"><small>${s.done?'The best word':'Your best so far'}</small><b class="${anim=='best'?'pop':''}">${s.done?`${up(w)}, ${p.max}`:s.b?`${up(s.b)}, ${ptsOf(s.b)}`:'Nothing yet'}</b></div>
+      <div class="rk-s${anim=='bad'?' shake':''}" aria-live="polite">${range(7).map(i=>w[i]?`<button type="button" class="ltile${anim=='t'+i?' pop':''}" ${s.done?'disabled':`data-k="-${i}" aria-label="Take back ${up(w[i])}"`}>${tileHTML(w[i])}</button>`:'<i></i>').join('')}</div>
+      ${s.done?'':`<div class="rk-r">${s.o.map(i=>s.t.includes(i)?'<i></i>':`<button type="button" class="ltile" data-k="+${i}" aria-label="${up(p.l[i])}, ${ptsOf(p.l[i])}">${tileHTML(p.l[i])}</button>`).join('')}</div>`}`},
+  pad(p,s){const w=this.word(p,s);return `<div class="rk-p">${s.t.length?btn('clear','Clear'):btn('mix','Mix')}${btn('enter',w.length>1?`Play ${up(w)} for ${ptsOf(w)}`:'Tap letters to make a word','pri',w.length>1?'':' disabled')}</div>${s.b?btn('stop','Show me the best word','link rk-x'):''}`},
+  press(k,p,s){if(k[0]=='+'){const i=+k.slice(1);if(s.t.includes(i))return;s.t.push(i);anim='t'+(s.t.length-1);K().feel('key',s.t.length)}
+    else if(k[0]=='-'){s.t.splice(+k.slice(1),1);K().feel('del')}
+    else if(k=='del'){if(s.t.pop()!==undefined)K().feel('del')}
+    else if(k=='clear'){s.t=[];K().feel('del')}
+    else if(k=='mix'){const was=s.o.join();do s.o=rng(String(Math.random())).mix(s.o.slice());while(s.o.join()==was);K().feel('mix')}
+    else if(k=='stop'){s.t=[];finish(2)}
+    else if(k=='enter'){const w=this.word(p,s),v=ptsOf(w);if(w.length<2)return;if(!isWord(w)){anim='bad';return nope('Not in the word list')}
+      const top=s.b?ptsOf(s.b):0;if(!s.w.includes(w))s.w.push(w);s.t=[];
+      if(v>=p.max){s.b=w;return finish(1)}
+      if(v>top){s.b=w;anim='best';K().feel('found',Math.min(9,v-1))}else{K().feel('on');say(`${up(w)} is ${v}. ${v==top?'The same as':'Not more than'} ${up(s.b)}`)}}
+    else if(/^[a-z]$/.test(k)){const i=s.o.find(i=>p.l[i]==k&&!s.t.includes(i));if(i!==undefined)return this.press('+'+i,p,s)}},
+  end:(p,s)=>s.done==1?{t:'That’s the best one!',n:`Nothing in this rack beats ${p.max} points. You tried ${plural(s.w.length,'word')}.`,def:s.b,share:`I found the best word, ${p.max} points, in ${s.w.length==1?'one try':s.w.length+' tries'} 🏆`}
+    :{t:'Good try',n:`The best word was <b>${up(p.a[0])}</b>. Yours was ${up(s.b)}, for ${ptsOf(s.b)} points.`,def:p.a[0],share:`My best word got ${ptsOf(s.b)} of ${p.max} points`},
+  help:`<p class="lead">Find the word worth the most points.</p><ul><li>Tap letters to make a word, then play it. The small number is what a letter is worth.</li><li>Try as many words as you like. Your best one is kept.</li><li>Some racks have a word that uses all seven letters, and some don't.</li><li>Every Sqiggler gets the same letters, so share your score and compare.</li></ul>`};
 
 /* ---------- Petals ---------- */
 const RANKS=[[0,'Seed'],[.08,'Sprout'],[.2,'Leaf'],[.35,'Bud'],[.5,'Opening'],[.7,'Full bloom'],[1,'Every word']];
@@ -350,12 +378,13 @@ const OPTS={
   ...quiz.opts,cross:CX,midi:CX,big:[['pzBigZoom','Start zoomed in','',false],...CX]};
 const showKey=g=>'show'+g.id[0].toUpperCase()+g.id.slice(1),shown=g=>window.RU.set[showKey(g)]!==false;
 const options=g=>[...(OPTS[g.id]||[]).map(o=>CX.includes(o)?[o[0],o[1],o[2]||SAMEX,...o.slice(3)]:o),[showKey(g),'Show this puzzle','On the Games page',true]];
-const GAMES=[word,rare,close,fours,petals,trails,cross,midi,sudoku,fit,sides,layers,big],gamesOn=n=>GAMES.filter(g=>!(g.from>n)&&shown(g)),dailyOn=n=>gamesOn(n).filter(g=>!g.week);// a game added later isn't on the days before it
+const GAMES=[rack,word,rare,close,fours,petals,trails,cross,midi,sudoku,fit,sides,layers,big],gamesOn=n=>GAMES.filter(g=>!(g.from>n)&&shown(g)),dailyOn=n=>gamesOn(n).filter(g=>!g.week);// a game added later isn't on the days before it
 
 /* ---------- the open puzzle ---------- */
-let cur=null,day=today(),lvl=0,pz=null,st=null,seen=0,dayNow=today(),fresh=false,dragging=false;
+let cur=null,atHome=false,day=today(),lvl=0,pz=null,st=null,seen=0,dayNow=today(),fresh=false,dragging=false;
 function load(){lvl=levelOf(cur);pz=cur.make(day,lvl);st=stateOf(cur,day)||cur.start(pz);cur.open?.();seen=now();fresh=false}
-function open(id){const g=GAMES.find(x=>x.id==id);if(!g)return;const go=()=>{cur=g;load();window.RU.show('puzzles')};
+// Opened from Home, a puzzle goes back there.
+function open(id,home){const g=GAMES.find(x=>x.id==id);if(!g)return;const go=()=>{if(home){reset();atHome=true}cur=g;load();window.RU.show('puzzles')};
   const ready=()=>g.prepare?g.prepare(bad=>bad?nope('Could not load the word list'):go()):go();
   if(!g.words||WORDS)return ready();say('Loading the word list…');K().loadWords(w=>{if(w){LIST=w;WORDS=new Set(w);$('snack').hidden=true;ready()}else nope('Could not load the word list')})}
 function keep(){const t=now();if(!st.done||!st.ms)st.ms=(st.ms||0)+Math.min(t-seen,6e4);seen=t;P.s[keyOf(cur,slot(cur,day),lvl)]=st;save()}
@@ -378,6 +407,8 @@ function hub(){const d=doneCount(day),s=streak(),t=today();
   return [`<header class="hero"><h1>Games</h1></header>`,
     `<div class="sec"><span class="mono">Board game</span></div>`,
     `<div class="tools ways">${way('cpu','Computer','<rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9.500 13v.01M14.500 13v.01M9.500 16h5"/>')}${way('net','Friend online','<circle cx="9" cy="9" r="3.200"/><path d="M3.500 19c0-3.200 2.400-5 5.500-5s5.500 1.800 5.500 5M16 6.500a5 5 0 0 1 0 5M18.700 4.500a8.500 8.500 0 0 1 0 9"/>')}${way('pass','Pass the phone','<rect x="8" y="3" width="8" height="14" rx="2"/><path d="M4 16c1 3 4 5 8 5s7-2 8-5M20 16l.5 3M20 16l-3 .8"/>')}</div>`,
+    `<div class="sec"><span class="mono">For the table</span></div>`,
+    `<div class="tools ways">${[['data-tool="words"','book','Word check'],['data-tool="pick"','pick',"Who's first"],['id="joinBtn"','link','Join a game']].map(([a,i,l])=>`<button type="button" class="tool" ${a}>${K().ico(i)}<span>${l}</span></button>`).join('')}</div>`,
     `<div class="sec pz-h"><span><span class="mono">${day==t?"Today's puzzles":day==t-1?"Yesterday's puzzles":'Puzzles, '+dateOf(day)}</span><small>${d} of ${dailyOn(day).length} done${s?` · ${s}-day streak`:''}</small></span><span class="pz-d"><button type="button" class="ib" data-pz="day" data-d="-1" aria-label="Earlier day"${day<=t-BACK?' disabled':''}>${svg(BACKI)}</button><button type="button" class="ib" data-pz="day" data-d="1" aria-label="Later day"${day>=t?' disabled':''}>${svg('<path d="M9 5l7 7-7 7"/>')}</button></span></div>`,
     `<div class="glass pz-g">${gamesOn(day).map(g=>{const b=best(g,day);return `<button type="button" class="pz-c" data-pz="go" data-id="${g.id}" style="--pc:${g.c}"><span class="pz-i">${svg(g.icon)}</span><span class="pz-n"><b>${g.name}</b><small>${g.sub}</small></span><span class="pz-s${b?.done==1?' ok':''}">${b?.done==1?svg(TICK)+'Done':b?.done?'Finished':b?'Continue':'Play'}</span></button>`}).join('')}</div>`,
     `<p class="fine">New puzzles every day, and the last ${BACK} days stay open. They work without internet, and every Sqiggler gets the same ones. These are Sqiggle's own puzzles, not from any newspaper.</p>`]}
@@ -392,14 +423,14 @@ function render(enter){if(dragging)return;const el=$('vPuzzles'),act=document.ac
   document.documentElement.dataset.screen=cur?'puzzle':'main';
   if(cur){el.innerHTML=playHTML();if(enter)scrollTo?.(0,0)}else el.innerHTML=`<div class="stagger${enter?'':' still'}">${hub().map(K().stag).join('')}</div>`;
   cur?.shown?.();fresh=false;if(act)el.querySelector(`[data-k="${act}"]`)?.focus({preventScroll:true})}
-function reset(){cur=null;day=today()}
-function back(){if(!cur)return false;K().feel('close');K().face(-1);cur=null;render(true);return true}
+function reset(){cur=null;atHome=false;day=today()}
+function back(){if(!cur)return false;K().feel('close');if(atHome){reset();window.RU.show('home');return true}K().face(-1);cur=null;render(true);return true}
 function help(){const w=K().sheet(`<div class="rules pz-help${opt('pzMark')=='strong'?' strong':''}">${cur.help}</div><div class="pz-sets">${btn('games','Game settings')}${btn('keys','Keyboard')}</div>`,{title:cur.name}),id=cur.id;
   w.addEventListener('click',e=>{const k=e.target.closest('.pz-sets [data-k]')?.dataset.k;if(k)K().openSettingsAt(k,k=='games'?'g-'+id:'')})}
 document.addEventListener('click',e=>{const q=e.target.closest?.('[data-clue]');if(q&&cur?.pick&&!st.done){cur.pick(+q.dataset.clue);K().closeSheets();return render()}
   const b=e.target.closest?.('#vPuzzles [data-pz]');
   if(b){const d=b.dataset;
-    if(d.pz=='go')return open(d.id);if(d.pz=='back')return back();if(d.pz=='hub'){cur=null;return render(true)}if(d.pz=='help')return help();if(d.pz=='share')return share();
+    if(d.pz=='go')return open(d.id);if(d.pz=='back')return back();if(d.pz=='hub'){cur=null;atHome=false;return render(true)}if(d.pz=='help')return help();if(d.pz=='share')return share();
     if(d.pz=='def'){window.RU.openTool('words');const q=$('dq');q.value=up(d.w);q.dispatchEvent(new Event('input'));return}
     if(d.pz=='day'){day=Math.max(today()-BACK,Math.min(today(),day+ +d.d));return render()}
     if(d.pz=='lv'){P.lv[cur.id]=+d.l;save();load();return render()}return}
@@ -425,5 +456,10 @@ document.addEventListener('pointerdown',e=>{const b=e.target.closest?.('#vPuzzle
       keep();render();anim=''};
   addEventListener('pointermove',move,{passive:false});addEventListener('pointerup',stop);addEventListener('pointercancel',stop)});
 
-window.PUZ={quiz,defaults:Object.fromEntries([['pzClock',false],...GAMES.flatMap(g=>options(g).map(o=>[o[0],o[3]]))]),options,shown,keyboard,render,back,reset,open,GAMES,rng,streak,get state(){return st},get puzzle(){return pz},get playing(){return !!cur}};
+/* ---------- on Home: today's rack, and four puzzles to go on with ---------- */
+function home(){const t=today(),l=dailyOn(t),left=l.filter(g=>!best(g,t)?.done),rest=[...left,...l.filter(g=>!left.includes(g))].filter(g=>g!=rack),o={left:left.length,streak:streak()};
+  o.list=rest.slice(0,4).map(g=>({id:g.id,name:g.name,c:g.c,icon:svg(g.icon),done:!left.includes(g)}));
+  if(l.includes(rack)){const p=rack.make(t),s=stateOf(rack,t)||rack.start(),w=s.done?s.done==1?s.b:p.a[0]:s.o.map(i=>p.l[i]).join('');o.rack={tiles:[...w].map(tileHTML),done:s.done,best:s.b&&up(s.b),pts:s.b?ptsOf(s.b):0,max:p.max}}
+  return o}
+window.PUZ={quiz,home,defaults:Object.fromEntries([['pzClock',false],...GAMES.flatMap(g=>options(g).map(o=>[o[0],o[3]]))]),options,shown,keyboard,render,back,reset,open,GAMES,rng,streak,get state(){return st},get puzzle(){return pz},get playing(){return !!cur}};
 })();
