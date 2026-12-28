@@ -200,6 +200,42 @@ async function oauthFinish(req, body) {
   return session(f.user_id);
 }
 
+/* ---------- progress in the daily puzzles ----------
+   It travels with the saved games, in the part of a sync called puz. Phones on a version before 3.32 don't send that part and get none back.
+   When two phones differ, the one that is further along wins: finished, then solved, then more time played, then the latest. */
+const MAX_PUZZLES = 40000, MAX_PUZZLE_BYTES = 20000, PUZZLE_DAYS = 80;
+const dayNow = () => Math.floor(Date.now() / 864e5);
+function cleanPuzzles(p) {
+  need(p && typeof p === 'object' && !Array.isArray(p));
+  const items = p.items || [], seen = new Set(), latest = Date.now() + 3e5;
+  need(Array.isArray(items) && items.length <= MAX_BATCH, 'too_big', 413);
+  // A puzzle that can't be right, say from a phone set to next year, is left out. It must not stop the games from being saved.
+  return { since: Number.isSafeInteger(p.since) && p.since >= 0 ? p.since : 0, list: items.flatMap(x => {
+    const m = typeof x?.id === 'string' && /^[a-z]{2,12}\d?:(\d{1,6})$/.exec(x.id), d = x?.d;
+    if (!m || +m[1] > dayNow() + 2 || !Number.isSafeInteger(x.upd) || x.upd < 0 || seen.has(x.id)) return [];
+    if (!d || typeof d !== 'object' || Array.isArray(d) || Buffer.byteLength(JSON.stringify(d)) > MAX_PUZZLE_BYTES) return [];
+    seen.add(x.id);
+    return [{ id: x.id, day: +m[1], done: d.done === 1 || d.done === 2 ? d.done : 0, upd: Math.min(x.upd, latest), d }];
+  }) };
+}
+const AHEAD = t => `(${t}.done>0, ${t}.done=1, case when jsonb_typeof(${t}.state->'ms')='number' then (${t}.state->>'ms')::numeric else 0 end, ${t}.upd)`;
+async function savePuzzles(t, user, list, rev) {
+  const [{ n }] = await t('select count(*)::int as n from puzzles where user_id=$1', [user.id]);
+  if (n + list.length > MAX_PUZZLES) return;
+  await t(`insert into puzzles as p (user_id,id,day,done,upd,rev,state)
+    select $1,x.id,x.day,x.done,x.upd,$2,x.d from jsonb_to_recordset($3::jsonb) as x(id text,day int,done smallint,upd bigint,d jsonb)
+    on conflict (user_id,id) do update set done=excluded.done,upd=excluded.upd,rev=excluded.rev,state=excluded.state where ${AHEAD('excluded')}>${AHEAD('p')}`, [user.id, rev, JSON.stringify(list)]);
+}
+// What is new since last time, and always the ones just sent, so a phone whose copy lost gets the winner.
+async function readPuzzles(t, user, { since, list }, rev) {
+  const rows = await t('select id,upd,rev,state as d from puzzles where user_id=$1 and (rev>$2 or id=any($3)) order by rev limit 601', [user.id, since, list.map(x => x.id)]);
+  const more = rows.length > 600, last = more && rows[600].rev, out = more ? rows.filter(r => r.rev !== last) : rows;
+  return { rev: more ? Math.max(since, Number(out.at(-1).rev)) : rev, more, items: out.map(r => ({ id: r.id, upd: Number(r.upd), d: r.d })) };
+}
+// Puzzles too old to open keep only their result.
+const trimPuzzles = () => q(`with a as (delete from puzzles where day<$1 and done=0)
+  update puzzles set state=jsonb_strip_nulls(jsonb_build_object('done',state->'done','on',state->'on','ms',state->'ms','r',state->'r')) where day<$1 and done>0 and state-'{done,on,ms,r}'::text[]<>'{}'::jsonb`, [dayNow() - PUZZLE_DAYS]);
+
 /* ---------- saved games ---------- */
 const okId = v => typeof v === 'string' && /^[\w-]{1,60}$/.test(v);
 async function sync(user, body) {
@@ -214,26 +250,28 @@ async function sync(user, body) {
     need(x.del || (x.d && typeof x.d === 'object' && !Array.isArray(x.d) && Buffer.byteLength(data) <= MAX_ITEM_BYTES), 'too_big', 413);
     return { k: x.k, id: x.id, upd: Math.min(x.upd, latest), del: !!x.del, d: x.del ? null : x.d };
   });
+  const puz = body.puz && cleanPuzzles(body.puz);
   return tx(async t => {
     // Locking the person's row keeps two of their phones from saving at the same moment.
     const [u] = await t('select rev from users where id=$1 for update', [user.id]);
     need(u, 'signed_out', 401);
     let rev = Number(u.rev);
+    if (list.length || puz?.list.length) rev++;
+    if (puz?.list.length) await savePuzzles(t, user, puz.list, rev);
     if (list.length) {
       const [{ n }] = await t('select count(*)::int as n from items where user_id=$1', [user.id]);
       need(n + list.length <= MAX_ITEMS, 'full', 413);
-      rev++;
       await t(`insert into items as i (user_id,kind,id,upd,rev,deleted,data)
         select $1,x.k,x.id,x.upd,$2,x.del,nullif(x.d,'null'::jsonb) from jsonb_to_recordset($3::jsonb) as x(k text,id text,upd bigint,del boolean,d jsonb)
         on conflict (user_id,kind,id) do update set upd=excluded.upd,rev=excluded.rev,deleted=excluded.deleted,data=excluded.data where excluded.upd>i.upd`, [user.id, rev, JSON.stringify(list)]);
-      await t('update users set rev=$2 where id=$1', [user.id, rev]);
     }
+    if (rev !== Number(u.rev)) await t('update users set rev=$2 where id=$1', [user.id, rev]);
     // One page at a time, never splitting a save, so nothing is missed.
     const rows = await t('select kind as k,id,upd,rev,deleted as del,data as d from items where user_id=$1 and rev>$2 order by rev limit 401', [user.id, since]);
     let more = rows.length > 400, out = rows;
     if (more) { const last = rows[400].rev; out = rows.filter(r => r.rev !== last); if (!out.length) { out = rows; more = true; } }
     const [who] = await t(PROFILE, [user.id]);
-    return { rev: more ? Number(out[out.length - 1].rev) : rev, more, ...who, items: out.map(r => ({ k: r.k, id: r.id, upd: Number(r.upd), ...(r.del ? { del: true } : { d: r.d }) })) };
+    return { rev: more ? Number(out[out.length - 1].rev) : rev, more, ...who, items: out.map(r => ({ k: r.k, id: r.id, upd: Number(r.upd), ...(r.del ? { del: true } : { d: r.d }) })), ...(puz ? { puz: await readPuzzles(t, user, puz, rev) } : {}) };
   });
 }
 /* ---------- friends ---------- */
@@ -340,7 +378,7 @@ async function route(req) {
   if (path.join('/') === 'status') { const on = p => !!(env.DATABASE_URL && p.id() && p.secret()); return { password: !!env.DATABASE_URL, email: !!(env.DATABASE_URL && canMail()), google: on(PROVIDERS.google), discord: on(PROVIDERS.discord) }; }
   need(env.DATABASE_URL, 'not_ready', 503);
   // Runs once a day (see build.sh) to clear out expired sign-ins and codes, and to announce the day's puzzles.
-  if (at === 'GET alive') { await sweep(); await games.sweep(); push.daily(); return { ok: true }; }
+  if (at === 'GET alive') { await sweep(); await games.sweep(); await trimPuzzles(); push.daily(); return { ok: true }; }
   if (at === 'POST auth/signup') return signUp(req, await readBody(req));
   if (at === 'POST auth/password') return signIn(req, await readBody(req));
   if (at === 'POST auth/email') return emailStart(req, await readBody(req));
