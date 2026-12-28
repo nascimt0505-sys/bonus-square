@@ -122,7 +122,7 @@ const R={
   lead(){[81,86,93].forEach((n,i)=>tone(n,i*.06,.06,.45,.6));bump(0,'tick',.5);bump(.12,'click',.45)},
   earn(){[78,83,86,90].forEach((n,i)=>{tone(n,i*.08,.08,.5,.6);bump(i*.08,'tick',.3+i*.1)})},
   solved(){[62,66,69,74].forEach((n,i)=>{tone(n,i*.08,.11,.25,.2);bump(i*.08,'tick',.25+i*.1)});chord([62,69,74,81],.34,.11,.9,.5);bump(.34,'thud',.8);[86,90].forEach((n,i)=>tone(n,.5+i*.09,.05,.6,.7))},
-  // the opening: a breath while the line comes in, then one open chord as the tile appears. Timed to hello.js
+  // the opening: a breath while the line comes in, then one open chord as the S settles. Timed to hello.js
   hello(){air(0,.75,380,1100,.03);tone(62,.42,.05,.9,.5);tone(69,.6,.06,.9,.6);tone(74,.8,.09,1.2,.7);tone(78,.82,.035,1.2,.8);bump(.8,'click',.4)},
   // the columns climb, then everything lands together with the confetti, see celebrate in app.js
   win(){[62,64,66,69,71,74].forEach((n,i)=>{knock(i*.1,520+i*60,.1,.6);tone(n,i*.1,.09+i*.012,.22,.15);bump(i*.1,'tick',.22+i*.09)});chord([50,62,69,74,78,81],.62,.115,1.3,.55);bump(.62,'thud',1);[86,90,93,98].forEach((n,i)=>{tone(n,.78+i*.08,.055,.7,.7);bump(.95+i*.08,'tick',.4)})},
