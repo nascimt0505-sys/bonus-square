@@ -174,9 +174,9 @@ function render(){const p=me();let o;
   if(page=='friend'&&!friend)page='friends';
   ST=p?{p,s:page=='friends'||page=='friend'||page=='players'?null:stats(p)}:{p:null,s:null};
   if(page=='friends')o=friends();else if(page=='friend')o=friendPage();else if(page=='players')o=[sub('Players'),...K.playersHTML()];else if(!p)o=[pickMe()];else o=page?collection(page):main(p);
-  $('vPlayers').innerHTML=`<div class="stagger${still?' still':''}">${o.filter(Boolean).map(stag).join('')}</div>`;
+  K.fill($('vPlayers'),`<div class="stagger">${o.filter(Boolean).map(stag).join('')}</div>`);
   if(!page||page=='friends')refresh()}
-let still=false;const quiet=()=>{still=true;K.render();still=false};
+const quiet=()=>K.render();
 
 // Presses on this page. app.js handles the shared ones, such as opening a player.
 function click(e){const b=e.target.closest('button');if(!b)return false;const d=b.dataset;
