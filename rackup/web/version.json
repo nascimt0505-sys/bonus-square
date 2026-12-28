@@ -1,11 +1,11 @@
 {
- "code": 54,
- "name": "3.34",
- "size": 5879924,
- "sha256": "6fd78764a2bc26809e675ae8ba52ed6489935ef846e120c2eb81fb34e5db4986",
+ "code": 55,
+ "name": "3.35",
+ "size": 5992592,
+ "sha256": "411974d49d850036fae586463e03953492f61745e0f2903eea07669177ebefaa",
  "notes": [
-  "See how your friends did on the same daily puzzles",
-  "Friends today on the Games page shows who has played",
-  "You can stop sharing your results in Settings, under Games"
+  "Months of new puzzles for Fours, Word Trails and the crosswords",
+  "Rare Find has over 200 new prompts",
+  "Close Call has 88 new questions"
  ]
 }
