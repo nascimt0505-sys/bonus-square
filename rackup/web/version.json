@@ -1,10 +1,10 @@
 {
- "code": 35,
- "name": "3.15",
- "size": 4034723,
- "sha256": "0df14dfa34f15e0b8aaaa363916f709e1aba5af0ee73436027b5a6cccd6546f8",
+ "code": 36,
+ "name": "3.16",
+ "size": 4037799,
+ "sha256": "80cb9ca1a255892d815633b085ac7e6d7e1adc86b9630d85f86904770cb512b1",
  "notes": [
-  "The app is now called Sqiggler. Your games, account and friends stay as they are",
-  "The website moved to sqiggler.vercel.app, and the older addresses still work"
+  "24 new avatars, 36 in all: 12 are free, like a bunny, a panda and a robot, and 12 are earned by playing",
+  "Players are now called Sqigglers"
  ]
 }
