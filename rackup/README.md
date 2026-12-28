@@ -37,7 +37,11 @@ The rules are common puzzle types, but the names, artwork and puzzles are our ow
 
 `web/profile.js` draws the profile page, and `web/art.js` holds the tile characters and everything that can be earned, with its goal. Level, play style, stats and awards are worked out from the games on the phone. Nothing that was free before 2.0 needs earning.
 
-Friends need an account. Each phone sends the server a small card (picture, level, play style, stats, awards, wins this month), and only accepted friends can read it. The card never holds games or the names of other players. An invite link is `#friend=username`. Anyone signed in can search for part of a username (`friends/find`), which gives usernames and nothing else.
+Friends need an account. Each phone sends the server a small card (picture, level, play style, stats, awards, wins this month), and only accepted friends can read it. The card never holds games or the names of other players.
+
+`web/compare.js` shows friends' results on the daily puzzles, under your own result and as "Friends today" on the Games page. A finished puzzle keeps one number, `r`, which `SCORE` in that file works out and puts into words. The server route `friends/day` reads only `r`, the time and how it ended from friends' saved progress, and nothing from someone who switched `pzShare` off. Never change what a game's number means, because friends on older versions send the same one.
+
+ An invite link is `#friend=username`. Anyone signed in can search for part of a username (`friends/find`), which gives usernames and nothing else.
 
 One avatar belongs to the developer. It shows only for an account whose `users.dev` is true, which is set by hand in the database, and the server takes it off anyone else's card. The same account has every collection item unlocked.
 
