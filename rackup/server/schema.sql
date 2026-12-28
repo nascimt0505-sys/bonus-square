@@ -97,3 +97,14 @@ create table if not exists matches (
 );
 create index if not exists matches_p0 on matches (p0, updated);
 create index if not exists matches_p1 on matches (p1, updated);
+-- Phones that want notifications. The id is OneSignal's for that phone. Signing out ends the session and removes the row.
+create table if not exists pushes (
+  sub uuid primary key,
+  session text not null references sessions on delete cascade,
+  user_id uuid not null references users on delete cascade,
+  turn boolean not null,           -- a friend played, or the game ended
+  friend boolean not null,         -- someone asked to be friends, or said yes
+  updated timestamptz not null default now()
+);
+create index if not exists pushes_user on pushes (user_id);
+create index if not exists pushes_session on pushes (session);

@@ -2,7 +2,7 @@
    To rename the app, change APP here, the two names in index.html, manifest.webmanifest and android strings.xml. */
 (function(){
 'use strict';
-const APP='Sqiggle',VERSION='3.22';
+const APP='Sqiggle',VERSION='3.23';
 const WEB_URL='https://sqiggle.vercel.app/',OLD_HOST='rack-up-friends.vercel.app',PAST_HOSTS=['scrabbler-app.vercel.app','playsquiggle.vercel.app','sqiggler.vercel.app'];  // used in invites sent from the Android app
 const MIN_PLAYERS=2,MAX_PLAYERS=4;
 const $=id=>document.getElementById(id);
@@ -25,7 +25,8 @@ const IC={
   keys:'<rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M7 10h.01M10.300 10h.01M13.700 10h.01M17 10h.01M8.500 14.200h7"/>',
   house:'<path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="8.5"/>',
   sound:'<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>',
-  buzz:'<rect x="8" y="4" width="8" height="16" rx="2"/><path d="M4.5 9v6M19.5 9v6M2 11v2M22 11v2"/>'};
+  buzz:'<rect x="8" y="4" width="8" height="16" rx="2"/><path d="M4.5 9v6M19.5 9v6M2 11v2M22 11v2"/>',
+  bell:'<path d="M6 10a6 6 0 0 1 12 0c0 5 2 6.500 2 6.500H4S6 15 6 10zM10 20a2.200 2.200 0 0 0 4 0"/>'};
 const ico=k=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
 const PAL=['#ff7a3d','#5ab8ff','#b6f36b','#ff5c8a','#ffc93d','#a98bff','#4de0c2','#ff9f6b','#7ef0ff','#f5a3ff','#f04f4f','#3fbf6b','#6f8cff','#c96be0','#e2c9a0','#9fb0c3'];
 const EMOJI=['','🦊','🐼','🐯','🦁','🐸','🐙','🦄','🐝','🐳','🦉','🐢','🐧','🐨','🦖','🐶','🐱','🐰','🌵','🍀','🌻','🔥','⭐','🌙','🎲','👑','🚀','🎸','🍕','🍩','☕','⚡','💎','🧠','👻','🤖'];
@@ -322,7 +323,8 @@ const SETPAGES={
   games:['Games','games',()=>{const n=window.PUZ.GAMES.filter(g=>window.PUZ.shown(g)).length;return `Board game · ${n} puzzle${n==1?'':'s'}`}],
   rules:['House rules','house',()=>(set.timer?set.timer/60+' min timer':'No timer')+' · '+(set.racks?'Leftover tiles counted':'Leftover tiles skipped')],
   sounds:['Sounds','sound',()=>set.sound?packName(set.pack)+(GROUPS.some(([g])=>set['sn_'+g]!='same')?', with changes':'')+' · '+VOLS.find(v=>v[0]==set.vol)?.[1]:'Off'],
-  feel:['Vibration and motion','buzz',()=>(canBuzz()?'Vibration '+(set.buzz?'on':'off')+' · ':'')+(set.motion=='full'?'Full':'Reduced')+' animations']};
+  feel:['Vibration and motion','buzz',()=>(canBuzz()?'Vibration '+(set.buzz?'on':'off')+' · ':'')+(set.motion=='full'?'Full':'Reduced')+' animations'],
+  notify:['Notifications','bell',()=>window.PUSH?.sum()||'Off']};
 /* Sounds: one set for everything, and any group can have another one or be silent. feel.js says what belongs to each group. */
 const VOLS=[['low','Quiet'],['mid','Medium'],['high','Loud']];
 const GROUPS=[['touch','Buttons and menus'],['keys','Number and letter keys'],['tiles','Letter tiles'],['score','Scores'],['puzzle','Puzzles'],['clock','Your turn and timer'],['end','Start and end of a game'],['hello','Opening the app']];
@@ -406,7 +408,8 @@ const PAGEHTML={
     ssec('Motion'),`<div class="glass set">${pickrow('motion','Animations','',[['full','Full'],['reduced','Reduced']])}
       ${srow('Squiggle when the app opens','It suits the sounds you picked',tg('intro','Squiggle when the app opens'))}
       ${set.intro&&motionOK()?golink('sHello','See it now'):''}
-      ${srow('Confetti for the winner','',tg('confetti','Confetti'))}</div>`]};
+      ${srow('Confetti for the winner','',tg('confetti','Confetti'))}</div>`],
+  notify:()=>window.PUSH.page()};
 const KEYLAY=[['qwerty','Qwerty'],['azerty','Azerty'],['qwertz','Qwertz'],['abc','A to Z']];
 const slideVal=k=>k=='kh'&&!KB.kh?'Automatic':k!='kh'&&!KB[k]?'Normal':(k!='kh'&&KB[k]>0?'+':'')+KB[k];
 const autoKey=()=>{const e=document.querySelector('.kbp button');return e?Math.round(parseFloat(getComputedStyle(e).minHeight)):52};
@@ -440,6 +443,7 @@ $('vSettings').addEventListener('click',e=>{if(e.target.id=='sVer'){eggN=now()-e
   const b=e.target.closest('button');if(!b)return;const d=b.dataset,k=b.closest('[data-opt]')?.dataset.opt;
   const open={sShare:openShare,sJoin:openJoin,sBackup:openBackup,sRules:openRules,sAbout:openAbout,sUpdate:()=>openUpdate(),sAcct:()=>window.ACCT.open()}[b.id];if(open)return open()
   if(b.id=='sHello'){pend=false;return HELLO.show(set)}
+  if(d.push)return window.PUSH.flip(d.push);
   if(d.page)return goSetPage(d.page);if(b.id=='sBack'){feel('close');return setPage?goSetPage(''):show(upTo)}
   if(d.fold){openRow=openRow==d.fold?'':d.fold;renderSettings(true);document.querySelector('.fold.open>.in')?.classList.add('opening');return}
   if(d.logo){if(d.logo!=LOGO.current()){LOGO.use(d.logo);feel('tick');renderSettings(true)}return}
@@ -879,6 +883,7 @@ function openRules(){sheet(`<div class="rules"><p class="lead">Make words on the
 function openAbout(){sheet(`<div class="about"><p><b>${APP} ${VERSION}</b>. A score keeper and board game for Scrabble nights with friends, with daily puzzles.</p>
   <p><b>Privacy.</b> No ads and no tracking. You don't need an account, and without one your games and players stay on your phone.</p>
   <p>If you <b>sign in</b>, your games, player names and settings are saved online so your other phones can have them, along with your username and email address. Your password is stored scrambled, so nobody can read it. If you use Google or Discord, your name and account number there are saved instead. They are stored with Neon, and the site runs on Vercel. Other Sqigglers can't see them, but whoever runs Sqiggle could. If you <b>add a friend</b>, the two of you can see each other's username, picture, level, play style, stats and awards, but not your games or the people you play with. Someone you ask sees your username, picture and level. If you <b>play a friend online</b>, that game is kept online too, and the two of you see its board, words and scores, but never each other's tiles. <b>Delete account</b> in Settings removes all of it at once.</p>
+  <p>If you turn on <b>notifications</b>, they are sent through OneSignal, which gets an id for your phone, its model, language and time zone, and the words of each notification, such as a friend's username and the word they played. It isn't told your name or email address. Nothing goes to OneSignal unless you turn them on.</p>
   <p>If you choose <b>Share live</b> or <b>Join a friend's game</b>, the game's player names and scores go through a free public relay server (HiveMQ or EMQX) under a random 6-letter code, so friends with the code can see them. Board photos are never saved online or sent anywhere unless you share one. The Android app looks for updates on ${new URL(WEB_URL).host} when you open it, which you can turn off in Settings. Nothing else is sent.</p>
   <p><b>Credits.</b> Word list: ENABLE (public domain). The computer players' vocabulary and the common words in puzzles come from SCOWL, copyright 2000-2016 by Kevin Atkinson, used with permission and provided as is without warranty. Definitions: Open English WordNet (CC BY 4.0). Pronunciations: CMU Pronouncing Dictionary, copyright 1993-2015 Carnegie Mellon University, used under its open licence, which comes with the app in saydata.js. Fonts: Manrope and JetBrains Mono (SIL Open Font License).</p>
   <p class="note">Scrabble® is a trademark of Hasbro, Inc. in the US and Canada and of Mattel elsewhere. ${APP} is an unofficial fan-made app and is not affiliated with or endorsed by them.</p></div>`,{title:'About'})}
@@ -1022,7 +1027,7 @@ const kit={get KB(){return KB},openSettingsAt,meaning,get defsIn(){return !!DF},
   finished(g,had){closeSheets();G=g;mode='turn';show('game');window.YOU?.news(had);celebrate(g)},
   boardAgain(){if(view=='game'&&G?.M&&!G.S.end)renderGame()},home(){closeSheets();G=null;show('home')},setupAgain(){if($('setupS'))renderSetup()},
   homeAgain(){if(view=='home'){render()}},
-  $,esc,sheet,closeTop,toast,oops,feel,face,tidy,okId,store,golink,WEB_URL,OLD_HOST,
+  $,esc,sheet,closeTop,toast,oops,feel,face,tidy,okId,store,golink,WEB_URL,OLD_HOST,settingsAgain:()=>renderSettings(true),
   playing:id=>!!(G&&!G.remote&&G.id==id&&view=='game'&&!G.S.end)||(NET.role=='host'&&NET.rg?.id==id),
   forget(id){DB.games=DB.games.filter(g=>g.id!=id);if(DB.curId==id)DB.curId=null;if(G&&!G.remote&&G.id==id){G=null;if(view=='game'){closeSheets();show('home')}}},
   clear(){if(NET.role=='host')stopNet();DB={v:2,profiles:[],games:[],curId:null};if(G&&!G.remote){G=null;if(view=='game')show('home')}store();sweepPhotos(true)},

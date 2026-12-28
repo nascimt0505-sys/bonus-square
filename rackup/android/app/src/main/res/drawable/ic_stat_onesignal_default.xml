@@ -1,0 +1,6 @@
+<!-- The S in the status bar. OneSignal looks for this name. Android only uses its shape. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+  <group android:translateX="12" android:translateY="12" android:rotation="-8" android:scaleX="0.19" android:scaleY="0.19">
+    <path android:pathData="M-29 24C-23 36-13 42 1 42C19 42 31 34 31 20C31 5 15 1 0-3C-15-7-28-11-28-23C-28-36-16-43 0-43C12-43 22-38 27-29" android:strokeColor="#FFFFFF" android:strokeWidth="20" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+  </group>
+</vector>

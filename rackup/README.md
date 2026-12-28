@@ -33,7 +33,7 @@ The rules are common puzzle types, but the names, artwork and puzzles are our ow
 
 `web/engine.js` holds the board game's rules, scoring and move finder (no page code, so it runs in Node too), and `web/board.js` draws the board and takes turns. A game played in the app is an ordinary saved game with an extra part, `g.B`. The bonus square layout is our own. Games against the computer are kept but left out of stats. `web/levels.js` grades every word in `words.js` with 2 bits (0 rare, 1 known, 2 everyday, 3 never played by the computer); it has to be made again if `words.js` changes.
 
-`web/online.js` and `server/matches.js` run online games between two friends. The server deals, keeps the bag and both racks, and checks each move with the same `engine.js` and `words.js`, so a phone only knows its own tiles. The app asks for news while it is open; nothing arrives when it is closed. A finished game is saved on both phones as an ordinary game.
+`web/online.js` and `server/matches.js` run online games between two friends. The server deals, keeps the bag and both racks, and checks each move with the same `engine.js` and `words.js`, so a phone only knows its own tiles. The app asks for news while it is open, and a notification brings it when it is closed. A finished game is saved on both phones as an ordinary game.
 
 `web/profile.js` draws the profile page, and `web/art.js` holds the tile characters and everything that can be earned, with its goal. Level, play style, stats and awards are worked out from the games on the phone. Nothing that was free before 2.0 needs earning.
 
@@ -55,10 +55,22 @@ Settings live in the Vercel project's environment variables, never in this repo:
 | --- | --- |
 | `DATABASE_URL` | everything. Use Neon's pooled address, the `scrabbler_api` login and `sslmode=verify-full` |
 | `GMAIL_USER`, `GMAIL_APP_PASSWORD` | email codes and forgotten passwords (optional) |
+| `ONESIGNAL_API_KEY` | phone notifications (optional) |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Continue with Google (optional) |
 | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | Continue with Discord (optional) |
 
 The app only shows the ways to sign in that are set up. Redeploy after changing one.
+
+## Notifications
+
+Settings > Notifications has three switches: your turn, friends, and the daily puzzles. They are sent through OneSignal. Nothing starts or loads until someone turns one on.
+
+- `web/push.js` decides everything. In the Android app it talks to `Push.java`; in a browser (and on an iPhone's Home Screen) it loads OneSignal's script, whose worker is `web/push/OneSignalSDKWorker.js`. The switches stay on the phone.
+- `server/push.js` sends. A phone's OneSignal id is kept in the `pushes` table with its sign-in, so signing out stops it. OneSignal is never told who a phone belongs to.
+- The daily one needs no account: phones that want it carry the tag `daily`. The daily visit to `/api/alive` sends it, for 9:00 in each phone's own time zone, and OneSignal ignores a second one on the same day.
+- What a tap opens travels as `open`: `match:<id>`, `friends` or `puzzles`. While the app is on screen nothing is shown, and the page fetches the news itself.
+- The kinds `turn`, `friend` and `daily` are also the names of Android's notification channels. Never rename them.
+- OneSignal's app id is public and sits in both `push.js` files. Its Android side needs the key of our Firebase project, which is uploaded in OneSignal's dashboard.
 
 ## Sound, vibration and motion
 

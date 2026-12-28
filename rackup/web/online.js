@@ -65,7 +65,7 @@ const badge=()=>document.querySelector('#tabs [data-tab=home]')?.toggleAttribute
 /* ---------- playing ---------- */
 let sending=false;
 async function move(g,what,done){if(sending)return;sending=true;K.boardAgain();
-  try{const r=await api('match/play',{id:g.M.id,n:g.S.turns.length,...what});sending=false;done?.();quietSince=now();take(r);next()}
+  try{const r=await api('match/play',{id:g.M.id,n:g.S.turns.length,...what});sending=false;done?.();quietSince=now();take(r);next();if(!r.list[0]?.over)window.PUSH?.offer()}
   catch(e){sending=false;if(e.message=='gone_away')return;if(['moved','over','gone','not_your_turn'].includes(e.message)){L.at0=0;L.at=0;await refresh()}
     const m=why(e.message);if(m)oops(m);K.boardAgain()}}
 function show(id){const v=L?.list[id];if(!v)return;quietSince=now();K.swap(toGame(v));refresh()}
@@ -90,7 +90,10 @@ document.addEventListener('click',e=>{const b=e.target.closest?.('button');if(!b
   if(b.dataset.match){feel('open');show(b.dataset.match)}
   else if(b.id=='onSign')window.ACCT.open();else if(b.id=='onName')window.ACCT.addName();else if(b.id=='onFriends'){K.closeSheets();window.YOU.openFriends()}});
 
-window.ONLINE={home,setup,move,show,start,refresh:wakeUp,get sending(){return sending},
+// From a notification: the game may be new to this phone, or finished and already among the saved ones.
+async function openLater(id,tries=12){const saved=()=>window.RU.DB.games.some(g=>g.id==gid(id)),was=saved();if(!was){if(L)L.at0=0;await refresh()}
+  if(L?.list[id])return show(id);if(saved())return K.openGame(gid(id));if(tries)setTimeout(()=>openLater(id,tries-1),500);else toast('That game is no longer there')}
+window.ONLINE={home,setup,move,show,openLater,start,refresh:wakeUp,get sending(){return sending},
   keepOrder(id,s){if(L){L.order[id]=s;keep()}},
   quiet:g=>{const v=L?.list[g.M.id];return !!v&&now()-v.upd>6048e5&&v.cur!=v.me},
   signedIn(){load();badge();wakeUp()},

@@ -7,7 +7,7 @@ import crypto from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import pg from 'pg';
 
-let smtp, inbox = {}, api, fake, origin, person = {}, sql;
+let smtp, inbox = {}, api, fake, origin, person = {}, sql, pushed = [], pushGone = [];
 const listen = f => new Promise(r => { const s = http.createServer(f).listen(0, '127.0.0.1', () => r(s)); });
 const at = s => 'http://127.0.0.1:' + s.address().port;
 const sha = s => crypto.createHash('sha256').update(s).digest('base64url');
@@ -15,6 +15,7 @@ before(async () => {
   fake = await listen(async (req, res) => {
     let b = ''; for await (const c of req) b += c;
     const out = (s, o) => { res.writeHead(s, { 'content-type': 'application/json' }); res.end(JSON.stringify(o)); };
+    if (req.url === '/push') { pushed.push({ key: req.headers.authorization, ...JSON.parse(b) }); return out(200, { id: 'x', ...(pushGone.length ? { errors: { invalid_player_ids: pushGone } } : {}) }); }
     if (req.url === '/token') { const f = new URLSearchParams(b); return f.get('code') === 'good' ? out(200, { access_token: 'at' }) : out(400, {}); }
     out(200, person);
   });
@@ -26,7 +27,7 @@ before(async () => {
       else if (/^DATA/.test(l)) { data = true; c.write('354 go\r\n'); } else if (l) c.write('250 ok\r\n'); } });
     c.on('error', () => {}); }).listen(0, '127.0.0.1', () => r(s)); });
   const f = at(fake);
-  Object.assign(process.env, { DATABASE_URL: process.env.TEST_DATABASE_URL, SMTP_URL: `smtp://127.0.0.1:${smtp.address().port}/?ignoreTLS=true`, GMAIL_USER: 'scrabbler@x.co', GOOGLE_CLIENT_ID: 'g', GOOGLE_CLIENT_SECRET: 'gs', DISCORD_CLIENT_ID: 'd', DISCORD_CLIENT_SECRET: 'ds', GOOGLE_AUTH_URL: f + '/auth', GOOGLE_TOKEN_URL: f + '/token', GOOGLE_ME_URL: f + '/me', DISCORD_AUTH_URL: f + '/auth', DISCORD_TOKEN_URL: f + '/token', DISCORD_ME_URL: f + '/me' });
+  Object.assign(process.env, { DATABASE_URL: process.env.TEST_DATABASE_URL, SMTP_URL: `smtp://127.0.0.1:${smtp.address().port}/?ignoreTLS=true`, GMAIL_USER: 'scrabbler@x.co', GOOGLE_CLIENT_ID: 'g', GOOGLE_CLIENT_SECRET: 'gs', DISCORD_CLIENT_ID: 'd', DISCORD_CLIENT_SECRET: 'ds', GOOGLE_AUTH_URL: f + '/auth', GOOGLE_TOKEN_URL: f + '/token', GOOGLE_ME_URL: f + '/me', DISCORD_AUTH_URL: f + '/auth', DISCORD_TOKEN_URL: f + '/token', DISCORD_ME_URL: f + '/me', ONESIGNAL_URL: f + '/push', ONESIGNAL_API_KEY: 'k' });
   sql = new pg.Pool({ connectionString: process.env.TEST_DATABASE_URL, max: 1 });
   await sql.query('drop schema if exists scrabbler cascade');
   await sql.query(readFileSync(new URL('./schema.sql', import.meta.url), 'utf8'));
@@ -206,4 +207,31 @@ test('sign out and delete account', async () => {
   await post('delete-account', {}, t2); assert.equal((await post('sync', {}, t2)).status, 401);
   assert.equal((await sql.query(`select (select count(*) from users where email='del@x.co')::int + (select count(*) from items where data->>'x'='1' and id='a' and user_id not in (select id from users))::int as n`)).rows[0].n, 0);
   assert.equal((await post('sync', {}, await mail('del@x.co'))).items.length, 0);
+});
+
+test('notifications: only phones that asked, the right words, and gone after signing out', async () => {
+  const mk = async n => (await post('auth/signup', { email: n + '@p.co', username: n, password: 'hunter22x' })).token, wait = () => new Promise(r => setTimeout(r, 150));
+  const [a, b] = [await mk('p_a'), await mk('p_b')], S1 = '11111111-1111-4111-8111-111111111111', S2 = '22222222-2222-4222-8222-222222222222';
+  const next = async () => { await wait(); const l = pushed; pushed = []; return l; }, count = async () => (await sql.query('select count(*)::int as n from scrabbler.pushes')).rows[0].n;
+  await next(); assert.equal((await post('push', { sub: S1, turn: true })).status, 401); assert.equal((await post('push', { sub: 'x', turn: true }, a)).error, 'bad_request');
+  await post('push', { sub: S1, turn: true, friend: true }, a); await post('push', { sub: S2, turn: true, friend: false }, b);
+  await post('friends/add', { username: 'p_b' }, a); assert.equal((await next()).length, 0);  // b doesn't want these
+  await post('push', { sub: S2, turn: true, friend: true }, b); const [ask] = (await post('friends', {}, b)).asks;
+  await post('friends/accept', { id: ask.id }, b); await post('friends/accept', { id: ask.id }, b);
+  let l = await next(); assert.equal(l.length, 1); assert.deepEqual([l[0].key, l[0].app_id, l[0].include_subscription_ids, l[0].contents.en, l[0].data.open], ['Key k', 'b8719664-0fe7-402a-93f9-57d3abfdf65c', [S1], 'p_b said yes. You can play each other online.', 'friends']);
+  const id = (await post('match/new', { username: 'p_b' }, a)).list[0].id; assert.equal((await next()).length, 0);
+  await sql.query('update scrabbler.matches set racks=$2 where id=$1', [id, '["CATXXXX","EEEEEEE"]']);
+  assert.ok((await post('match/play', { id, n: 0, do: 'play', tiles: [[111, 'C'], [112, 'A'], [113, 'T']] }, a)).list);
+  assert.equal((await post('match/play', { id, n: 0, do: 'pass' }, a)).error, 'moved');
+  l = await next(); assert.equal(l.length, 1); assert.deepEqual([l[0].headings.en, l[0].include_subscription_ids, l[0].data.open, l[0].existing_android_channel_id], ['Your turn', [S2], 'match:' + id, 'turn']); assert.match(l[0].contents.en, /^p_a played CAT for \d+\.$/);
+  await post('match/play', { id, n: 1, do: 'swap', tiles: 'E' }, b); assert.equal((await next())[0].contents.en, 'p_b swapped tiles.');
+  await post('match/play', { id, n: 2, do: 'resign' }, a); assert.deepEqual((await next()).map(x => [x.headings.en, x.contents.en]), [['Game over', 'p_a gave up. You win!']]);
+  const id2 = (await post('match/new', { username: 'p_b' }, a)).list[0].id; await sql.query(`update scrabbler.matches set racks='["AAAAAAA","EEEEEEE"]' where id=$1`, [id2]);
+  for (let n = 0; n < 4; n++) await post('match/play', { id: id2, n, do: 'pass' }, n % 2 ? b : a);
+  assert.equal((await next()).at(-1).contents.en, 'You and p_b tied at -7.');
+  // The same phone signing in as someone else moves over; a removed app is forgotten; signing out forgets the phone.
+  await post('push', { sub: S1, turn: true }, b); assert.equal(await count(), 2);
+  pushGone = [S1]; await post('friends/remove', { id: ask.id }, a); await post('friends/add', { username: 'p_b' }, a); await wait(); pushGone = []; assert.equal(await count(), 1);
+  await post('signout', {}, b); assert.equal(await count(), 0);
+  await next(); await get('/api/alive'); await get('/api/alive'); l = await next(); assert.equal(l.length, 2); assert.equal(l[0].idempotency_key, l[1].idempotency_key); assert.match(l[0].idempotency_key, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-a[0-9a-f]{3}-[0-9a-f]{12}$/); assert.equal(l[0].filters[0].key, 'daily');
 });

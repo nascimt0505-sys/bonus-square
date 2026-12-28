@@ -5,6 +5,7 @@ import pg from 'pg';
 import nodemailer from 'nodemailer';
 import { attachDatabasePool } from '@vercel/functions';
 import onlineGames from './matches.js';
+import notifications from './push.js';
 
 const env = process.env;
 const BASE = env.PUBLIC_URL || 'https://sqiggle.vercel.app';
@@ -237,6 +238,7 @@ async function sync(user, body) {
 }
 /* ---------- friends ---------- */
 const MAX_FRIENDS = 200;
+const push = notifications({ q, need, limit, base: BASE });
 // Keeps only the parts of a card that the app shows, so nothing else can be passed to a friend's phone.
 function cleanCard(c) {
   need(c && typeof c === 'object' && !Array.isArray(c));
@@ -267,21 +269,26 @@ async function friendList(user, body) {
 async function friendAdd(user, body) {
   await limit('fr-add:' + user.id, 40, 3600);
   const name = cleanName(body.username);
-  await tx(async t => {
+  const told = await tx(async t => {
     const [me] = await t('select username from users where id=$1', [user.id]), [to] = await t('select id from users where lower(username)=lower($1)', [name]);
     need(me?.username, 'need_username'); need(to, 'no_user', 404); need(to.id !== user.id, 'self');
     // Locked in a fixed order, so two people adding each other at once can't get stuck or make two rows.
     for (const id of [user.id, to.id].sort()) await t('select pg_advisory_xact_lock(hashtextextended($1,1))', [id]);
     const [f] = await t('select id,asker,accepted from friends where least(asker,asked)=least($1::uuid,$2::uuid) and greatest(asker,asked)=greatest($1::uuid,$2::uuid)', [user.id, to.id]);
-    if (f) { need(!f.accepted, 'already', 409); if (f.asker !== user.id) await t('update friends set accepted=true where id=$1', [f.id]); return; }
+    if (f) { need(!f.accepted, 'already', 409); if (f.asker !== user.id) { await t('update friends set accepted=true where id=$1', [f.id]); return { to: to.id, by: me.username, yes: true }; } return null; }
     for (const id of [user.id, to.id]) need((await t('select count(*)::int as n from friends where $1 in (asker,asked)', [id]))[0].n < MAX_FRIENDS, 'too_many_friends', 409);
     await t('insert into friends (asker,asked) values ($1,$2)', [user.id, to.id]);
+    return { to: to.id, by: me.username };
   });
+  if (told) tellFriend(told);
   return friendList(user, {});
 }
+const tellFriend = ({ to, by, yes }) => push.tell(to, 'friend', yes ? 'You are friends now' : 'Friend request', yes ? `${by} said yes. You can play each other online.` : `${by} wants to be friends.`, 'friends');
 const rowId = v => { need(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(v)); return v; };
 async function friendAccept(user, body) {
-  need((await q('update friends set accepted=true where id=$1 and asked=$2 returning 1', [rowId(body.id), user.id])).length, 'gone', 404);
+  const [f] = await q('update friends f set accepted=true from friends o,users u where f.id=$1 and f.asked=$2 and o.id=f.id and u.id=$2 returning f.asker,o.accepted as before,u.username', [rowId(body.id), user.id]);
+  need(f, 'gone', 404);
+  if (!f.before) tellFriend({ to: f.asker, by: f.username, yes: true });
   return friendList(user, {});
 }
 // Says no to a request, takes one back, or ends a friendship. Either person can.
@@ -290,7 +297,7 @@ async function friendRemove(user, body) {
   return friendList(user, {});
 }
 
-const games = onlineGames({ q, tx, need, limit, peek });
+const games = onlineGames({ q, tx, need, limit, peek, tell: push.tell });
 
 async function deleteAccount(user) {
   const [u] = await q('delete from users where id=$1 returning email', [user.id]);
@@ -309,8 +316,8 @@ async function route(req) {
   const url = new URL(req.url, BASE), path = url.pathname.replace(/^\/api\/?/, '').split('/'), at = req.method + ' ' + path.join('/');
   if (path.join('/') === 'status') { const on = p => !!(env.DATABASE_URL && p.id() && p.secret()); return { password: !!env.DATABASE_URL, email: !!(env.DATABASE_URL && canMail()), google: on(PROVIDERS.google), discord: on(PROVIDERS.discord) }; }
   need(env.DATABASE_URL, 'not_ready', 503);
-  // Runs once a day (see build.sh) to clear out expired sign-ins and codes.
-  if (at === 'GET alive') { await sweep(); await games.sweep(); return { ok: true }; }
+  // Runs once a day (see build.sh) to clear out expired sign-ins and codes, and to announce the day's puzzles.
+  if (at === 'GET alive') { await sweep(); await games.sweep(); push.daily(); return { ok: true }; }
   if (at === 'POST auth/signup') return signUp(req, await readBody(req));
   if (at === 'POST auth/password') return signIn(req, await readBody(req));
   if (at === 'POST auth/email') return emailStart(req, await readBody(req));
@@ -326,6 +333,7 @@ async function route(req) {
   if (at === 'POST match') { const u = await whoIs(req); return games.list(u, await readBody(req)); }
   if (at === 'POST match/new') { const u = await whoIs(req); return games.create(u, await readBody(req)); }
   if (at === 'POST match/play') { const u = await whoIs(req); return games.play(u, await readBody(req)); }
+  if (at === 'POST push') { const u = await whoIs(req); return push.save(u, await readBody(req)); }
   if (at === 'POST card') { const u = await whoIs(req); await limit('card:' + u.id, 600, 3600); await saveCard(u, (await readBody(req)).card); return { ok: true }; }
   if (at === 'POST username') { const u = await whoIs(req); return setName(u, await readBody(req)); }
   if (at === 'POST signout') { const u = await whoIs(req); await q('delete from sessions where token_hash=$1', [u.tokenHash]); return { ok: true }; }

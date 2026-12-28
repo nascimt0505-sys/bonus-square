@@ -2,5 +2,7 @@
 <!-- Android stops backing an app up once it passes 25 MB, so board photos stay out and the scores stay safe.
      Moving straight to a new phone has no such limit and takes everything. -->
 <data-extraction-rules>
-  <cloud-backup><exclude domain="root" path="app_webview/Default/IndexedDB/"/></cloud-backup>
+  <cloud-backup><exclude domain="root" path="app_webview/Default/IndexedDB/"/><exclude domain="sharedpref" path="OneSignal.xml"/></cloud-backup>
+  <!-- A new phone needs its own id for notifications. -->
+  <device-transfer><exclude domain="sharedpref" path="OneSignal.xml"/></device-transfer>
 </data-extraction-rules>

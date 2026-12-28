@@ -7,7 +7,7 @@ android {
   namespace 'app.tilenight.friends'
   compileSdk 36
   buildToolsVersion '36.0.0'
-  defaultConfig { applicationId 'app.tilenight.friends'; minSdk 24; targetSdk 36; versionCode 42; versionName '3.22'
+  defaultConfig { applicationId 'app.tilenight.friends'; minSdk 24; targetSdk 36; versionCode 43; versionName '3.23'
     // Where updates come from. -PupdateBase=http://… points a test build at a local server.
     resValue 'string', 'update_base', project.findProperty('updateBase') ?: 'https://sqiggle.vercel.app/'
     manifestPlaceholders = [cleartext: project.hasProperty('updateBase') ? 'true' : 'false'] }
@@ -16,9 +16,15 @@ android {
       if (ks['storeFile']) { storeFile rootProject.file(ks['storeFile']); storePassword ks['storePassword']; keyAlias ks['keyAlias']; keyPassword ks['keyPassword'] }
     }
   }
-  buildTypes { release { minifyEnabled false; signingConfig signingConfigs.upload } }
-  androidResources { ignoreAssetsPattern '*.apk:logo-*:get.html:get-*.webp:version.json:sw.js:manifest.webmanifest' }  // never pack the download into itself
+  // OneSignal brings more than the app uses. The shrinker leaves the rest out.
+  buildTypes { release { minifyEnabled true; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'; signingConfig signingConfigs.upload } }
+  androidResources { ignoreAssetsPattern '*.apk:logo-*:get.html:get-*.webp:version.json:sw.js:OneSignalSDKWorker.js:manifest.webmanifest' }  // never pack the download into itself
   // The web app in rackup/web is the single source for the app's screens.
   sourceSets { main { assets.srcDirs = ['../../web'] } }
   compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies {
+  // Only the notification part: its location and in-app message parts are left out on purpose. An exact version, never a range.
+  implementation 'com.onesignal:core:5.9.2'
+  implementation 'com.onesignal:notifications:5.9.2'
 }

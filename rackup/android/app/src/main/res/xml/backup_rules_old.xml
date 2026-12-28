@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The same rule for Android 11 and older. See backup_rules.xml. -->
 <full-backup-content>
-  <exclude domain="root" path="app_webview/Default/IndexedDB/"/>
+  <exclude domain="root" path="app_webview/Default/IndexedDB/"/><exclude domain="sharedpref" path="OneSignal.xml"/>
 </full-backup-content>

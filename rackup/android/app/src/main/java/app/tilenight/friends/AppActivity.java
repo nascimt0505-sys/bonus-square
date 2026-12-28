@@ -29,6 +29,7 @@ public class AppActivity extends Activity {
   private Updater updater;
   private Photos photos;
   private Voice voice;
+  private final Push.Page page = js -> runOnUiThread(() -> web.evaluateJavascript(js, null));
   private volatile String signIn = "";  // what came back from a browser sign-in, until the page takes it
 
   @Override protected void onCreate(Bundle b) {
@@ -43,6 +44,7 @@ public class AppActivity extends Activity {
     s.setMediaPlaybackRequiresUserGesture(false);  // so the opening can be heard
     updater = new Updater(this, state -> runOnUiThread(() -> web.evaluateJavascript("window.onAppUpdate&&window.onAppUpdate(" + state + ")", null)));
     web.addJavascriptInterface(new Bridge(), "Android");
+    Push.attach(page);
     photos = new Photos(this);
     voice = new Voice(this, () -> runOnUiThread(() -> web.evaluateJavascript("window.onNoVoice&&window.onNoVoice()", null)));
     // "Take photo" and "Choose photo" on the page.
@@ -92,7 +94,7 @@ public class AppActivity extends Activity {
     if (u != null && "scrabbler".equals(u.getScheme()) && u.getEncodedQuery() != null) signIn = u.getEncodedQuery();
   }
 
-  @Override protected void onDestroy() { updater.close(); voice.close(); super.onDestroy(); }
+  @Override protected void onDestroy() { Push.detach(page); updater.close(); voice.close(); super.onDestroy(); }
 
   @SuppressWarnings("deprecation")
   @Override protected void onActivityResult(int request, int result, Intent data) {
@@ -118,6 +120,11 @@ public class AppActivity extends Activity {
 
   class Bridge {
     @JavascriptInterface public String signInResult() { String s = signIn; signIn = ""; return s; }
+    // Notifications, see web/push.js. Answers come back through window.onPush.
+    @JavascriptInterface public void pushOn(String appId, boolean ask) { Push.on(AppActivity.this, appId, ask); }
+    @JavascriptInterface public void pushOff() { Push.off(); }
+    @JavascriptInterface public void pushTag(String key, String value) { Push.tag(key, value); }
+    @JavascriptInterface public String pushOpened() { return Push.takeOpened(); }
     // In-app updates. Answers come back through window.onAppUpdate.
     @JavascriptInterface public void checkUpdate() { updater.check(); }
     @JavascriptInterface public void installUpdate() { updater.install(); }

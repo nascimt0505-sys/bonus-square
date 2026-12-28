@@ -13,7 +13,7 @@ function isWord(w) {
   return words.has(w.toLowerCase());
 }
 
-export default function matches({ q, tx, need, limit, peek }) {
+export default function matches({ q, tx, need, limit, peek, tell }) {
   const SELECT = `select m.*,extract(epoch from m.created)*1000 as t0,extract(epoch from m.updated)*1000 as t1,a.username as n0,b.username as n1,a.card as c0,b.card as c1
     from matches m join users a on a.id=m.p0 join users b on b.id=m.p1`;
   const uuid = v => { need(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(v)); return v; };
@@ -54,7 +54,7 @@ export default function matches({ q, tx, need, limit, peek }) {
   async function play(user, body) {
     await limit('match-play:' + user.id, 1500, 3600);
     const id = uuid(body.id);
-    await tx(async t => {
+    const foeId = await tx(async t => {
       const [m] = await t('select *,extract(epoch from updated)*1000 as t1 from matches where id=$1 and $2 in (p0,p1) for update', [id, user.id]);
       need(m, 'gone', 404); need(!m.over, 'over', 409); need(body.n === m.turns.length, 'moved', 409);
       const me = m.p0 === user.id ? 0 : 1; let { cells, bag, racks, turns, skips, last } = m, over = null, adj = null;
@@ -87,8 +87,19 @@ export default function matches({ q, tx, need, limit, peek }) {
       }
       await t('update matches set cells=$2,bag=$3,racks=$4,turns=$5,skips=$6,last=$7,over=$8,adj=$9,cur=$10,updated=clock_timestamp() where id=$1',
         [id, cells, bag, JSON.stringify(racks), JSON.stringify(turns), skips, JSON.stringify(last), over, adj && JSON.stringify(adj), over ? m.cur : 1 - me]);
+      return me ? m.p0 : m.p1;
     });
-    return list(user, { id });
+    const r = await list(user, { id });
+    const [{ username }] = await q('select username from users where id=$1', [user.id]);
+    news(foeId, username, r.list[0], body.do);
+    return r;
+  }
+  // What the other player's phone says about the move. v is the game as the one who moved sees it.
+  function news(to, by, v, did) {
+    const open = 'match:' + v.id;
+    if (!v.over) { const t = v.turns.at(-1); return tell(to, 'turn', 'Your turn', t.kind === 'play' ? `${by} played ${t.w} for ${t.s}.` : did === 'swap' ? `${by} swapped tiles.` : `${by} passed.`, open); }
+    const s = totals(v.turns).map((n, i) => n + v.adj[i]), them = s[v.me], you = s[1 - v.me];
+    tell(to, 'turn', 'Game over', did === 'resign' ? `${by} gave up. You win!` : you > them ? `You beat ${by}, ${you} to ${them}.` : you < them ? `${by} won, ${them} to ${you}.` : `You and ${by} tied at ${you}.`, open);
   }
   // Games finished long ago are saved in both people's own histories, so the shared copy can go.
   const sweep = () => q(`delete from matches where over is not null and updated<now()-interval '90 days'`);

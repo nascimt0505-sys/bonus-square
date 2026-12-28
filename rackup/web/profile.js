@@ -197,7 +197,7 @@ $('vPlayers').addEventListener('submit',e=>{e.preventDefault();
   else if(e.target.id=='frF'){const n=$('frN').value.trim().replace(/^@/,'');if(!n)return $('frN').focus();const was=FR?.friends.length||0;
     ask('friends/add',{username:n},r=>{INV='';dropInvite();$('frN')&&($('frN').value='');feel('add');toast(r.friends.length>was?'You are friends now':'Request sent to '+n)})}});
 
-window.YOU={openSounds(){window.RU.show('players');go('sounds')},friends(){refresh();return FR?FR.friends:null},openFriends(){window.RU.show('players');go('friends')},render,reset,back,secret:()=>toast('You have a secret avatar','See',()=>{window.RU.show('players');if(me())go('avatars')}),click,stats,awards,owns,earned,news,sendCard,
+window.YOU={fresh(){frAt=0;refresh()},openSounds(){window.RU.show('players');go('sounds')},friends(){refresh();return FR?FR.friends:null},openFriends(){window.RU.show('players');go('friends')},render,reset,back,secret:()=>toast('You have a secret avatar','See',()=>{window.RU.show('players');if(me())go('avatars')}),click,stats,awards,owns,earned,news,sendCard,
   signedIn(){loadFr();frAt=0;if(!openInvite())redraw()},
   signedOut(){FR=null;frAt=0;frErr='';sent='';friend=null;put(FKEY,null);if(page=='friend')page='friends'},
   // account.js has loaded: show who is waiting, and open an invite link.

@@ -8,7 +8,7 @@
   <uses-permission android:name="${applicationId}.INSTALL_STATUS_PERMISSION"/>
   <!-- Lets the app find the phone's own voice, which reads words out loud. -->
   <queries><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent></queries>
-  <application android:label="@string/app_name" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher"
+  <application android:name=".App" android:label="@string/app_name" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher"
       android:theme="@style/AppTheme" android:allowBackup="true" android:dataExtractionRules="@xml/backup_rules" android:fullBackupContent="@xml/backup_rules_old" android:usesCleartextTraffic="${cleartext}" android:enableOnBackInvokedCallback="true">
     <activity android:name=".AppActivity" android:exported="true" android:launchMode="singleTop"
         android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|uiMode|smallestScreenSize|density"
