@@ -1,4 +1,4 @@
-/* Sqiggler's server: sign-in, and saving games to an account. The app works without it.
+/* Sqiggle's server: sign-in, and saving games to an account. The app works without it.
    Settings come from the environment, never from this public repo. See README.md. */
 import crypto from 'node:crypto';
 import pg from 'pg';
@@ -7,7 +7,7 @@ import { attachDatabasePool } from '@vercel/functions';
 import onlineGames from './matches.js';
 
 const env = process.env;
-const BASE = env.PUBLIC_URL || 'https://sqiggler.vercel.app';
+const BASE = env.PUBLIC_URL || 'https://sqiggle.vercel.app';
 const APP_ID = 'app.tilenight.friends';
 const YEAR = 365 * 864e5, TEN_MIN = 6e5;
 const MAX_ITEMS = 6000, MAX_BATCH = 200, MAX_ITEM_BYTES = 40000, MAX_BODY = 4e6;
@@ -112,7 +112,7 @@ async function whoIs(req) {
   return { id: s.user_id, tokenHash: hash(m[1]) };
 }
 
-/* ---------- email codes, sent from Sqiggler's own Gmail account ---------- */
+/* ---------- email codes, sent from Sqiggle's own Gmail account ---------- */
 const CODE_TRIES = 5;
 const canMail = () => !!(env.SMTP_URL || (env.GMAIL_USER && env.GMAIL_APP_PASSWORD));
 let mailer;
@@ -126,8 +126,8 @@ async function emailStart(req, body) {
   const code = String(crypto.randomInt(1e6)).padStart(6, '0');
   await q('insert into codes (email,code_hash,tries,expires) values ($1,$2,0,$3) on conflict (email) do update set code_hash=excluded.code_hash,tries=0,expires=excluded.expires', [email, hash(email + code), inMs(TEN_MIN)]);
   try {
-    await mail().sendMail({ from: { name: 'Sqiggler', address: env.GMAIL_USER }, to: email, subject: `${code} is your Sqiggler code`,
-      text: `Your Sqiggler sign-in code is ${code}\n\nType it into the app within 10 minutes. If you didn't ask for it, you can ignore this email. Nobody can sign in without the code, so don't share it.\n` });
+    await mail().sendMail({ from: { name: 'Sqiggle', address: env.GMAIL_USER }, to: email, subject: `${code} is your Sqiggle code`,
+      text: `Your Sqiggle sign-in code is ${code}\n\nType it into the app within 10 minutes. If you didn't ask for it, you can ignore this email. Nobody can sign in without the code, so don't share it.\n` });
   } catch (e) { console.error('email send', e.code, e.responseCode); throw new Fail(502, 'email_failed'); }
   return { ok: true };
 }
@@ -188,9 +188,9 @@ async function oauthBack(name, url) {
 function backPage(target, result) {
   const href = target === 'app' ? `intent://signin?${result}#Intent;scheme=scrabbler;package=${APP_ID};end` : `${BASE}/#signin?${result}`;
   if (target !== 'app') return { redirect: href };
-  return { html: `<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Sqiggler</title>
+  return { html: `<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Sqiggle</title>
 <style>body{margin:0;min-height:100vh;display:grid;place-content:center;gap:20px;text-align:center;padding:24px;background:#08080a;color:#f4f4f5;font:17px/1.5 system-ui}a{background:#7fcf9b;color:#0d0d10;padding:16px 28px;border-radius:16px;font-weight:700;text-decoration:none}</style>
-<p>${result.startsWith('code=') ? 'Almost done.' : 'You are not signed in yet.'}</p><a id="go" href="${href}">Return to Sqiggler</a><script>location.href=document.getElementById('go').href</script></html>` };
+<p>${result.startsWith('code=') ? 'Almost done.' : 'You are not signed in yet.'}</p><a id="go" href="${href}">Return to Sqiggle</a><script>location.href=document.getElementById('go').href</script></html>` };
 }
 async function oauthFinish(req, body) {
   await limit('fin:' + ip(req), 60, 3600);

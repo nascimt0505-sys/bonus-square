@@ -1,4 +1,4 @@
--- Sqiggler accounts and saved games. Safe to run again.
+-- Sqiggle accounts and saved games. Safe to run again.
 -- They sit in their own schema. The server logs in as scrabbler_api, which can only reach that schema
 -- (see README.md).
 create schema if not exists scrabbler;
