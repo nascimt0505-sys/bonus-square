@@ -1,9 +1,9 @@
-/* Scrabbler: a score keeper for Scrabble nights with friends.
+/* Squiggle: a score keeper for Scrabble nights with friends.
    To rename the app, change APP here, the two names in index.html, manifest.webmanifest and android strings.xml. */
 (function(){
 'use strict';
-const APP='Scrabbler',VERSION='3.11';
-const WEB_URL='https://scrabbler-app.vercel.app/',OLD_HOST='rack-up-friends.vercel.app';  // used in invites sent from the Android app
+const APP='Squiggle',VERSION='3.11';
+const WEB_URL='https://playsquiggle.vercel.app/',OLD_HOST='rack-up-friends.vercel.app',LAST_HOST='scrabbler-app.vercel.app';  // used in invites sent from the Android app
 const MIN_PLAYERS=2,MAX_PLAYERS=4;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -853,7 +853,7 @@ function openRules(){sheet(`<div class="rules"><p class="lead">Make words on the
   <h3>Tile values</h3><div>${[['1','A E I L N O R S T U'],['2','D G'],['3','B C M P'],['4','F H V W Y'],['5','K'],['8','J X'],['10','Q Z'],['0','Blank (2 in the bag)']].map(([a,b])=>`<div class="vrow"><b>${a}</b><span>${b}</span></div>`).join('')}</div></div>`,{title:'How to play and score'})}
 function openAbout(){sheet(`<div class="about"><p><b>${APP} ${VERSION}</b>. A score keeper and board game for Scrabble nights with friends, with daily puzzles.</p>
   <p><b>Privacy.</b> No ads and no tracking. You don't need an account, and without one your games and players stay on your phone.</p>
-  <p>If you <b>sign in</b>, your games, player names and settings are saved online so your other phones can have them, along with your username and email address. Your password is stored scrambled, so nobody can read it. If you use Google or Discord, your name and account number there are saved instead. They are stored with Neon, and the site runs on Vercel. Other people using the app can't see them, but whoever runs Scrabbler could. If you <b>add a friend</b>, the two of you can see each other's username, picture, level, play style, stats and awards, but not your games or the people you play with. Someone you ask sees your username, picture and level. If you <b>play a friend online</b>, that game is kept online too, and the two of you see its board, words and scores, but never each other's tiles. <b>Delete account</b> in Settings removes all of it at once.</p>
+  <p>If you <b>sign in</b>, your games, player names and settings are saved online so your other phones can have them, along with your username and email address. Your password is stored scrambled, so nobody can read it. If you use Google or Discord, your name and account number there are saved instead. They are stored with Neon, and the site runs on Vercel. Other people using the app can't see them, but whoever runs Squiggle could. If you <b>add a friend</b>, the two of you can see each other's username, picture, level, play style, stats and awards, but not your games or the people you play with. Someone you ask sees your username, picture and level. If you <b>play a friend online</b>, that game is kept online too, and the two of you see its board, words and scores, but never each other's tiles. <b>Delete account</b> in Settings removes all of it at once.</p>
   <p>If you choose <b>Share live</b> or <b>Join a friend's game</b>, the game's player names and scores go through a free public relay server (HiveMQ or EMQX) under a random 6-letter code, so friends with the code can see them. Board photos are never saved online or sent anywhere unless you share one. The Android app looks for updates on ${new URL(WEB_URL).host} when you open it, which you can turn off in Settings. Nothing else is sent.</p>
   <p><b>Credits.</b> Word list: ENABLE (public domain). The computer players' vocabulary and the common words in puzzles come from SCOWL, copyright 2000-2016 by Kevin Atkinson, used with permission and provided as is without warranty. Definitions: Open English WordNet (CC BY 4.0). Pronunciations: CMU Pronouncing Dictionary, copyright 1993-2015 Carnegie Mellon University, used under its open licence, which comes with the app in saydata.js. Fonts: Manrope and JetBrains Mono (SIL Open Font License).</p>
   <p class="note">Scrabble® is a trademark of Hasbro, Inc. in the US and Canada and of Mattel elsewhere. ${APP} is an unofficial fan-made app and is not affiliated with or endorsed by them.</p></div>`,{title:'About'})}
@@ -976,6 +976,8 @@ addEventListener('keydown',e=>{if(e.key=='Escape')window.backPress()});
 function boot(){checkWide();applyLook();load();const hash=location.hash||'';
   // Someone new on the old web address goes straight to the new one; anyone with saved games gets a button on Home.
   if(location.hostname==OLD_HOST&&!DB.games.length&&!DB.profiles.length&&!matchMedia('(display-mode: standalone)').matches)return location.replace(WEB_URL+hash);
+  // The address before this one still works in full for anyone who has used it. Someone new to it goes to the current one.
+  if(location.hostname==LAST_HOST&&!hash.startsWith('#signin')&&!['ru-set','ru-puz','ru-acct','ru-signin','ru-matches'].some(k=>localStorage.getItem(k))&&!DB.games.length&&!DB.profiles.length&&!matchMedia('(display-mode: standalone)').matches)return location.replace(WEB_URL+hash);
   const cur=DB.games.find(g=>g.id==DB.curId&&!g.S.end);if(cur)G=cur;
   const m=/[#&]join=([A-Za-z0-9]{6})/.exec(hash);
   show(cur?'game':'home');

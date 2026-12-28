@@ -364,7 +364,7 @@ function finish(how){st.done=how;st.on=today();fresh=true;keep();
 function press(k){if(!cur)return;if(st.done&&!(cur.more&&st.done==1)&&k!='list')return;anim='';if(cur.press(k,pz,st)===false)return;keep();render();anim=''}
 function result(){const e=cur.end(pz,st),l=gamesOn(day),i=l.indexOf(cur),next=[...l.slice(i+1),...l.slice(0,i)].find(g=>!best(g,day)?.done);
   return `<div class="glass pz-end${fresh?' in':''}" role="status"><b>${e.t}</b><p class="note">${e.n}</p>${e.def?`<button type="button" class="link" data-pz="def" data-w="${e.def}">What does it mean?</button>`:''}<div class="acts">${`<button type="button" class="glass" data-pz="share">Share</button>`}${next?`<button type="button" class="pri" data-pz="go" data-id="${next.id}">Next: ${next.name}</button>`:`<button type="button" class="pri" data-pz="hub">All puzzles</button>`}</div></div>`}
-async function share(){const t=`Scrabbler ${cur.name}, ${dateOf(slot(cur,day))}: ${cur.end(pz,st).share}`;
+async function share(){const t=`Squiggle ${cur.name}, ${dateOf(slot(cur,day))}: ${cur.end(pz,st).share}`;
   if(window.Android?.share)return window.Android.share(t);
   if(navigator.share)try{return await navigator.share({text:t})}catch(e){if(e.name=='AbortError')return}
   try{await navigator.clipboard.writeText(t);say('Copied. Paste it to a friend')}catch(_){nope('Could not copy it')}}
@@ -375,7 +375,7 @@ const doneCount=n=>dailyOn(n).filter(g=>best(g,n)?.done).length;
 function hub(){const d=doneCount(day),s=streak(),t=today();
   return [`<header class="hero pz-h"><div class="row"><div class="mono">${day==t?'Today':day==t-1?'Yesterday':'Earlier'}</div><span class="pz-d"><button type="button" class="ib" data-pz="day" data-d="-1" aria-label="Earlier day"${day<=t-BACK?' disabled':''}>${svg(BACKI)}</button><button type="button" class="ib" data-pz="day" data-d="1" aria-label="Later day"${day>=t?' disabled':''}>${svg('<path d="M9 5l7 7-7 7"/>')}</button></span></div><h1>${day==t?'Puzzles':dateOf(day)}</h1><p>${d} of ${dailyOn(day).length} done${s?` · ${s}-day streak`:''}</p></header>`,
     `<div class="glass pz-g">${gamesOn(day).map(g=>{const b=best(g,day);return `<button type="button" class="pz-c" data-pz="go" data-id="${g.id}" style="--pc:${g.c}"><span class="pz-i">${svg(g.icon)}</span><span class="pz-n"><b>${g.name}</b><small>${g.sub}</small></span><span class="pz-s${b?.done==1?' ok':''}">${b?.done==1?svg(TICK)+'Done':b?.done?'Finished':b?'Continue':'Play'}</span></button>`}).join('')}</div>`,
-    `<p class="fine">New puzzles every day, and the last ${BACK} days stay open. They work without internet, and your friends get the same ones. These are Scrabbler's own puzzles, not from any newspaper.</p>`]}
+    `<p class="fine">New puzzles every day, and the last ${BACK} days stay open. They work without internet, and your friends get the same ones. These are Squiggle's own puzzles, not from any newspaper.</p>`]}
 // The clock in the title, for people who want it. It stops counting a minute after the last tap, as the saved time does.
 const tick=()=>opt('pzClock')&&(st.ms||!st.done)?' · '+clock((st.ms||0)+(st.done?0:Math.min(now()-seen,6e4))):'';
 setInterval(()=>{if(cur&&!st.done&&!$('vPuzzles').hidden&&$('pzT'))$('pzT').textContent=tick()},1000);

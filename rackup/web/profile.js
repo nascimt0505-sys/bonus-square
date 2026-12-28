@@ -165,7 +165,7 @@ let INV='';
 function openInvite(){const v=INV||localInvite();if(!v)return false;if(window.ACCT?.me)dropInvite();window.RU.show('players');INV=v;go('friends');return true}
 function localInvite(){try{const v=localStorage.getItem(IKEY);return v&&/^[\w.]{3,20}$/.test(v)?v:''}catch(_){return ''}}
 const dropInvite=()=>{try{localStorage.removeItem(IKEY)}catch(_){}};
-async function shareInvite(){const u=window.ACCT.me.username,t=`Add me on Scrabbler. My username is ${u}\n${K.WEB_URL}#friend=${u}`;
+async function shareInvite(){const u=window.ACCT.me.username,t=`Add me on Squiggle. My username is ${u}\n${K.WEB_URL}#friend=${u}`;
   if(window.Android?.share)window.Android.share(t);else if(navigator.share)navigator.share({text:t}).catch(()=>{});else try{await navigator.clipboard.writeText(t);toast('Invite copied')}catch(_){toast('Your username is '+u)}}
 
 function render(){const p=me();let o;

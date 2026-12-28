@@ -6,6 +6,7 @@
 set -e
 cd "$(dirname "$0")"
 (cd android && gradle --no-daemon -q $GRADLE_ARGS assembleRelease)
+# The app's older names stay as download addresses: installed apps and links friends have point at them.
 for n in Scrabbler Scrabbled RackUp; do cp android/app/build/outputs/apk/release/app-release.apk "web/$n.apk"; done
 # version.json is what "Check for updates" in the app reads.
 python3 - "$@" <<'PY'
