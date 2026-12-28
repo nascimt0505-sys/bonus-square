@@ -239,14 +239,14 @@ function render(enter){const el=$('v'+view[0].toUpperCase()+view.slice(1));el.en
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;if(b.dataset.tab=='new')return openSetup();closeSheets();window.PUZ?.reset();feel('tab',ORDER.indexOf(b.dataset.tab));show(b.dataset.tab)});
 const stag=(html,i)=>/^<\w+[^>]*?\sstyle="/.test(html)?html.replace(/^(<\w+[^>]*?\sstyle=")/,`$1--i:${i};`):html.replace(/^<(\w+)/,`<$1 style="--i:${i}"`);
 
-/* home: the open game first, one way to start a game, then a line each for the tools, today's puzzles, wins and the last game */
+/* home: the open game or a way to start one, then a line each for the tools, today's puzzles, wins and the last game */
 function greeting(){const h=new Date().getHours(),me=DB.profiles.find(p=>p.me)?.name;return h<5?'Late night game?':(h<12?'Good morning':h<18?'Good afternoon':'Good evening')+(me?', '+esc(me):'')}
 // An open game as a race: one bar per player, leader first, each as long as their share of the leader's score.
 const laneHTML=(av,name,col,w,v)=>`<span class="lane" style="--c:${col};--w:${w.toFixed(1)}%">${av}<span class="who">${esc(name)}</span><span class="track"><i></i></span><b class="num">${v}</b></span>`;
 function raceHTML(g){const r=ranking(g);return `<div class="race">${r.o.map(i=>laneHTML(gAv(g,i,'sm'),g.S.players[i],pcol(g,i),r.best>0?Math.max(0,r.t[i]/r.best*100):0,r.t[i])).join('')}</div>`}
 const turnOf=g=>(!g.remote&&prof(g.S.pids[g.S.cur])?.me?'Your':esc(g.S.players[g.S.cur])+"'s")+' turn';
 const openCard=(g,attr,title,small,go)=>`<button type="button" class="cont" ${attr}><div class="now">${gAv(g,g.S.end?ranking(g).w[0]:g.S.cur)}<span class="gtx"><b>${title}</b><small>${small}</small></span><span class="goto">${go}</span></div>${raceHTML(g)}</button>`;
-const newBtn=pri=>`<button type="button" class="big ${pri?'pri':'glass'} newg" data-new>${ico('plus')}New game</button>`;
+const newBtn=()=>`<button type="button" class="big pri newg" data-new>${ico('plus')}New game</button>`;
 const RACK=[['S',1],['Q',10],['I',1],['G',2],['G',2],['L',1],['E',1]];
 // Today's puzzles as one line: how many are done, and the way to all of them.
 function dailyHTML(){const {of,done}=window.PUZ.home(),s=window.PUZ.streak();if(!of)return '';
@@ -259,8 +259,8 @@ function renderHome(){
   if(guest)add(openCard(guest,'id="contLive"',guest.S.end?'Game over':turnOf(guest),`<span class="live-dot"></span>Live · ${esc(NET.code)}`,'Watch'));
   if(cur)add(openCard(cur,`data-open="${cur.id}"`,turnOf(cur),(NET.role=='host'&&NET.rg&&NET.rg.id==cur.id?'<span class="live-dot"></span>Live · ':'')+roundLabel(cur),'Continue'));
   const onl=window.ONLINE?.home();if(onl){add('<div class="sec"><span class="mono">Online with friends</span></div>');add(onl)}
-  if(gs.length||guest||onl)add(newBtn(!cur&&!guest));
-  else add(`<div class="glass first"><div class="rack7" aria-hidden="true">${RACK.map(([c,n])=>`<i class="ltile">${c}<sub>${n}</sub></i>`).join('')}</div><b>Ready for a game?</b><p class="note">Keep score for the board on your table, or play right here against a friend or the computer.</p>${newBtn(true)}</div>`);
+  if(gs.length||guest||onl){if(!cur&&!guest)add(newBtn())} // with a game open, + in the bar starts another
+  else add(`<div class="glass first"><div class="rack7" aria-hidden="true">${RACK.map(([c,n])=>`<i class="ltile">${c}<sub>${n}</sub></i>`).join('')}</div><b>Ready for a game?</b><p class="note">Keep score for the board on your table, or play right here against a friend or the computer.</p>${newBtn()}</div>`);
   add(`<div class="quick"><button type="button" id="joinBtn">${ico('link')}<span>Join</span></button>${[['words','book','Word check'],['pick','pick',"Who's first"]].map(([k,ic,l])=>`<button type="button" data-tool="${k}">${ico(ic)}<span>${l}</span></button>`).join('')}</div>`);
   const pz=dailyHTML();if(pz)add(pz);
   const lb=leaderboard(),most=lb.rows[0]?.w;
