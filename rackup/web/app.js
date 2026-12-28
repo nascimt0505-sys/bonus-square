@@ -2,7 +2,7 @@
    To rename the app, change APP here, the two names in index.html, manifest.webmanifest and android strings.xml. */
 (function(){
 'use strict';
-const APP='Sqiggler',VERSION='3.16';
+const APP='Sqiggler',VERSION='3.17';
 const WEB_URL='https://sqiggler.vercel.app/',OLD_HOST='rack-up-friends.vercel.app',PAST_HOSTS=['scrabbler-app.vercel.app','playsquiggle.vercel.app'];  // used in invites sent from the Android app
 const MIN_PLAYERS=2,MAX_PLAYERS=4;
 const $=id=>document.getElementById(id);
@@ -83,7 +83,7 @@ const myTheme=k=>k==set.theme||LOOKS.some(l=>l[1].theme==k&&myLook(l))||!LOOKS.s
 
 /* ---------- settings ---------- */
 const SKEY='ru-set',DBKEY='ru-v1';
-const DEF={dv:2,mode:'dark',theme:'dusk',accent:'sage',hue:200,font:'modern',numw:'light',corner:'round',card:'line',size:'m',confetti:true,board:true,crown:true,alerts:true,bingo:true,racks:true,glow:true,motion:'full',lay:'tiles',kp:'m',hand:'right',ko:'phone',timer:0,sound:true,vol:'mid',pitch:'mid',echo:'mid',sn_touch:'same',sn_keys:'same',sn_tiles:'same',sn_score:'same',sn_puzzle:'same',sn_clock:'same',sn_end:'same',buzz:true,force:'mid',wake:true,zoomin:true,sq:'soft',tile:'maple',conf:'mix',crownk:'gold',pack:'wood',g1:225,g2:320,grich:'mid',gflip:false,fill:'mid',edge:'auto',space:'mid',keys:'tile',bar:'auto',bhelp:99,barr:false,bmean:true,...window.PUZ.defaults};
+const DEF={dv:2,mode:'dark',theme:'dusk',accent:'sage',hue:200,font:'modern',numw:'light',corner:'round',card:'line',size:'m',confetti:true,board:true,crown:true,alerts:true,bingo:true,racks:true,glow:true,motion:'full',lay:'tiles',kp:'m',hand:'right',ko:'phone',timer:0,sound:true,vol:'mid',pitch:'mid',echo:'mid',sn_touch:'same',sn_keys:'same',sn_tiles:'same',sn_score:'same',sn_puzzle:'same',sn_clock:'same',sn_end:'same',sn_hello:'same',intro:true,buzz:true,force:'mid',wake:true,zoomin:true,sq:'soft',tile:'maple',conf:'mix',crownk:'gold',pack:'wood',g1:225,g2:320,grich:'mid',gflip:false,fill:'mid',edge:'auto',space:'mid',keys:'tile',bar:'auto',bhelp:99,barr:false,bmean:true,...window.PUZ.defaults};
 // Dusk became the default in 2.1. Settings from before that have no dv: if they still had the old default look, they move to Dusk once.
 const newLook=o=>{if(o.taps===false)o.sn_touch??='off',o.sn_keys??='off';delete o.taps;// one switch for all touches, until 3.16
   if(!o.dv){o.dv=2;const [d]=LOOKS,c=LOOKS.find(l=>l[0]=='Classic');if(Object.keys(c[1]).every(k=>(o[k]??c[1][k])==c[1][k]))Object.assign(o,d[1]);else o.corner??='soft',o.theme??='classic'}return o};
@@ -184,8 +184,9 @@ function springBack(){const b=held;held=null;if(!b||b.isConnected||!motionOK())r
   n.animate([{scale:.93},{scale:1.025,offset:.5},{scale:1}],{duration:230,easing:'ease-out'})}
 const oops=t=>{toast(t);feel('err')};
 // One piece of confetti, drawn around 0,0. r is its size.
+const WIGGLY=/^(squig|sqig|wrigg|wigg|snak|worm|eel)/i;// Easter egg: these words can't sit still in Word check
 const PIECES={
-  mix(x,r){x.fillRect(-r,-r/2,r*2,r)},gold(x,r){x.fillRect(-r,-r/2,r*2,r)},
+  mix(x,r,ch){ch=='I'?PIECES.ribbon(x,r):x.fillRect(-r,-r/2,r*2,r)},gold(x,r){x.fillRect(-r,-r/2,r*2,r)},
   dots(x,r){x.beginPath();x.arc(0,0,r*.8,0,7);x.fill()},
   ribbon(x,r){x.beginPath();x.moveTo(-r*2,0);x.bezierCurveTo(-r,-r*1.6,r,r*1.6,r*2,0);x.lineWidth=r*.55;x.strokeStyle=x.fillStyle;x.stroke()},
   stars(x,r){x.beginPath();for(let i=0;i<10;i++){const q=i%2?r*.55:r*1.35,a=i*Math.PI/5;x.lineTo(Math.sin(a)*q,-Math.cos(a)*q)}x.fill()},
@@ -318,7 +319,7 @@ const SETPAGES={
   feel:['Vibration and motion','buzz',()=>(canBuzz()?'Vibration '+(set.buzz?'on':'off')+' · ':'')+(set.motion=='full'?'Full':'Reduced')+' animations']};
 /* Sounds: one set for everything, and any group can have another one or be silent. feel.js says what belongs to each group. */
 const VOLS=[['low','Quiet'],['mid','Medium'],['high','Loud']];
-const GROUPS=[['touch','Buttons and menus'],['keys','Number and letter keys'],['tiles','Letter tiles'],['score','Scores'],['puzzle','Puzzles'],['clock','Your turn and timer'],['end','Start and end of a game']];
+const GROUPS=[['touch','Buttons and menus'],['keys','Number and letter keys'],['tiles','Letter tiles'],['score','Scores'],['puzzle','Puzzles'],['clock','Your turn and timer'],['end','Start and end of a game'],['hello','Opening the app']];
 const packName=id=>window.ART.pick(window.ART.sounds,id)[1];
 const myPacks=()=>window.ART.sounds.filter(x=>!x[2]||x[0]==set.pack||window.YOU?.owns('sounds',x[0])).map(x=>[x[0],x[1]]);
 const packList=()=>{const all=myPacks(),left=window.ART.sounds.length-all.length;return fold('pack','Sound set','',packName(set.pack),()=>seg('pack',all)+(left?`<button type="button" class="sr more" id="sPacks"><span><small>${left} more to earn on your You page</small></span><span class="go">›</span></button>`:''))};
@@ -390,6 +391,7 @@ const PAGEHTML={
   feel:()=>[ssec('Vibration'),`<div class="glass set">${srow('Vibration',canBuzz()?'':'Not available in this browser',canBuzz()?tg('buzz','Vibration'):'')}
       ${canBuzz()&&set.buzz?pickrow('force','Strength','',[['soft','Gentle'],['mid','Medium'],['firm','Strong']]):''}</div>`,
     ssec('Motion'),`<div class="glass set">${pickrow('motion','Animations','',[['full','Full'],['reduced','Reduced']])}
+      ${srow('Squiggle when the app opens','',tg('intro','Squiggle when the app opens'))}
       ${srow('Confetti for the winner','',tg('confetti','Confetti'))}</div>`]};
 const KEYLAY=[['qwerty','Qwerty'],['azerty','Azerty'],['qwertz','Qwertz'],['abc','A to Z']];
 const slideVal=k=>k=='kh'&&!KB.kh?'Automatic':k!='kh'&&!KB[k]?'Normal':(k!='kh'&&KB[k]>0?'+':'')+KB[k];
@@ -412,13 +414,16 @@ function renderSettings(still){const pg=SETPAGES[setPage];
     window.Android?.checkUpdate?ssec('Updates')+`<div class="glass set">${golink('sUpdate','Check for updates',AVAIL&&!AVAIL.web?`<span style="color:var(--acc)">Version ${esc(AVAIL.name)} is ready</span>`:`You have version ${VERSION}`)}${srow('Tell me about updates','When you open the app',tg('alerts','Tell me about updates'))}</div>`:'',
     ssec('Games and help'),
     `<div class="glass set">${golink('sShare',`Share ${APP}`,'For Android, iPhone and computers')}${golink('sJoin',"Join a friend's game",'Watch live scores with a code')}${golink('sBackup','Back up or restore','Move games to a new phone')}${golink('sRules','How to play and score')}${golink('sAbout','About and privacy')}${golink('sReset','Reset settings')}</div>`,
-    `<p class="fine">${APP} ${VERSION} · made for Sqigglers</p>`];
+    `<p class="fine" id="sVer">${APP} ${VERSION} · made for Sqigglers</p>`];
   $('vSettings').innerHTML=`<div class="stagger${still===true?' still':''}">`+parts.filter(Boolean).map(stag).join('')+`</div>`+(setPage=='keys'?keysPreview():'');
   R.toggleAttribute('data-keyset',setPage=='keys');if(setPage=='keys'&&!KB.kh){const e=$('s-kh');if(e)e.value=autoKey()}}
 let setFrom='';// where Settings was opened from, when that was an open puzzle
 function openSettingsAt(k,row=''){closeSheets();const from=view;if(from=='game')window.BOARD.leave();show('settings');setFrom=from=='puzzles'||(from=='game'&&G)?from:'';goSetPage(k);if(row){openRow=row;renderSettings(true);document.querySelector('.fold.open')?.scrollIntoView({block:'center'})}}
 function goSetPage(k){if(!k&&setFrom){const v=setFrom;setFrom='';return show(v)}if(k)setTop=scrollY;face(k?1:-1);setPage=k;tryText='';openRow=lookTab='';render(true);scrollTo?.(0,k?0:setTop)}
-$('vSettings').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,k=b.closest('[data-opt]')?.dataset.opt;
+// Easter egg: five quick taps on the version
+let eggN=0,eggT=0;
+$('vSettings').addEventListener('click',e=>{if(e.target.id=='sVer'){eggN=now()-eggT<700?eggN+1:1;eggT=now();if(eggN==5&&motionOK()){eggN=0;HELLO.wander(set)}return}
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset,k=b.closest('[data-opt]')?.dataset.opt;
   const open={sShare:openShare,sJoin:openJoin,sBackup:openBackup,sRules:openRules,sAbout:openAbout,sUpdate:()=>openUpdate(),sAcct:()=>window.ACCT.open()}[b.id];if(open)return open()
   if(d.page)return goSetPage(d.page);if(b.id=='sBack'){feel('close');return setPage?goSetPage(''):show(upTo)}
   if(d.fold){openRow=openRow==d.fold?'':d.fold;renderSettings(true);document.querySelector('.fold.open>.in')?.classList.add('opening');return}
@@ -837,7 +842,7 @@ function dsearch(){const el=$('dq');if(!el)return;const q=el.value.toLowerCase()
   if(!q){$('dres').innerHTML='';$('ddef').innerHTML='';$('dlist').innerHTML='';return}if(!WL){$('dres').innerHTML='<span class="note">Loading word list…</span>';return getWords()}
   if(q.includes('?')){const re=new RegExp('^'+q.replace(/\?/g,'[a-z]')+'$'),m=WL.filter(w=>w.length==q.length&&re.test(w));$('ddef').innerHTML='';$('dres').innerHTML=`<span class="verdict">${m.length?m.length+' match'+(m.length==1?'':'es'):'No matches'}</span>`;$('dlist').innerHTML=chips(m,120,'Matching words');return}
   const ok=WS.has(q),pts=[...q.toUpperCase()].reduce((a,c)=>a+LV[c],0);$('ddef').innerHTML=ok?sayHTML(q)+defHTML(q):'';
-  $('dres').innerHTML=`${ok?`<span class="word" aria-hidden="true">${[...q.toUpperCase()].map(c=>`<i class="ltile">${c}<sub>${LV[c]}</sub></i>`).join('')}</span>`:''}<span class="verdict ${ok?'ok':'no'}">${q.toUpperCase()} ${ok?'is a valid word':'is not in the list'}</span>${ok?`<span class="pts">${pts} pts before bonuses</span>`:''}`;
+  $('dres').innerHTML=`${ok?`<span class="word${WIGGLY.test(q)?' wiggly':''}" aria-hidden="true">${[...q.toUpperCase()].map(c=>`<i class="ltile">${c}<sub>${LV[c]}</sub></i>`).join('')}</span>`:''}<span class="verdict ${ok?'ok':'no'}">${q.toUpperCase()} ${ok?'is a valid word':'is not in the list'}</span>${ok?`<span class="pts">${pts} pts before bonuses</span>`:''}`;
   const i=lower(WL,q),st=[];for(let j=i;j<WL.length&&WL[j].startsWith(q)&&st.length<500;j++)if(WL[j]!==q)st.push(WL[j]);$('dlist').innerHTML=q.length>1?chips(st,60,'Starting with '+q.toUpperCase()):''}
 function openWords(word){const w=sheet(`<form id="dictForm" autocomplete="off" role="search"><input type="search" id="dq" placeholder="Type a word" aria-label="Word to check" autocapitalize="characters" spellcheck="false" enterkeyhint="search"></form>
   <p class="note" style="margin:8px 6px 0">Use ? for an unknown letter, like Q?</p><div id="dres" aria-live="polite"></div><div id="ddef"></div><div id="dlist"></div>
@@ -1012,5 +1017,5 @@ const kit={get KB(){return KB},openSettingsAt,meaning,get defsIn(){return !!DF},
   // Redraws after games arrive from another phone. If the open game changed, drop the half-typed score, since it may belong to a turn already played.
   refresh(ids){if(G&&!G.remote&&ids.has(G.id)&&mode!='turn'||G&&ids.has(G.id)&&draft){mode='turn';draft='';bingo=false}refreshBehind();if(NET.role=='host'&&ids.has(NET.rg?.id))publishState()}};
 window.RU={kit,get DB(){return DB},get G(){return G},openGame,NET,get set(){return set},key,act,show,openSetup,openTool,openHost,join,startHost,newGame,ranking,totals};
-boot();
+boot();HELLO.start(set,APP,()=>{if(view=='home')render(true)});
 })();

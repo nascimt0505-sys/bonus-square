@@ -39,6 +39,7 @@ public class MainActivity extends Activity {
     s.setJavaScriptEnabled(true);
     s.setDomStorageEnabled(true);
     s.setAllowFileAccess(true);
+    s.setMediaPlaybackRequiresUserGesture(false);  // so the opening can be heard
     updater = new Updater(this, state -> runOnUiThread(() -> web.evaluateJavascript("window.onAppUpdate&&window.onAppUpdate(" + state + ")", null)));
     web.addJavascriptInterface(new Bridge(), "Android");
     photos = new Photos(this);

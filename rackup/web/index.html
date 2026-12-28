@@ -13,13 +13,15 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<script>try{const l=JSON.parse(localStorage.getItem('ru-look')),r=document.documentElement;r.style.cssText=l.css;Object.assign(r.dataset,l.data)}catch(e){}</script>
+<script>try{const l=JSON.parse(localStorage.getItem('ru-look')),r=document.documentElement;r.style.cssText=l.css;Object.assign(r.dataset,l.data)}catch(e){}
+try{const s=JSON.parse(localStorage.getItem('ru-set')||'{}');if(s.intro!==false&&s.motion!='reduced'&&!location.hash&&!sessionStorage.getItem('ru-hi')&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('hello');sessionStorage.setItem('ru-hi',1)}catch(e){}</script>
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="board.css">
 <link rel="stylesheet" href="puzzles.css">
 <link rel="stylesheet" href="quiz.css">
 </head>
 <body>
+<div id="hello" aria-hidden="true"></div>
 <div class="app" id="app">
   <section id="vHome" class="view" hidden></section>
   <section id="vStats" class="view" hidden></section>
@@ -40,6 +42,7 @@
 <script src="net.js"></script>
 <script src="art.js"></script>
 <script src="feel.js"></script>
+<script src="hello.js"></script>
 <script src="engine.js"></script>
 <script src="board.js"></script>
 <script src="puzdata.js"></script>
