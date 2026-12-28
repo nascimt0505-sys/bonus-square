@@ -51,19 +51,25 @@ const metres=a=>a.m??a.p*10,total=s=>s.a.reduce((t,a)=>t+a.p,0),height=(l,top)=>
 const left=s=>s.tm?Math.max(0,s.tm*1000-(now()-s.t0)):0,num0=n=>Math.round(n).toLocaleString('en-US');
 const kind=a=>a.k??(a.p>=90?5:a.p>=60?4:a.p>=30?3:a.p>0?1:0);// rounds saved before 3.13 have no k
 let moved=false;// true for the one drawing in which the scene should travel
-const scene=(g,s)=>{const b=height(s.a,g.top),a=s.show&&moved?height(s.a.slice(0,-1),g.top)-(s.a.at(-1).s||0):b,r=rng(g.id),play=!s.done;
+const scene=(g,s)=>{const b=height(s.a,g.top),a=s.show&&moved?height(s.a.slice(0,-1),g.top)-(s.a.at(-1).s||0):b,play=!s.done;
   if(moved&&a!=b)setTimeout(()=>count(Math.max(0,a),b));moved=false;
-  return `<div class="qz-w ${g.up?'up':'down'}" style="--a:${Math.max(0,a)};--b:${b};--top:${g.top}"><div class="qz-sea" id="qzSea">${range(26).map(()=>`<i style="left:${r.int(100)}%;top:${r.int(98)}%;--s:${(.5+r()).toFixed(2)}"></i>`).join('')}${g.marks.map(([m,t])=>`<span style="--m:${m}">${t}<small>${num0(m)} m</small></span>`).join('')}</div>
-    <span class="qz-me${s.show&&b!=a?b>a==!!g.up?' rise':' sink':''}">${g.me}</span><b class="qz-h"><span id="qzM">${num0(b)}</span> m</b><small class="qz-u">${g.where}</small>
-    <div class="qz-s" role="img" aria-label="Round ${Math.min(s.i+1,ROUNDS)} of ${ROUNDS}">${range(ROUNDS).map(i=>`<i class="${s.a[i]?'k'+kind(s.a[i])+(s.a[i].g?' g':''):play&&i==s.i?'on':''}"></i>`).join('')}</div></div>`};
+  return view(g,a,b,play||s.done,s.show&&b!=a?b>a==!!g.up?' rise':' sink':'',`<div class="qz-s" role="img" aria-label="Round ${Math.min(s.i+1,ROUNDS)} of ${ROUNDS}">${range(ROUNDS).map(i=>`<i class="${s.a[i]?'k'+kind(s.a[i])+(s.a[i].g?' g':''):play&&i==s.i?'on':''}"></i>`).join('')}</div><div class="qz-h"><b><span id="qzM">${num0(b)}</span> m</b> <small>${g.where}</small></div>`)};
+// The sea or sky fills the whole screen, behind everything. On top of it the progress, then a gap where you float; place() lines the two up.
+const view=(g,a,b,marks,how,top)=>{const r=rng(g.id);return `<div class="qz-w ${g.up?'up':'down'}" id="qzW" style="--a:${Math.max(0,a)};--b:${b};--top:${g.top}" aria-hidden="true"><div class="qz-cam"><div class="qz-sea qz-wat">${range(60).map(()=>`<i style="left:${r.int(100)}%;top:${r.int(98)}%;--s:${(.5+r()).toFixed(2)}"></i>`).join('')}</div></div>${marks?`<div class="qz-ms"><div class="qz-cam"><div class="qz-sea">${g.marks.map(([m,t])=>`<span style="--m:${m}">${t}<small>${num0(m)} m</small></span>`).join('')}</div></div></div>`:''}<div class="qz-dim"></div></div>
+    <div class="qz-top">${top}</div><div class="qz-gap qz-cam ${g.up?'up':'down'}" id="qzGap"><span class="qz-me${how}" style="animation-delay:-${now()%6000}ms">${g.me}</span></div>`};
+let eye=null;// how far down the screen you float, from the last drawing
+function place(){const w=$('qzW'),p=$('qzGap');if(!w||!p){eye=null;return}const box=$('vPuzzles');box.style.setProperty('--dy','0px');// or the last move would be measured too
+  const W=w.getBoundingClientRect(),P=p.getBoundingClientRect(),z=w.offsetHeight/W.height||1,y=(P.top+P.height/2-W.top)*z;
+  const v={eye:y,hi:(P.top-W.top)*z,low:(P.bottom-W.top)*z,dy:eye==null?0:eye-y};for(const k in v)box.style.setProperty('--'+k,v[k].toFixed(1)+'px');eye=y}
+window.addEventListener?.('resize',()=>{if($('qzW')){place();$('vPuzzles').style.setProperty('--dy','0px')}});
 // The number runs along while the scene travels
 function count(a,b){if(document.documentElement.dataset.motion=='reduced'||matchMedia('(prefers-reduced-motion: reduce)').matches)return;const t0=performance.now(),f=t=>{const e=$('qzM');if(!e)return;const x=Math.min(1,(t-t0)/1300),y=1-(1-x)**3;e.textContent=num0(a+(b-a)*y);if(x<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
-const quiz=g=>({letters:true,digits:true,from:20814,...g,
+const quiz=g=>({letters:true,digits:true,full:true,from:20814,...g,shown:place,open(){eye=null},
   start(p){return {i:-1,tm:0,t0:0,v:'',a:[],show:false,q:p.q,gold:p.gold,n:GAME}},
   html(p,s){
     if(!s.done&&s.n!=GAME)Object.assign(s,{i:-1,a:[],show:false,v:'',q:p.q,gold:p.gold,n:GAME});// a round begun under the old rules starts again
     if(s.done)return `<div class="qz">${scene(g,s)}<div class="qz-r">${s.a.map((a,i)=>`<details><summary><i class="qz-d k${kind(a)}">${a.p}</i><span><small>${esc(g.ask(s.q[i]))}</small><b>${a.w?esc(a.w):'No answer'}${a.v?` <em>${esc(a.v)}</em>`:''}</b></span>${svg('<path d="M6 9.500l6 6 6-6"/>')}</summary><p>${g.reveal(s.q[i],a)}</p></details>`).join('')}</div></div>`;
-    if(s.i<0)return `<div class="qz qz-0"><div class="qz-w ${g.up?'up':'down'}" style="--a:0;--b:0;--top:${g.top}"><div class="qz-sea"></div><span class="qz-me">${g.me}</span></div><h2>${g.lead}</h2><p class="note">${g.intro}</p></div>`;
+    if(s.i<0)return `<div class="qz qz-0">${view(g,0,0,false,'','')}<h2>${g.lead}</h2><p class="note">${g.intro}</p></div>`;
     const a=s.a[s.i],q=s.q[s.i];
     return `<div class="qz${s.show?' shown':''}">${scene(g,s)}<div class="qz-t"${s.tm&&!s.show?'':' hidden'}><i id="qzBar"></i></div><p class="qz-q">${g.title(q)}</p>${s.show?`<div class="qz-a pop k${kind(a)}"><i class="qz-d k${kind(a)}">${a.p?'+'+a.p:0}</i><div><em>${a.t}</em><b>${a.w?esc(a.w):s.late?'Out of time':'Skipped'}</b><span>${esc(a.note)}</span>${a.f?`<small>Fixed from ${esc(a.f).toUpperCase()}</small>`:''}</div></div>${g.after(q,a)}`
       :`<div class="qz-v" id="qzV" aria-live="polite">${g.numeric(q)?typed(s.v):esc(s.v).toUpperCase()}${s.v?'':'<span>'+(g.numeric(q)?'Type a number':'Type your answer')+'</span>'}${g.unit(q)?`<small>${g.unit(q)}</small>`:''}</div><div class="qz-c">${(s.m||g.chips(q,s.v)).map(x=>`<button type="button" class="glass" data-k="pick:${esc(x)}">${esc(x)}</button>`).join('')}</div>`}</div>`},
@@ -73,7 +79,7 @@ const quiz=g=>({letters:true,digits:true,from:20814,...g,
     return g.numeric(s.q[s.i])?`<div class="qz-n">${['1','2','3','del','4','5','6','k','7','8','9','m','.','0','b'].map(k=>k=='del'?btn(k,'⌫','glass',' aria-label="Delete"'):SUFFIX[k]?btn(k,k.toUpperCase(),'glass sf',` aria-label="${SUFFIX[k][1]}"`):btn(k,k)).join('')}${btn('enter',g.enter,'pri')}</div><button type="button" class="link fs-g" data-k="skip">Skip and see the answer</button>`
       :`${keyboard({enter:true})}<button type="button" class="link fs-g" data-k="skip">Skip this one</button>`},
   press(k,p,s){
-    if(s.i<0){if(k=='go'||k=='enter'){s.tm=opt(g.timer);s.i=0;s.t0=now();K().feel('on');return}return false}
+    if(s.i<0){if(k=='go'||k=='enter'){s.tm=opt(g.timer);s.i=0;s.t0=now();K().fullScreen(true);K().feel('on');return}return false}
     if(s.show){if(k!='next'&&k!='enter')return false;s.show=false;s.late=false;s.v='';s.i++;s.t0=now();if(s.i==ROUNDS)return finish(1);K().feel('tick');return}
     delete s.m;const q=s.q[s.i],lock=r=>{r=g.land(r,s);s.a.push(r);s.show=moved=true;s.v='';r.p?K().feel('found',Math.min(8,Math.round(r.p/12))):K().feel('pass')};
     if(k=='time'){if(!s.tm||left(s)>0)return false;const r=s.v&&g.judge(q,s.v);s.late=!r||!!r.no;return lock(r&&!r.no?r:{p:0,...g.miss(q)})}
@@ -91,7 +97,7 @@ const number=v=>parseFloat(v)*(SUFFIX[v.slice(-1)]?.[0]||1);
 let beep=0;
 setInterval(()=>{const b=$('qzBar'),P=window.PUZ,s=P?.state;if(!b||!P.playing||$('vPuzzles').hidden||!s?.tm||s.show||s.done)return;const l=left(s),sec=Math.ceil(l/1000);b.style.width=l/s.tm/10+'%';b.classList.toggle('low',l<6000);
   if(sec<=5&&sec>0&&sec!=beep)K().feel('clock',sec);beep=sec;
-  if(s.gold!=null){const h=Math.max(0,height(s.a,1e4)-sunk(s));$('qzM').textContent=num0(h);$('qzSea').parentNode.style.setProperty('--b',h)}
+  if(s.gold!=null){const h=Math.max(0,height(s.a,1e4)-sunk(s));$('qzM').textContent=num0(h);$('qzW').style.setProperty('--b',h)}
   if(!l)press('time')},200);
 const sunk=s=>s.tm?Math.round(Math.min(s.tm*1000-3000,Math.max(0,now()-s.t0-3000))/1000*4):0;// 4 metres a second after the first 3 seconds
 

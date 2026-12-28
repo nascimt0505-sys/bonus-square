@@ -424,7 +424,7 @@ function playHTML(){const lv=cur.levels?`<div class="seg pz-l">${cur.levels.map(
     <div class="pz-w g-${cur.id}${st.done?' over-now':''}${opt('pzMark')=='strong'?' strong':''}${opt('pzDom')=='dark'?' dark-dom':''}" style="--pc:${cur.c}">${lv}<div class="pz-b">${cur.html(pz,st)}</div><div class="pz-p">${st.done?result():''}${!st.done||(cur.more&&st.done==1)?cur.pad(pz,st):''}</div></div>`}
 function render(enter){if(dragging)return;const el=$('vPuzzles'),act=document.activeElement?.closest?.('#vPuzzles [data-k]')?.dataset.k;
   if(today()!=dayNow){if(day==dayNow&&!cur)day=today();dayNow=today()}
-  document.documentElement.dataset.screen=cur?'puzzle':'main';
+  document.documentElement.dataset.screen=cur?'puzzle':'main';K().fullScreen(!!cur?.full);
   if(cur){el.innerHTML=playHTML();if(enter)scrollTo?.(0,0)}else{const h=hub().map(K().stag),part=(c,a,b)=>`<div class="${c} stagger${enter?'':' still'}">${h.slice(a,b).join('')}</div>`;el.innerHTML=`<div class="w2 hub">${part('w2-t',0,1)+part('w2-a',1,3)+part('w2-b',3,5)+part('w2-t',5)}</div>`}
   cur?.shown?.();fresh=false;if(act)el.querySelector(`[data-k="${act}"]`)?.focus({preventScroll:true})}
 function reset(){cur=null;atHome=false;day=today()}

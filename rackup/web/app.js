@@ -226,7 +226,7 @@ setInterval(()=>{if(view!='game'||!G||G.S.end||mode!='turn')return;const e=$('tm
 const ORDER=['home','puzzles','players','stats','settings','game'];// left to right, then deeper
 const face=d=>R.dataset.dir=d>0?'on':d<0?'back':'';// which way the next screen comes in from
 let upTo='players';// where Back goes from Stats and Settings, which open from other pages
-function show(v){face(ORDER.indexOf(v)-ORDER.indexOf(view)||(v=='puzzles'?1:0));if((v=='stats'||v=='settings')&&v!=view)upTo=view=='home'?'home':'players';view=v;setPage=openRow=lookTab=setFrom='';R.removeAttribute('data-keyset');window.YOU?.reset();if(v!='game')turnPhone(false);R.dataset.screen=v=='game'?'game':'main';
+function show(v){face(ORDER.indexOf(v)-ORDER.indexOf(view)||(v=='puzzles'?1:0));if((v=='stats'||v=='settings')&&v!=view)upTo=view=='home'?'home':'players';view=v;setPage=openRow=lookTab=setFrom='';R.removeAttribute('data-keyset');window.YOU?.reset();if(v!='game')turnPhone(false);if(v!='puzzles')fullScreen(false);R.dataset.screen=v=='game'?'game':'main';
   ['home','stats','players','settings','game','puzzles'].forEach(k=>{const el=$('v'+k[0].toUpperCase()+k.slice(1));el.hidden=k!=v});
   document.querySelectorAll('#tabs [data-tab]').forEach(b=>b.dataset.tab==(v=='stats'||v=='settings'?'players':v)?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   wake(v=='game'&&!!G&&!G.S.end);render(true);if(v=='game')scrollTo?.(0,0);if(v=='home')popSoon()}
@@ -531,6 +531,13 @@ async function turnPhone(on){if(on==SIDE)return;SIDE=on;
   if(!on){try{screen.orientation?.unlock?.();if(document.fullscreenElement)await document.exitFullscreen()}catch(_){}return}
   try{await R.requestFullscreen();await screen.orientation.lock('landscape');checkWide()}// only some browsers allow this
   catch(_){SIDE=false;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});if(!WIDE)toast('Turn your phone on its side. Rotation lock has to be off.')}}
+// Games that fill the whole screen, without the phone's own bars. Browsers only allow it right after a tap, and iPhones not at all; then the game fills the window.
+function fullScreen(on){const was=R.hasAttribute('data-full');R.toggleAttribute('data-full',on);
+  if(window.Android?.immersive){if(on!=was)window.Android.immersive(on);return}
+  if(on){if(!document.fullscreenElement&&matchMedia('(pointer:coarse)').matches)R.requestFullscreen?.({navigationUI:'hide'})?.catch(()=>{})}
+  else if(was&&document.fullscreenElement&&!SIDE)document.exitFullscreen().catch(()=>{})}
+// Where a camera hole or notch cuts into the full screen, in page pixels, from the Android app
+window.onEdges=(l,t,r,b)=>Object.entries({l,t,r,b}).forEach(([k,v])=>R.style.setProperty('--cut'+k,v+'px'));
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&SIDE&&!window.Android?.sideways){SIDE=false;checkWide()}});
 
 /* The leader wears a crown once everyone has had a turn, unless all players are level. */
@@ -1061,7 +1068,7 @@ const kit={get KB(){return KB},openSettingsAt,meaning,get defsIn(){return !!DF},
   finished(g,had){closeSheets();G=g;mode='turn';show('game');window.YOU?.news(had);celebrate(g)},
   boardAgain(){if(view=='game'&&G?.M&&!G.S.end)renderGame()},home(){closeSheets();G=null;show('home')},setupAgain(){if($('setupS'))renderSetup()},
   homeAgain(){if(view=='home'){render()}},
-  $,esc,sheet,closeTop,toast,oops,feel,face,tidy,okId,store,golink,WEB_URL,OLD_HOST,settingsAgain:()=>renderSettings(true),
+  $,fullScreen,esc,sheet,closeTop,toast,oops,feel,face,tidy,okId,store,golink,WEB_URL,OLD_HOST,settingsAgain:()=>renderSettings(true),
   playing:id=>!!(G&&!G.remote&&G.id==id&&view=='game'&&!G.S.end)||(NET.role=='host'&&NET.rg?.id==id),
   forget(id){DB.games=DB.games.filter(g=>g.id!=id);if(DB.curId==id)DB.curId=null;if(G&&!G.remote&&G.id==id){G=null;if(view=='game'){closeSheets();show('home')}}},
   clear(){if(NET.role=='host')stopNet();DB={v:2,profiles:[],games:[],curId:null};if(G&&!G.remote){G=null;if(view=='game')show('home')}store();sweepPhotos(true)},
