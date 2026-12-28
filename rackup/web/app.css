@@ -716,8 +716,33 @@ button:active:not(:disabled){scale:.94;transition-duration:.06s,.12s,.15s,.15s}
 /* Home fills the window: the word at the bottom takes what is left over. */
 .h-all{--room:calc(116px + env(safe-area-inset-top,0px) + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;min-height:calc(100vh/var(--z,1) - var(--room));min-height:calc(100dvh/var(--z,1) - var(--room))}
 .h-d{flex:1;display:flex}.h-word{justify-content:center}
+/* Every page uses the window: wider on a tablet, two halves side by side when there is room. */
 @media(min-width:640px){
-  #vHome{max-width:none;padding-left:clamp(24px,5vw,96px);padding-right:clamp(24px,5vw,96px)}
+  .view{max-width:none;padding-left:clamp(24px,5vw,96px);padding-right:clamp(24px,5vw,96px)}[data-screen=puzzle] #vPuzzles{max-width:600px;padding-left:16px;padding-right:16px}
+  .w1{max-width:1100px;margin:0 auto}.w1 .coll{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}.w1 .pl{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+  .hub .tool{min-height:92px}.pz-g{display:grid;grid-template-columns:1fr 1fr;column-gap:36px;padding:4px 20px}.pz-c:nth-child(2){border-top:0}
+  .gtop,.gw{max-width:820px}
+}
+@media(min-width:640px) and (orientation:landscape){
+  .w2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 clamp(24px,3.5vw,64px);max-width:1680px;margin:0 auto}.w2-t{grid-column:1/-1}.w2>:is(.w2-a,.w2-b)>:first-child{margin-top:18px!important}
+  .w2-b>.tiles4:first-child{margin-top:64px!important}
+}
+@media(min-width:1200px) and (orientation:landscape){.pz-g{grid-template-columns:repeat(3,1fr)}.pz-c:nth-child(3){border-top:0}}
+@media(orientation:landscape) and (min-width:900px) and (min-height:521px){
+  .s2{display:grid;grid-template-columns:minmax(300px,400px) minmax(0,1fr);gap:0 clamp(24px,3.5vw,64px);max-width:1480px;margin:0 auto}
+  .s-list{position:sticky;top:0;align-self:start;height:calc(100dvh/var(--z,1));margin:-6px -8px 0;padding:6px 8px 110px;overflow-y:auto;scrollbar-width:none}#vSettings{padding-bottom:0}.s-page{max-width:860px;padding-bottom:110px}[data-keyset] .s-page{padding-bottom:0}.s-page .hero.sub{min-height:58px}.s-page .hero.sub .ib{display:none}[data-wide] #cards[data-n="1"]{--cols:1}
+  .pages [aria-current]{position:relative;z-index:0}.pages [aria-current]::before{content:"";position:absolute;inset:4px -10px;z-index:-1;border-radius:min(16px,var(--r));background:var(--glass2)}
+  [data-keyset] #vSettings{display:block}.s-page .kbp{max-width:600px;margin-left:auto;margin-right:auto}
+  [data-wide][data-screen=game] .gtop{padding:14px clamp(20px,4vw,72px)}
+  [data-wide] .gw.keyed,[data-wide] .gw:has(#cards){flex-wrap:wrap;align-content:stretch;gap:clamp(16px,2vw,36px);padding:4px clamp(20px,4vw,72px) 28px;height:calc(100dvh/var(--z,1) - 76px)}
+  [data-wide] .netbar{display:flex;flex:0 0 100%;margin:0;align-self:start}[data-wide] #cards{flex:1 1 0;gap:14px;align-self:stretch}[data-wide] #cards .pcard{padding:22px 26px 18px}[data-wide] #cards .nm{font-size:24px}
+  [data-wide] #cards .sc{font-size:min(calc(100cqw/var(--ch)/.62),calc(100cqh - 44px),300px)!important}
+  [data-wide] .pad{flex:0 0 clamp(330px,32vw,480px)}[data-wide] .entry{padding:14px 6px 14px}[data-wide] .entry b{font-size:17px}[data-wide] .entry small{font-size:14px}[data-wide] .entry .v{font-size:72px}[data-wide] #keys{gap:10px;max-height:620px}[data-wide] #keys button{font-size:28px}[data-wide] #keys :is(.fn,.go){font-size:17px}
+  .gw:has(>.sum){flex-direction:column!important;max-width:1480px;padding:0 clamp(20px,4vw,72px) 20px}.sum{grid-template-columns:1fr 1fr;grid-template-rows:repeat(5,auto) 1fr;gap:14px 28px;align-items:start}.sum>*{grid-column:2}.sum>.win{grid-column:1;grid-row:1/7}
+  .bgame.bgame{justify-content:center;grid-template-columns:auto minmax(0,560px);gap:16px clamp(20px,3vw,56px);padding:0 clamp(20px,4vw,72px) 24px}.bgame .bwrap.bwrap{--side:min(calc(100dvh/var(--z,1) - 100px),calc(92vw/var(--z,1) - 420px))}
+}
+@media(min-width:640px){
+  #vHome{max-width:none}
   #vHome .hero h1{font-size:clamp(34px,4vw,60px)}.h-go{min-height:60px;font-size:18px}.h-pz button{height:150px}.h-pz .ico{width:42px;height:42px}
   .h-d{container-type:inline-size}.h-word b{font-size:clamp(34px,10.5cqi,96px)}.h-word span{font-size:clamp(17px,3.2cqi,26px)}.h-word small{font-size:15px}.h-word{padding:26px clamp(24px,5cqi,48px);gap:10px}
 }

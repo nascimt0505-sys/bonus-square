@@ -421,7 +421,7 @@ function playHTML(){const lv=cur.levels?`<div class="seg pz-l">${cur.levels.map(
 function render(enter){if(dragging)return;const el=$('vPuzzles'),act=document.activeElement?.closest?.('#vPuzzles [data-k]')?.dataset.k;
   if(today()!=dayNow){if(day==dayNow&&!cur)day=today();dayNow=today()}
   document.documentElement.dataset.screen=cur?'puzzle':'main';
-  if(cur){el.innerHTML=playHTML();if(enter)scrollTo?.(0,0)}else el.innerHTML=`<div class="stagger${enter?'':' still'}">${hub().map(K().stag).join('')}</div>`;
+  if(cur){el.innerHTML=playHTML();if(enter)scrollTo?.(0,0)}else{const h=hub().map(K().stag),part=(c,a,b)=>`<div class="${c} stagger${enter?'':' still'}">${h.slice(a,b).join('')}</div>`;el.innerHTML=`<div class="w2 hub">${part('w2-t',0,1)+part('w2-a',1,3)+part('w2-b',3,5)+part('w2-t',5)}</div>`}
   cur?.shown?.();fresh=false;if(act)el.querySelector(`[data-k="${act}"]`)?.focus({preventScroll:true})}
 function reset(){cur=null;atHome=false;day=today()}
 function back(){if(!cur)return false;K().feel('close');if(atHome){reset();window.RU.show('home');return true}K().face(-1);cur=null;render(true);return true}

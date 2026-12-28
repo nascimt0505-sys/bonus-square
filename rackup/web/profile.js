@@ -115,6 +115,7 @@ function main(p){const s=ST.s,acct=window.ACCT?.me,u=acct?.username;let o=[];
   o.push(head('Collection')+`<div class="coll">${Object.entries(COLL).map(([k,c])=>{const l=c.list(),on=chosen(c);return `<button type="button" class="glass" data-ygo="${k}"><span class="pic">${c.art(l.find(x=>x[0]==on)||l[0])}</span><b>${c.t}</b><small>${l.filter(x=>has(x,s)).length} / ${l.length}</small></button>`}).join('')}</div>`);
   o.push(styleHTML(s.style,s.turns));
   const g=s.bestGame,foes=g?g.S.players.filter((_,i)=>g.S.pids[i]!=p.id):[],h=s.time/36e5;
+  o.cut=o.length;
   o.push(`<div class="tiles4">${tile('Win rate',s.rate,'%',tens(s.rate/10))}${tile('Best game',s.best||'–','',`<small>${foes.length==1?'Against '+esc(foes[0]):foes.length?'Against '+foes.length+' others':'No games yet'}</small>`)}${tile('Best turn',s.big||'–','',`<small>${plural(s.bingos,'bingo')} so far</small>`)}${tile('Time played',h<10?h.toFixed(1):Math.round(h),'h',`<small>${plural(s.fin,'finished game')}</small>`)}</div>`);
   const got=gotOf(s);
   o.push(head('Awards',note(`${got.length} of ${AWARDS.length}`))+`<div class="glass awards"><div class="podium">${[['1st','#ffd35e','#c2952a','win'],['2nd','#d5dae2','#9299a5','time'],['3rd','#e0a070','#a56a3f','time']].map(([t,c,e,w],i)=>`<div><span class="ltile" style="--tf:${c};--te:${e};--ti:#173a29">${t}</span><small>${plural(s.places[i],w)}</small></div>`).join('')}</div>${awardGrid(got)}</div>`);
@@ -159,7 +160,7 @@ function friends(){const a=window.ACCT?.me,inv=INV,o=[sub('Friends')];
 function friendPage(){const f=friend,c=f.card,o=[sub('')];
   o.push(`<header class="yh">${`<span class="yav">${bigAv({name:f.username,c:c?.c||0,e:c?.e||'',a:c?.a||''})}</span>`}<h1>${esc(f.username)}</h1></header>`);
   if(!c)o.push('<div class="glass empty"><p class="note">Their profile appears after they pick which player they are in their app.</p></div>');
-  else{const r=c.fin?Math.round(c.wins/c.fin*100):0;o.push(levelHTML(c.xp),styleHTML(c.style,0,f.username),
+  else{const r=c.fin?Math.round(c.wins/c.fin*100):0;o.push(levelHTML(c.xp),styleHTML(c.style,0,f.username));o.cut=o.length;o.push(
     `<div class="tiles4">${tile('Win rate',r,'%',tens(r/10))}${tile('Best game',c.best||'–','',`<small>${plural(c.wins,'win')}</small>`)}${tile('Best turn',c.big||'–','',`<small>${plural(c.bingos,'bingo')}</small>`)}${tile('Games',c.games,'',`<small>${c.fin} finished</small>`)}</div>`,
     head('Awards',note(`${c.got.length} of ${AWARDS.length}`))+`<div class="glass awards">${awardGrid(c.got)}</div>`)}
   o.push(`<button type="button" class="glass big" data-fr="drop" style="margin-top:18px;color:var(--bad)">${arm?'Tap again to remove':'Remove friend'}</button>`);return o}
@@ -175,7 +176,8 @@ function render(){const p=me();let o;
   if(page=='friend'&&!friend)page='friends';
   ST=p?{p,s:page=='friends'||page=='friend'||page=='players'?null:stats(p)}:{p:null,s:null};
   if(page=='friends')o=friends();else if(page=='friend')o=friendPage();else if(page=='players')o=[sub('Players'),...K.playersHTML()];else if(!p)o=[pickMe()];else o=page?collection(page):main(p);
-  K.fill($('vPlayers'),`<div class="stagger">${o.filter(Boolean).map(stag).join('')}</div>`);
+  const h=o.map((x,i)=>x&&stag(x,i)),part=(a,b)=>h.slice(a,b).filter(Boolean).join('');
+  K.fill($('vPlayers'),o.cut?K.pair('',part(0,o.cut),part(o.cut)):`<div class="w1 stagger">${part(0)}</div>`);
   if(!page||page=='friends')refresh()}
 const quiet=()=>K.render();
 

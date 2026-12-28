@@ -2,7 +2,7 @@
    To rename the app, change APP here, the two names in index.html, manifest.webmanifest and android strings.xml. */
 (function(){
 'use strict';
-const APP='Sqiggle',VERSION='3.26';
+const APP='Sqiggle',VERSION='3.28';
 const WEB_URL='https://sqiggle.vercel.app/',OLD_HOST='rack-up-friends.vercel.app',PAST_HOSTS=['scrabbler-app.vercel.app','playsquiggle.vercel.app','sqiggler.vercel.app'];  // used in invites sent from the Android app
 const MIN_PLAYERS=2,MAX_PLAYERS=4;
 const $=id=>document.getElementById(id);
@@ -232,12 +232,15 @@ function show(v){face(ORDER.indexOf(v)-ORDER.indexOf(view)||(v=='puzzles'?1:0));
   wake(v=='game'&&!!G&&!G.S.end);render(true);if(v=='game')scrollTo?.(0,0);if(v=='home')popSoon()}
 // News from the server can redraw a page while it is still sliding in. --went tells the new copy how long ago the page opened,
 // so it carries on from there instead of sliding in again. And a redraw that would change nothing leaves the page alone.
+const BIG=window.matchMedia?.('(orientation:landscape) and (min-width:900px) and (min-height:521px)');
 const PAGES=['home','stats','players','settings'];
 function fill(el,html){const h=html.replace(/foil\d+/g,'foil');if(el.shows===h&&el.firstChild&&!el.entering)return;el.shows=h;el.innerHTML=html}
 function render(enter){const el=$('v'+view[0].toUpperCase()+view.slice(1));el.entering=!!enter;if(enter)el.since=now();if(PAGES.includes(view))el.style.setProperty('--went',(enter?0:now()-(el.since||0))+'ms');if(enter){el.classList.add('gin');clearTimeout(render.t);render.t=setTimeout(()=>document.querySelectorAll('.gin').forEach(x=>x.classList.remove('gin')),420)}
   if(view=='home')renderHome();else if(view=='stats')renderStats();else if(view=='players')renderPlayers();else if(view=='settings')renderSettings();else if(view=='puzzles')window.PUZ.render(enter);else renderGame();
   if(enter&&view!='game'){el.classList.remove('in');void el.offsetWidth;el.classList.add('in');scrollTo?.(0,0)}}
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;if(b.dataset.tab=='new')return openSetup();closeSheets();window.PUZ?.reset();feel('tab',ORDER.indexOf(b.dataset.tab));show(b.dataset.tab)});
+// Two halves of a page: under each other on a phone, side by side on a wide window (app.css).
+const pair=(top,a,b,c='')=>`<div class="w2 ${c}">${[['w2-t',top],['w2-a',a],['w2-b',b]].filter(x=>x[1]).map(([n,h])=>`<div class="${n} stagger">${h}</div>`).join('')}</div>`;
 const stag=(html,i)=>/^<\w+[^>]*?\sstyle="/.test(html)?html.replace(/^(<\w+[^>]*?\sstyle=")/,`$1--i:${i};`):html.replace(/^<(\w+)/,`<$1 style="--i:${i}"`);
 
 /* home */
@@ -249,7 +252,7 @@ const gameCard=(g,attr,title,go)=>`<button type="button" class="h-game" ${attr}>
 function renderHome(){
   // Four blocks: under each other on a phone, side by side on a wide window (app.css).
   const cur=DB.games.find(g=>g.id==DB.curId&&!g.S.end),out=[];let o='',i=0;
-  const add=h=>{o+=stag(h,i++)},block=c=>{if(o)out.push(`<div class="${c}">${o}</div>`);o=''},z=window.PUZ.home(),r=z.rack;
+  const add=h=>{o+=stag(h,i++)},block=c=>{if(o)out.push(`<div class="${c} stagger">${o}</div>`);o=''},z=window.PUZ.home(),r=z.rack;
   add(`<header class="hero"><h1>${r?r.done==1?'You found the best word':r.done?'The best word was':r.best?'Can you beat your word?':'What’s the best word?':greeting()}</h1></header>`);
   o+=updateBanner(()=>i++);
   if(location.hostname==OLD_HOST)add(`<div class="glass moved"><b>${APP} has a new address</b><p class="note">Take your saved games with you to <span style="white-space:nowrap">${new URL(WEB_URL).host}</span>. They stay here too.</p><button type="button" class="big pri" id="moveBtn">Move my games</button></div>`);
@@ -267,7 +270,7 @@ function renderHome(){
   block('h-c');
   const wd=wordOfDay();add(`<button type="button" class="h-word" data-word="${wd.w}"><small>Word of the day</small><b>${wd.w}</b><span>${esc(wd.t[0].toUpperCase()+wd.t.slice(1))}.</span></button>`);
   block('h-d');
-  fill($('vHome'),`<div class="h-all stagger">${out.join('')}</div>`)}
+  fill($('vHome'),`<div class="h-all">${out.join('')}</div>`)}
 function wordOfDay(){const l=window.WORDDATA.trim().split('\n'),d=new Date(),n=Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)-20815,[w,t]=l[(n%l.length+l.length)%l.length].split('|');return {w,t}}
 function gameRow(g){const r=ranking(g),sc=r.o.map(k=>esc(g.S.players[k])+' '+r.t[k]).join(' · ');
   const st=g.S.end?(r.w.length>1?'Tie':esc(g.S.players[r.w[0]])+' won'):'<span style="color:var(--acc)">In progress</span>';
@@ -285,16 +288,16 @@ function dayStreak(games){const days=new Set(games.map(g=>dayKey(g.start)));let 
 function renderStats(){const gs=DB.games,fin=gs.filter(g=>g.S.end);let o='',i=0;
   const hrs=gs.reduce((a,g)=>a+dur(g),0)/36e5,wins=fin.map(g=>ranking(g).best),avg=wins.length?Math.round(wins.reduce((a,b)=>a+b,0)/wins.length):0;
   const tile=(l,v,s)=>`<div class="glass st"><span class="mono">${l}</span><span class="num">${v}</span><small>${s}</small></div>`;
-  o+=stag(`<header class="hero sub"><button type="button" class="ib" data-up aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Stats</h1><p><span class="num">${fin.length}</span> game${fin.length==1?'':'s'} finished</p></header>`,i++);
+  o+=stag(`<header class="hero sub"><button type="button" class="ib" data-up aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Stats</h1><p><span class="num">${fin.length}</span> game${fin.length==1?'':'s'} finished</p></header>`,i++);const top=o;o='';
   o+=stag(`<div class="tiles4" style="margin-top:16px">${tile('Played',gs.length,'games in total')}${tile('Time',hrs<10?hrs.toFixed(1):Math.round(hrs),'hours of games')}${tile('Streak',dayStreak(gs),'days in a row')}${tile('Winning score',avg||'–','on average')}</div>`,i++);
   const rec=records();if(rec.length)o+=stag(`<div class="sec"><span class="mono">Records</span></div>`,i++)+stag(`<div class="glass lb rec">${rec.map(r=>`<div class="lbr">${r.av}<span><b>${esc(r.t)}</b><small>${esc(r.who)}</small></span><span class="xp">${esc(r.v)}</span></div>`).join('')}</div>`,i++);
   const lb=leaderboard();if(set.board&&lb.rows.length)o+=stag(`<div class="sec"><span class="mono">${lb.week?'Wins this week':'Wins so far'}</span></div>`,i++)+stag(`<div class="glass lb">${lb.rows.map((r,k)=>`<div class="lbr"><span class="pos">${k+1}</span>${pAv(r.p)}<span><b>${esc(r.p.name)}</b><small>${r.g} game${r.g==1?'':'s'}</small></span><span class="xp">${r.w} win${r.w==1?'':'s'}</span></div>`).join('')}</div>`,i++);
   o+=stag(`<div class="sec"><span class="mono">Last 18 weeks</span></div>`,i++);
   o+=stag(`<div class="glass heat">${heatmap(gs,18)}<div class="hml"><span class="mono">Less</span><span class="mono">More</span></div></div>`,i++);
-  o+=stag(`<div class="sec"><span class="mono">All games</span></div>`,i++);
+  const left=o;o=stag(`<div class="sec"><span class="mono">All games</span></div>`,i++);
   const list=gs.slice().sort((a,b)=>b.upd-a.upd);
   o+=list.length?stag(`<ul class="gl">${list.map(g=>gameRow(g)).join('')}</ul>`,i++):stag(`<div class="glass empty"><b>Nothing here yet</b><p class="note">Finished games and their stats show up here.</p></div>`,i++);
-  $('vStats').innerHTML=`<div class="stagger">${o}</div>`}
+  $('vStats').innerHTML=pair(top,left,o)}
 function records(){const out=[],best={};
   const top=(k,v,g,i)=>{if(v>0&&(!best[k]||v>best[k].v))best[k]={v,g,i}};
   DB.games.forEach(g=>{if(window.BOARD.isCpu(g))return;g.S.turns.forEach(x=>top('turn',x.s,g,x.p));if(!g.S.end)return;
@@ -432,17 +435,21 @@ const ownHTML=()=>`<div class="glass set own"><div class="sr col">${hueRow('g1',
   ${pickrow('grich','Strength','',[['soft','Soft'],['mid','Medium'],['rich','Rich']])}
   <button type="button" class="sr" id="sDice"><span>Surprise me</span><span class="go">›</span></button></div>`;
 const golink=(id,label,note)=>`<button type="button" class="sr" id="${id}"><span>${label}${note?`<small>${note}</small>`:''}</span><span class="go">›</span></button>`;
-function renderSettings(still){const pg=SETPAGES[setPage];
-  const parts=pg?[`<header class="hero sub"><button type="button" class="ib" id="sBack" aria-label="Back to Settings"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1>${pg[0]}</h1></header>`,...PAGEHTML[setPage]()]:[
+// On a computer the list stays on the left and the open page is beside it.
+function renderSettings(still){const big=BIG?.matches,open=setPage||(big?'looks':''),pg=SETPAGES[open];
+  const detail=pg&&[`<header class="hero sub"><button type="button" class="ib" id="sBack" aria-label="Back to Settings"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1>${pg[0]}</h1></header>`,...PAGEHTML[open]()],list=()=>[
     `<header class="hero sub"><button type="button" class="ib" id="sBack" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Settings</h1></header>`,
     window.ACCT?.row(),
-    `<div class="glass set pages">${Object.entries(SETPAGES).map(([k,[t,ic,sum]])=>`<button type="button" class="sr" data-page="${k}"><i>${ico(ic)}</i><span>${t}<small>${sum()}</small></span><span class="go">›</span></button>`).join('')}</div>`,
+    `<div class="glass set pages">${Object.entries(SETPAGES).map(([k,[t,ic,sum]])=>`<button type="button" class="sr" data-page="${k}"${big&&k==open?' aria-current="true"':''}><i>${ico(ic)}</i><span>${t}<small>${sum()}</small></span><span class="go">›</span></button>`).join('')}</div>`,
     window.Android?.checkUpdate?ssec('Updates')+`<div class="glass set">${golink('sUpdate','Check for updates',AVAIL&&!AVAIL.web?`<span style="color:var(--acc)">Version ${esc(AVAIL.name)} is ready</span>`:`You have version ${VERSION}`)}${srow('Tell me about updates','When you open the app',tg('alerts','Tell me about updates'))}</div>`:'',
     ssec('Games and help'),
     `<div class="glass set">${golink('sShare',`Share ${APP}`,'For Android, iPhone and computers')}${golink('sJoin',"Join a friend's game",'Watch live scores with a code')}${golink('sBackup','Back up or restore','Move games to a new phone')}${golink('sRules','How to play and score')}${golink('sAbout','About and privacy')}${golink('sReset','Reset settings')}</div>`,
     `<p class="fine" id="sVer">${APP} ${VERSION} · made for Sqigglers</p>`];
-  $('vSettings').innerHTML=`<div class="stagger${still===true?' still':''}">`+parts.filter(Boolean).map(stag).join('')+`</div>`+(setPage=='keys'?keysPreview():'');
-  R.toggleAttribute('data-keyset',setPage=='keys');if(setPage=='keys'&&!KB.kh){const e=$('s-kh');if(e)e.value=autoKey()}}
+  const col=(p,s)=>`<div class="stagger${s?' still':''}">`+p.filter(Boolean).map(stag).join('')+`</div>`,keys=open=='keys'?keysPreview():'';
+  const at=$('vSettings').querySelector('.s-list')?.scrollTop||0;
+  $('vSettings').innerHTML=big?`<div class="s2"><div class="s-list">${col(list(),true)}</div><div class="s-page">${col(detail,still===true)}${keys}</div></div>`:col(detail||list(),still===true)+keys;
+  if(big)$('vSettings').querySelector('.s-list').scrollTop=at;
+  R.toggleAttribute('data-keyset',open=='keys');if(open=='keys'&&!KB.kh){const e=$('s-kh');if(e)e.value=autoKey()}}
 let setFrom='';// where Settings was opened from, when that was an open puzzle
 function openSettingsAt(k,row=''){closeSheets();const from=view;if(from=='game')window.BOARD.leave();show('settings');setFrom=from=='puzzles'||(from=='game'&&G)?from:'';goSetPage(k);if(row){openRow=row;renderSettings(true);document.querySelector('.fold.open')?.scrollIntoView({block:'center'})}}
 function goSetPage(k){if(!k&&setFrom){const v=setFrom;setFrom='';return show(v)}if(k)setTop=scrollY;face(k?1:-1);setPage=k;tryText='';openRow=lookTab='';render(true);scrollTo?.(0,k?0:setTop)}
@@ -453,7 +460,7 @@ $('vSettings').addEventListener('click',e=>{if(e.target.id=='sVer'){eggN=now()-e
   const open={sShare:openShare,sJoin:openJoin,sBackup:openBackup,sRules:openRules,sAbout:openAbout,sUpdate:()=>openUpdate(),sAcct:()=>window.ACCT.open()}[b.id];if(open)return open()
   if(b.id=='sHello'){pend=false;return HELLO.show(set)}
   if(d.push)return window.PUSH.flip(d.push);
-  if(d.page)return goSetPage(d.page);if(b.id=='sBack'){feel('close');return setPage?goSetPage(''):show(upTo)}
+  if(d.page)return goSetPage(d.page);if(b.id=='sBack'){feel('close');return setPage&&(setFrom||!BIG?.matches)?goSetPage(''):show(upTo)}
   if(d.fold){openRow=openRow==d.fold?'':d.fold;renderSettings(true);document.querySelector('.fold.open>.in')?.classList.add('opening');return}
   if(d.logo){if(d.logo!=LOGO.current()){LOGO.use(d.logo);feel('tick');renderSettings(true)}return}
   if(d.ltab){lookTab=d.ltab;return renderSettings(true)}
@@ -511,10 +518,11 @@ function keysHTML(){const S=G.S;let ord=set.ko=='calc'?['7','8','9','4','5','6',
 /* Sideways scoreboard. WIDE is a phone lying on its side: scores fill the screen and the keypad opens only when needed.
    SIDE is true while the app itself is holding the screen sideways (Game menu), whatever the phone's rotation lock says. */
 let WIDE=false,SIDE=false,padOpen=false;
+// BIG is a computer or a big tablet on its side: scores on the left, and the keypad always open beside them.
 const wideMq=window.matchMedia?.('(orientation:landscape) and (min-width:540px) and (max-height:520px)');
 const landMq=window.matchMedia?.('(orientation:landscape) and (min-width:540px)');
-function checkWide(){WIDE=!!(wideMq?.matches||(SIDE&&landMq?.matches));R.toggleAttribute('data-wide',WIDE);if(view=='game')renderGame()}
-wideMq?.addEventListener?.('change',checkWide);landMq?.addEventListener?.('change',checkWide);
+function checkWide(){WIDE=!!(wideMq?.matches||BIG?.matches||(SIDE&&landMq?.matches));R.toggleAttribute('data-wide',WIDE);if(view=='game')renderGame()}
+wideMq?.addEventListener?.('change',checkWide);landMq?.addEventListener?.('change',checkWide);BIG?.addEventListener?.('change',()=>{checkWide();if(view=='settings')renderSettings(true)});
 const canTurn=()=>!!window.Android?.sideways||matchMedia('(pointer:coarse)').matches;
 async function turnPhone(on){if(on==SIDE)return;SIDE=on;
   if(window.Android?.sideways){window.Android.sideways(on);checkWide();return}
@@ -559,11 +567,11 @@ function renderGame(){const box=$('vGame');
   if(!G){box.innerHTML=`<div class="view"><div class="glass empty" style="margin-top:40px"><b>No game open</b><button type="button" class="big pri" style="margin-top:14px" data-tabgo2="new">New game</button></div></div>`;return}
   if(G.B&&!G.S.end)return window.BOARD.render(box,G);
   if(G.S.end&&SIDE)turnPhone(false);// the winner screen is an upright one
-  const S=G.S,r=ranking(G),p=S.end?-1:heroP(),wide=WIDE&&!S.end,pad=!S.end&&canEnter()&&(!wide||padOpen||mode!='turn'),tx=mode=='turn'&&!S.end?timerText():null;
+  const S=G.S,r=ranking(G),p=S.end?-1:heroP(),wide=WIDE&&!S.end,pad=!S.end&&canEnter()&&(!wide||BIG?.matches||padOpen||mode!='turn'),tx=mode=='turn'&&!S.end?timerText():null;
   const title=S.end?'Game over':mode=='rack'?'End of game':mode=='edit'?'Fix a turn':roundLabel(G)+(wide?' · '+esc(S.players[S.cur])+"'s turn":'');
   let o=`<div class="gtop"><button type="button" class="ib" id="gBack" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span class="ttl"><span>${title}</span></span>`;
   if(canEdit()&&!G.B)o+=`<button type="button" class="ib" id="gUndo" aria-label="Undo"${(S.turns.length||S.end)&&mode=='turn'?'':' disabled'}><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>`;
-  if(wide&&canEnter()&&mode=='turn')o+=`<button type="button" class="ib${pad?'':' pri mine'}" style="--pc:${pcol(G,p)};--on:${inkOn(pcol(G,p))}" id="gPad">${pad?'Hide keypad':'Enter score'}</button>`;
+  if(wide&&!BIG?.matches&&canEnter()&&mode=='turn')o+=`<button type="button" class="ib${pad?'':' pri mine'}" style="--pc:${pcol(G,p)};--on:${inkOn(pcol(G,p))}" id="gPad">${pad?'Hide keypad':'Enter score'}</button>`;
   if(SIDE&&wide)o+=`<button type="button" class="ib" id="gUp" aria-label="Turn back upright"><svg viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="18" rx="2"/><path d="M4 9v6M20 9v6"/></svg></button>`;
   o+=`<button type="button" class="ib" id="gWords">Check word</button><button type="button" class="ib" id="gMenu" aria-label="More options"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button></div><div class="gw${pad?' keyed':''}">`;
   const live=(NET.role=='host'&&NET.rg&&NET.rg.id==G.id)||G.remote;
@@ -579,7 +587,7 @@ function renderGame(){const box=$('vGame');
     const sub=mode=='turn'?(draft?(bingo?'Includes the 50 bingo bonus':'Tap Add to save'):'Type their score'):mode=='edit'?'Type the right score':'Add up their rack. 0 if they went out';
     const v=draft?(mode=='rack'?'−':'+')+draft+(bingo?'★':''):'0';
     const pc=pcol(G,p);
-    o+=`<div class="pad" style="--pc:${pc};--on:${inkOn(pc)}">${mode=='turn'&&!wide?lastTurnsHTML():''}<div class="entry${draft?' typed':''}"><span><b>${esc(lab)}</b><small>${esc(sub)}</small></span><span class="num v" id="eVal">${v}</span></div><div class="keys" id="keys">${keysHTML()}</div></div>`}
+    o+=`<div class="pad" style="--pc:${pc};--on:${inkOn(pc)}">${mode=='turn'&&(!wide||BIG?.matches)?lastTurnsHTML():''}<div class="entry${draft?' typed':''}"><span><b>${esc(lab)}</b><small>${esc(sub)}</small></span><span class="num v" id="eVal">${v}</span></div><div class="keys" id="keys">${keysHTML()}</div></div>`}
   box.innerHTML=o+'</div>';
   const lt=box.querySelector('.lt'),doc=document.scrollingElement;if(lt&&doc.scrollHeight>doc.clientHeight+1)lt.remove();// a full screen has no room to spare
   countUp(box);animateChanges(lead,crownAt,typed)}
@@ -658,7 +666,7 @@ $('vGame').addEventListener('click',e=>{if(G&&G.B&&!G.S.end&&window.BOARD.click(
   const t=e.target.closest('[data-tool]');if(t)return openTool(t.dataset.tool);
   const f=e.target.closest('[data-fix]');if(f)return editTurn(+f.dataset.fix);
   const c=e.target.closest('.pcard');if(c){if(canEdit()&&!G.S.end&&mode=='turn'){const p=+c.dataset.p;if(G.S.cur!=p){G.S.cur=p;resetTimer();draft='';bingo=false;after();return}}
-    if(WIDE&&canEnter()&&mode=='turn'&&!padOpen&&+c.dataset.p==G.S.cur){padOpen=true;renderGame()}return}
+    if(WIDE&&!BIG?.matches&&canEnter()&&mode=='turn'&&!padOpen&&+c.dataset.p==G.S.cur){padOpen=true;renderGame()}return}
   const id=(e.target.closest('button')||{}).id;
   if(id=='gBack')return leaveGameView();
   if(id=='gUndo')return undo();
@@ -1020,8 +1028,8 @@ function leaveRemote(){stopNet();G=null;closeSheets();show('home');toast('Left t
 window.backPress=()=>{if($('sheets').children.length){feel('close');closeTop();return 1}
   if(view=='game'&&G&&G.B&&!G.S.end){if(window.BOARD.back())return 1;window.BOARD.leave()}
   if(view=='game'&&G&&!G.S.end&&mode!='turn'){feel('close');mode='turn';draft='';renderGame();return 1}
-  if(view=='settings'&&setPage){feel('close');goSetPage('');return 1}
-  if(view=='game'&&padOpen&&WIDE){feel('close');padOpen=false;renderGame();return 1}
+  if(view=='settings'&&setPage&&(setFrom||!BIG?.matches)){feel('close');goSetPage('');return 1}
+  if(view=='game'&&padOpen&&WIDE&&!BIG?.matches){feel('close');padOpen=false;renderGame();return 1}
   if(view=='game'&&SIDE){feel('close');turnPhone(false);return 1}
   if(view=='players'&&window.YOU?.back())return 1;
   if(view=='puzzles'&&window.PUZ.back())return 1;
@@ -1055,7 +1063,7 @@ const kit={get KB(){return KB},openSettingsAt,meaning,get defsIn(){return !!DF},
   playing:id=>!!(G&&!G.remote&&G.id==id&&view=='game'&&!G.S.end)||(NET.role=='host'&&NET.rg?.id==id),
   forget(id){DB.games=DB.games.filter(g=>g.id!=id);if(DB.curId==id)DB.curId=null;if(G&&!G.remote&&G.id==id){G=null;if(view=='game'){closeSheets();show('home')}}},
   clear(){if(NET.role=='host')stopNet();DB={v:2,profiles:[],games:[],curId:null};if(G&&!G.remote){G=null;if(view=='game')show('home')}store();sweepPhotos(true)},
-  PAL,LOOKS,THEMES,ACCENTS,pageOf,pstats,totals,ranking,dur,dayStreak,prof,avHTML,pAv,stag,ico,playersHTML,confetti,save,saveSet,applyLook,fill,render:()=>render(),enter:()=>render(true),inView:()=>view=='players',openProfile,profileFor,
+  pair,PAL,LOOKS,THEMES,ACCENTS,pageOf,pstats,totals,ranking,dur,dayStreak,prof,avHTML,pAv,stag,ico,playersHTML,confetti,save,saveSet,applyLook,fill,render:()=>render(),enter:()=>render(true),inView:()=>view=='players',openProfile,profileFor,
   tidyPlayer:(p,id)=>({id,name:String(p.name||'Player').slice(0,20),c:Math.abs(int(p.c)),e:String(p.e||'').slice(0,16),...(artId(p.a)?{a:p.a}:{}),created:int(p.created),...(p.me===true?{me:true}:{})}),
   useSettings(o){newLook(o);if(o.pzRareT==30)o.pzRareT=25;Object.keys(DEF).forEach(k=>{const v=o[k];if(typeof v!=typeof DEF[k]||(typeof v=='string'&&!/^[a-z]{1,12}$/.test(v))||(k=='theme'&&!THEMES[v])||(k=='font'&&!FONTS.some(f=>f[0]==v)))return;set[k]=v});
     try{localStorage.setItem(SKEY,JSON.stringify(set))}catch(e){}applyLook()},

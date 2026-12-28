@@ -56,8 +56,8 @@
 .foes button[aria-pressed=true]{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 13%,transparent)}
 .foes b,.foes small{display:block}.foes em{font-style:normal;font-weight:600;color:var(--mute);margin-left:4px}.foes small{color:var(--mute);font-weight:600;font-size:12.5px}.foes .num{font-size:22px}
 :is(#setupS,.was-setupS) .pchips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-/* A phone on its side: the board on the left, everything else beside it */
-@media(orientation:landscape) and (max-height:600px){
+/* A phone on its side or a computer: the board on the left, everything else beside it */
+@media(orientation:landscape) and (max-height:600px),(orientation:landscape) and (min-width:900px){
   .bgame{max-width:none!important;display:grid!important;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto 1fr;gap:8px 14px;min-height:0;padding:0 14px 8px;height:auto!important}
   .bgame .bwrap{grid-row:1/3;margin:0;--side:calc(100dvh/var(--z,1) - 72px)}.bgame .bfoot{align-self:end}}
 [data-size=xl] .bbtn button{font-size:12.5px;padding:0 3px}[data-size=xl] .bbtn .pri{font-size:15px}
@@ -73,7 +73,7 @@
 .slot.up .ltile{transform:translateY(-7px);outline:2.5px solid var(--acc);outline-offset:1px}
 .q.tip{box-shadow:inset 0 0 0 .55cqw var(--acc);background:color-mix(in srgb,var(--acc) 34%,transparent)}[data-motion=full] .q.tip{animation:tip 1.6s ease-in-out 3}@keyframes tip{50%{background:color-mix(in srgb,var(--acc) 70%,transparent)}}
 .bbtn.four{grid-template-columns:1fr 1.25fr 1fr 1.35fr}
-@media(orientation:landscape) and (max-height:600px){.bgame.learn .bwrap{--side:calc(100dvh/var(--z,1) - 72px)}}
+@media(orientation:landscape) and (max-height:600px),(orientation:landscape) and (min-width:900px){.bgame.learn .bwrap{--side:calc(100dvh/var(--z,1) - 72px)}}
 @media(orientation:landscape) and (max-height:370px){.bgame.learn .brack{max-width:320px}.bgame.learn .bmean{height:18px;min-height:18px}.bgame.learn .bmean span{-webkit-line-clamp:1}}
 
 /* new tiles slide out of the bag one after another, in time with the sound */
