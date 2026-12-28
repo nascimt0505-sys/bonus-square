@@ -63,6 +63,8 @@ create table if not exists codes (
 );
 -- What friends may see of a person: the small profile card their phone works out from their games.
 alter table users add column if not exists card jsonb;
+-- Set by hand for the developer's account, which has an avatar nobody else can use.
+alter table users add column if not exists dev boolean not null default false;
 -- A friend request, and the friendship once it is accepted. One row for each pair of people.
 create table if not exists friends (
   id uuid primary key default gen_random_uuid(),

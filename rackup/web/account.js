@@ -58,14 +58,14 @@ async function run(){const who=me;state='busy';paint();
   try{const s=get(SKEY);
     // Another tab saved, or this phone's games were wiped: compare everything afresh rather than take a gap for a delete.
     if(!s||s.of!=me.id||s.stamp!==stamp||(!window.RU.DB.games.length&&!window.RU.DB.profiles.length&&Object.keys(shadow).some(k=>k!='s:set'&&shadow[k][0]))){shadow={};rev=0}
-    let more=true,moved=new Set(),rounds=0;
+    let news=false,more=true,moved=new Set(),rounds=0;
     while(more){const before=local(),out=changes(before);let size=0,n=0;while(n<out.length&&n<150&&size<1.5e6)size+=JSON.stringify(out[n++]).length;
       const r=await call('sync',{since:rev,items:out.slice(0,n)},who.token);if(me!==who)return false;
       (take(r.items,before)||[]).forEach(id=>moved.add(id));rev=r.rev;if(!r.more&&n==out.length)joinPlayers();
       if(!K.store())throw Error('storage');writeShadow();
-      Object.assign(me,{email:r.email,name:r.name,username:r.username});
+      if(r.dev&&!me.dev)news=true;Object.assign(me,{email:r.email,name:r.name,username:r.username,dev:!!r.dev});
       more=(r.more||changes(local()).length>0)&&++rounds<80}
-    me.at=now();put(AKEY,me);state='idle';if(moved.size)K.refresh(moved);window.YOU?.sendCard();return true}
+    me.at=now();put(AKEY,me);state='idle';if(moved.size||news)K.refresh(moved);if(news)setTimeout(()=>window.YOU?.secret(),2600);window.YOU?.sendCard();return true}
   catch(e){if(me!==who)return false;const m=e.message;
     if(m=='signed_out'){drop();toast('You were signed out. Your games are still on this phone.');K.refresh(new Set());return false}
     state=m=='offline'?'offline':m=='full'||m=='storage'?'full':'error';if(state=='error')console.error(e);return false}}

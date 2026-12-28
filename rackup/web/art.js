@@ -20,6 +20,7 @@ const EYES={
   patch:'<path d="M15 29L85 41" stroke="currentColor" stroke-width="4"/><path d="M52 36l25 4q0 17 -13 16q-12 -1 -12 -20z"/>'+dot(36,48,5.5),
   fierce:dot(38,48,5.5)+dot(62,48,5.5)+line('M29 36l15 6')+line('M71 36l-15 6'),
   stars:'<g fill="#fff"><path d="M37 34l3.500 7.500 8 1-6 5.500 1.600 8L37 52l-7.100 4 1.600-8-6-5.500 8-1z"/><path d="M63 34l3.500 7.500 8 1-6 5.500 1.600 8L63 52l-7.100 4 1.600-8-6-5.500 8-1z"/></g>',
+  code:'<g fill="none" stroke="#7dffb0" stroke-width="5.500" stroke-linecap="round" stroke-linejoin="round"><path d="M42 36l-11 10 11 10M58 36l11 10 -11 10"/></g>',
   lashes:dot(37,47,5.5)+dot(63,47,5.5)+line('M30 42l-5 -4M33 39l-3 -5M70 42l5 -4M67 39l3 -5',3)};
 const MOUTH={
   smile:line('M38 61q12 11 24 0'),flat:line('M42 64h16'),smirk:line('M42 65q10 2 17 -5'),o:'<ellipse cx="50" cy="66" rx="5.5" ry="6.5"/>',
@@ -32,6 +33,7 @@ const MOUTH={
   grille:'<rect x="37" y="65" width="26" height="10" rx="4"/><path d="M43.500 65v10M50 65v10M56.500 65v10" stroke="#fff" stroke-width="2" opacity=".7"/>',
   tash:'<path d="M50 57q-6 -6 -13 0q-5 5 -12 0q3 12 14 10q8 -1 11 -6q3 5 11 6q11 2 14 -10q-7 5 -12 0q-7 -6 -13 0z"/>',
   fangs:'<path d="M35 60h30q-2 14 -15 14t-15 -14z"/><path d="M39 60h7l-3.500 7z M54 60h7l-3.500 7z" fill="#fff"/>',
+  cursor:'<path d="M37 68h13" stroke="#7dffb0" stroke-width="5.500" stroke-linecap="round"/><rect class="cursor" x="56" y="58.500" width="5.500" height="12.500" rx="1.500" fill="#ffd35e"/>',
   none:''};
 const EXTRA={
   crown:'<path d="M31 17l-3 -19 12 8 10 -13 10 13 12 -8 -3 19z" fill="#ffc93d"/>',
@@ -62,6 +64,7 @@ const EXTRA={
   halo:'<ellipse cx="50" cy="0" rx="23" ry="7" fill="none" stroke="#ffd95e" stroke-width="5"/>',
   cowboy:'<path d="M5 9q14 13 45 13t45 -13q-3 17 -45 17T5 9z" fill="#8a5a37"/><path d="M28 17q1 -28 11 -28q6 0 11 4q5 -4 11 -4q10 0 11 28q-22 6 -44 0z" fill="#a9713f"/><path d="M28 13q22 6 44 0v6q-22 6 -44 0z" fill="#5c3a21"/>',
   topper:'<path d="M30 14l-2 -27h44l-2 27z" fill="#2b2f38"/><path d="M29.500 5h41l-.6 8H30.100z" fill="#d9475a"/><rect x="19" y="12" width="62" height="7.500" rx="3.700" fill="#2b2f38"/>',
+  suds:'<path d="M31 17l-3 -19 12 8 10 -13 10 13 12 -8 -3 19z" fill="#ffc93d"/><g fill="#ff5c8a"><circle cx="50" cy="10" r="3"/></g><g fill="#7fd4ff" fill-opacity=".38" stroke="#c9f3ff" stroke-width="1.800"><circle class="sud" cx="10" cy="30" r="7"/><circle class="sud s2" cx="92" cy="20" r="8.500"/><circle class="sud s3" cx="88" cy="2" r="4"/><circle class="sud s2" cx="15" cy="8" r="4.500"/></g>',
   helmet:'<rect x="7" y="4" width="86" height="87" rx="30" fill="none" stroke="#f3f5f8" stroke-width="7"/><path d="M22 22q8 -9 20 -9" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".85"/><circle cx="50" cy="0" r="6" fill="#ff7a3d"/>'};
 // Markings on the tile itself, under the face.
 const MARK={
@@ -71,6 +74,7 @@ const MARK={
   fox:'<path d="M14 50q22 1 36 17q14 -16 36 -17v16q0 19 -19 19H33q-19 0 -19 -19z" fill="#fff" opacity=".9"/>'+dot(50,62,5),
   ninja:'<path d="M14 34h72v25H14z" fill="#f6d3b0"/>',
   scales:'<g fill="none" stroke="#a8323a" stroke-width="3" stroke-linecap="round" opacity=".6"><path d="M20 66q4 5 8 0M72 66q4 5 8 0M44 26q6 6 12 0"/></g>',
+  screen:'<rect x="19.500" y="18.500" width="61" height="61" rx="14" fill="#171a2b"/>',
   mane:'<path d="M50 13q-20 2 -25 22q-8 -1 -11 7V32q0 -19 19 -19z" fill="#ff9ed2"/><path d="M50 13q-11 4 -15 14q-6 0 -9 5q2 -15 24 -19z" fill="#9adcff"/>'};
 const avatars=[// id, name, goal, colour, edge, eyes, mouth, extra, letter points, marking
   ['sunny','Sunny',null,'#f4e6c8','#cbb78c','big','smile','',1],
@@ -108,12 +112,19 @@ const avatars=[// id, name, goal, colour, edge, eyes, mouth, extra, letter point
   ['merlin','Merlin',['Play 25 bingos',s=>s.bingos>=25],'#cdd6ff','#939fd6','specs','tash','wizard',10],
   ['halo','Halo',['Play 100 games',s=>s.fin>=100],'#fff6d6','#d3c48e','happy','smile','halo',1,'blush'],
   ['duke','Duke',['Win 50 games',s=>s.w>=50],'#d9b48f','#a5805b','wink','tash','topper',10],
-  ['cosmo','Cosmo',['Win 100 games',s=>s.w>=100],'#8fa8ff','#5f76cc','stars','grin','helmet',10]];
+  ['cosmo','Cosmo',['Win 100 games',s=>s.w>=100],'#8fa8ff','#5f76cc','stars','grin','helmet',10],
+  // The developer's own. It only shows for an account the server has marked, and the server takes it off anyone else's card.
+  ['bubbles','Bubbles',['Make the app',()=>isDev()],'','','code','cursor','suds','∞','screen',true]];
+const isDev=()=>!!window.ACCT?.me?.dev;
+// The avatars to show a player: the secret one is left out for everyone but the developer.
+const shown=p=>avatars.filter(a=>!a[10]||(p?.me&&isDev()));
 const box=(inner,cls,top)=>`<svg class="tileart ${cls||''}" viewBox="0 ${top?-14:-5} 100 114" aria-hidden="true">${inner}</svg>`;
 const body=(c,e)=>`<rect x="14" y="19" width="72" height="72" rx="19" fill="${e}"/><rect x="14" y="13" width="72" height="72" rx="19" fill="${c}"/>`;
 const pts=(n,col)=>`<text x="76" y="80" text-anchor="end" font-size="11" font-weight="800"${col?` fill="${col}"`:''}>${n}</text>`;
-const PALE=['waddle','shadow'];// dark tiles need a light number
-const face=(id,cls)=>{const a=avatars.find(x=>x[0]==id);return a?box(`<g class="tilt" fill="currentColor" style="color:${INK}">${body(a[3],a[4])}${MARK[a[9]]||''}${EXTRA[a[7]]||''}${EYES[a[5]]}${MOUTH[a[6]]}${pts(a[8],PALE.includes(a[0])?'#dfe4f5':'')}</g>`,cls,a[7]):''};
+// A rainbow tile. Each drawing gets its own id, because a gradient stops working when the drawing it sits in is hidden.
+let foils=0;const foil=()=>{const id='foil'+(++foils);return `<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff7ab8"/><stop offset=".3" stop-color="#ffd35e"/><stop offset=".55" stop-color="#6ff0b0"/><stop offset=".8" stop-color="#5ab8ff"/><stop offset="1" stop-color="#b58cff"/></linearGradient></defs>${body(`url(#${id})`,'#6a4fc0')}`};
+const PALE=['waddle','shadow','bubbles'];// dark tiles need a light number
+const face=(id,cls)=>{const a=avatars.find(x=>x[0]==id);return a?box(`<g class="tilt" fill="currentColor" style="color:${INK}">${a[10]?foil():body(a[3],a[4])}${MARK[a[9]]||''}${EXTRA[a[7]]||''}${EYES[a[5]]}${MOUTH[a[6]]}${pts(a[8],PALE.includes(a[0])?'#dfe4f5':'')}</g>`,cls,a[7]):''};
 const VALUE={A:1,B:3,C:3,D:2,E:1,F:4,G:2,H:4,I:1,J:8,K:5,L:1,M:3,N:1,O:1,P:3,Q:10,R:1,S:1,T:1,U:1,V:4,W:4,X:8,Y:4,Z:10};
 const letter=(ch,cls)=>box(`<g class="tilt" fill="var(--ti)"><rect x="14" y="19" width="72" height="72" rx="19" fill="var(--te)"/><rect x="14" y="13" width="72" height="72" rx="19" fill="var(--tf)"/><text x="50" y="66" text-anchor="middle" font-size="46" font-weight="800">${ch}</text>${VALUE[ch]?pts(VALUE[ch]):''}</g>`,cls);
 
@@ -134,5 +145,5 @@ const looks=[['ocean','Ocean',['Play 10 games',s=>s.fin>=10]],['cherry','Cherry'
 const pick=(list,id)=>list.find(x=>x[0]==id)||list[0];
 const crown=id=>{const c=pick(crowns,id);return `<svg viewBox="0 0 24 18" style="fill:${c[3]}">${c[4]}</svg>`};
 const smallTile=(t,ch)=>`<span class="ltile" style="--tf:${t[3]};--te:${t[4]};--ti:${t[5]}">${ch}</span>`;
-window.ART={avatars,tiles,confetti,crowns,sounds,looks,face,letter,pick,crown,smallTile,has:id=>avatars.some(a=>a[0]==id)};
+window.ART={avatars,shown,tiles,confetti,crowns,sounds,looks,face,letter,pick,crown,smallTile,has:id=>avatars.some(a=>a[0]==id)};
 })();

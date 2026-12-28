@@ -58,7 +58,7 @@ function account(provider, subject, email, name) {
     return u.id;
   });
 }
-const PROFILE = `select coalesce(u.email,(select subject from identities where user_id=u.id and provider='password')) as email,u.name,u.username from users u where u.id=$1`;
+const PROFILE = `select coalesce(u.email,(select subject from identities where user_id=u.id and provider='password')) as email,u.name,u.username,nullif(u.dev,false) as dev from users u where u.id=$1`;
 async function session(userId) {
   const token = secret();
   await q('insert into sessions (token_hash,user_id,expires) values ($1,$2,$3)', [hash(token), userId, inMs(YEAR)]);
@@ -246,7 +246,13 @@ function cleanCard(c) {
     style: Array.isArray(c.style) && c.style.length === 4 ? c.style.map(v => n(v, 100)) : null,
     got: Array.isArray(c.got) ? c.got.slice(0, 30).map(word).filter(Boolean) : [], m: /^\d{4}-\d\d$/.test(c.m) ? c.m : '', mw: n(c.mw, 9999), mg: n(c.mg, 9999) };
 }
-const saveCard = (user, card) => q('update users set card=$2 where id=$1 and card is distinct from $2', [user.id, JSON.stringify(cleanCard(card))]);
+// The developer's own avatar. Anyone else who sends it is saved without a picture.
+const DEV_ONLY = 'bubbles';
+async function saveCard(user, card) {
+  const c = cleanCard(card);
+  if (c.a === DEV_ONLY && !(await q('select 1 from users where id=$1 and dev', [user.id])).length) c.a = '';
+  await q('update users set card=$2 where id=$1 and card is distinct from $2', [user.id, JSON.stringify(c)]);
+}
 const peek = c => c && { c: c.c, e: c.e, a: c.a, t: c.t, xp: c.xp };
 async function friendList(user, body) {
   await limit('fr:' + user.id, 600, 3600);
