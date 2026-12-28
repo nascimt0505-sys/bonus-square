@@ -78,7 +78,7 @@ Settings > Notifications has three switches: your turn, friends, and the daily p
 
 `web/hello.js` is the opening: one line that turns into the S of the logo. Each sound set draws it its own way (`WAYS`), and a new set can add one. Keep it calm. It plays once per start, stops at a touch, and waits up to 0.3 s for the phone's sound. Its tune is `hello` in `web/feel.js`, timed to the picture. The small script at the top of `web/index.html` decides whether it plays: not with links, reduced motion, or the switch in Settings off.
 
-Stats and Settings open from the icons on the You page, and `show()` in `web/app.js` remembers where Back goes. The Games page is `hub()` in `web/puzzles.js`. Home (`renderHome()` in `web/app.js`) is kept short on purpose: today's rack, the open game and four puzzles, with what they need from `PUZ.home()`. Past games and the leaderboard are in Stats, and the tools for the table are on the Games page.
+Stats and Settings open from the icons on the You page, and `show()` in `web/app.js` remembers where Back goes. The Games page is `hub()` in `web/puzzles.js`. Home (`renderHome()` in `web/app.js`) is kept short on purpose: today's rack, the open game, four puzzles and the word of the day, with what they need from `PUZ.home()`. The word comes from `web/worddata.js`, written by hand; only add to its end. The four blocks stack on a phone and sit side by side, filling the window, on a computer or a sideways tablet. Past games and the leaderboard are in Stats, and the tools for the table are on the Games page.
 
 ## Build the Android app
 
