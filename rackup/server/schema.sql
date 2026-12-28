@@ -95,6 +95,14 @@ create table if not exists matches (
   updated timestamptz not null default now(),
   check (p0 <> p1)
 );
+-- Games for three or four (3.32). gone lists the ids of players who left while the rest play on.
+alter table matches add column if not exists p2 uuid references users on delete cascade;
+alter table matches add column if not exists p3 uuid references users on delete cascade;
+alter table matches add column if not exists gone jsonb not null default '[]';
+-- True once this person's app has said that it can show those games.
+alter table users add column if not exists many boolean not null default false;
+create index if not exists matches_p2 on matches (p2, updated) where p2 is not null;
+create index if not exists matches_p3 on matches (p3, updated) where p3 is not null;
 create index if not exists matches_p0 on matches (p0, updated);
 create index if not exists matches_p1 on matches (p1, updated);
 -- Phones that want notifications. The id is OneSignal's for that phone. Signing out ends the session and removes the row.
