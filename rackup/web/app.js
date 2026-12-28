@@ -2,7 +2,7 @@
    To rename the app, change APP here, the two names in index.html, manifest.webmanifest and android strings.xml. */
 (function(){
 'use strict';
-const APP='Sqiggle',VERSION='3.37';
+const APP='Sqiggle',VERSION='3.39';
 const WEB_URL='https://sqiggle.vercel.app/',OLD_HOST='rack-up-friends.vercel.app',PAST_HOSTS=['scrabbler-app.vercel.app','playsquiggle.vercel.app','sqiggler.vercel.app'];  // used in invites sent from the Android app
 const MIN_PLAYERS=2,MAX_PLAYERS=4;
 const $=id=>document.getElementById(id);
@@ -12,6 +12,7 @@ const now=()=>Date.now();
 const uid=p=>p+now().toString(36)+Math.random().toString(36).slice(2,6);
 
 const IC={
+  home:'<rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="14" width="6.5" height="6" rx="1.8"/><rect x="13.5" y="14" width="6.5" height="6" rx="1.8"/>',
   words:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 16l3-8 3 8M10.2 13h3.6"/>',
   pick:'<path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="3"/>',
   book:'<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5"/>',
@@ -86,7 +87,7 @@ const myTheme=k=>k==set.theme||LOOKS.some(l=>l[1].theme==k&&myLook(l))||!LOOKS.s
 
 /* ---------- settings ---------- */
 const SKEY='ru-set',DBKEY='ru-v1';
-const DEF={dv:2,mode:'dark',theme:'dusk',accent:'sage',hue:200,font:'modern',numw:'light',corner:'round',card:'line',size:'m',confetti:true,board:true,crown:true,alerts:true,bingo:true,racks:true,glow:true,motion:'full',lay:'tiles',kp:'m',hand:'right',ko:'phone',timer:0,sound:true,vol:'mid',pitch:'mid',echo:'mid',sn_touch:'same',sn_keys:'same',sn_tiles:'same',sn_score:'same',sn_puzzle:'same',sn_clock:'same',sn_end:'same',sn_hello:'same',intro:true,buzz:true,force:'mid',wake:true,zoomin:true,sq:'soft',tile:'maple',conf:'mix',crownk:'gold',pack:'wood',g1:225,g2:320,grich:'mid',gflip:false,fill:'mid',edge:'auto',space:'mid',keys:'tile',bar:'auto',bhelp:99,barr:false,bmean:true,...window.PUZ.defaults};
+const DEF={dv:2,mode:'dark',theme:'dusk',accent:'sage',hue:200,font:'modern',numw:'light',corner:'round',card:'line',size:'m',confetti:true,board:true,crown:true,alerts:true,bingo:true,racks:true,glow:true,motion:'full',lay:'tiles',kp:'m',hand:'right',ko:'phone',timer:0,sound:true,vol:'mid',pitch:'mid',echo:'mid',sn_touch:'same',sn_keys:'same',sn_tiles:'same',sn_score:'same',sn_puzzle:'same',sn_clock:'same',sn_end:'same',sn_hello:'same',intro:true,buzz:true,force:'mid',wake:true,zoomin:true,sq:'soft',tile:'maple',conf:'mix',crownk:'gold',pack:'wood',g1:225,g2:320,grich:'mid',gflip:false,fill:'mid',edge:'auto',space:'mid',keys:'tile',bar:'auto',bhelp:99,barr:false,bmean:true,hcard:'soft',hgame:'own',hword:'own',hpz:'bright',hname:false,hcorner:'auto',...window.PUZ.defaults};
 // Dusk became the default in 2.1. Settings from before that have no dv: if they still had the old default look, they move to Dusk once.
 const newLook=o=>{if(o.taps===false)o.sn_touch??='off',o.sn_keys??='off';delete o.taps;// one switch for all touches, until 3.16
   if(!o.dv){o.dv=2;const [d]=LOOKS,c=LOOKS.find(l=>l[0]=='Classic');if(Object.keys(c[1]).every(k=>(o[k]??c[1][k])==c[1][k]))Object.assign(o,d[1]);else o.corner??='soft',o.theme??='classic'}return o};
@@ -101,10 +102,12 @@ const saveKB=()=>{try{localStorage.setItem(KBKEY,JSON.stringify(KB))}catch(e){}}
 try{const s=JSON.parse(localStorage.getItem(SKEY));if(s){if(s.bhelp===undefined&&s.bhints>=0&&s.bhints!=3)s.bhelp=s.bhints;if(s.pzRareT==30)s.pzRareT=25;Object.assign(set,newLook(s))}}catch(e){}
 if(set.lay!=='tiles'&&set.lay!=='list'&&set.lay!=='focus')set.lay='tiles';
 const saveSet=()=>{try{localStorage.setItem(SKEY,JSON.stringify(set))}catch(e){}window.ACCT?.touch()};
-const LOOK_KEYS=['sq','fill','space','keys','motion','lay','kp','hand','font','numw','corner','card','size'];
+const LOOK_KEYS=['hcard','hpz','hname','hcorner','sq','fill','space','keys','motion','lay','kp','hand','font','numw','corner','card','size'];
 const isLight=()=>set.mode=='light'||(set.mode=='auto'&&!!window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches);
+// The colour of a card on Home: its own (nothing to set), the accent colour, or one of the accents.
+const homeColor=v=>v=='acc'?'var(--acc)':ACCENTS.find(a=>a[0]==v)?.[1]||'';
 function applyLook(){const light=isLight(),t=THEMES[set.theme]||THEMES.classic,st=stops(t,light),bg=st?st[0]:light?t[3]:t[1],end=st?st.at(-1):bg,own=set.accent=='custom',css=(k,v)=>v?R.style.setProperty(k,v):R.style.removeProperty(k);
-  R.dataset.mode=light?'light':'dark';R.dataset.acc=set.accent;R.dataset.glow=set.glow?'on':'off';LOOK_KEYS.forEach(k=>R.dataset[k]=set[k]);
+  R.dataset.mode=light?'light':'dark';R.dataset.acc=set.accent;R.dataset.glow=set.glow?'on':'off';LOOK_KEYS.forEach(k=>R.dataset[k]=set[k]);css('--hg',homeColor(set.hgame));css('--hw',homeColor(set.hword));
   const tl=ART.pick(ART.tiles,set.tile);css('--tf',tl[3]);css('--te',tl[4]);css('--ti',tl[5]);
   css('--bg',bg);css('--page',t[4]&&pageOf(t,light));css('--end',end);
   R.dataset.edge=set.edge!='auto'?set.edge:st?'fade':'line';R.dataset.bar=set.bar!='auto'?set.bar:st?'open':'box';R.dataset.bg=t[4]?'grad':'flat';css('--bg2',light?'#ffffff':t[2]);
@@ -328,8 +331,18 @@ function previewHTML(){const card=(n,v,sub,c,on)=>`<div class="pcard${on?' on':'
   return `<div class="preview" aria-hidden="true"><div class="cards">${card('Ana',214,'Last +36',PAL[1],true)}${card('Ben',187,'Last +22',PAL[0],false)}</div></div>`}
 // Settings is a short list of pages. setPage is the page on screen, or '' for the list.
 let setPage='',setTop=0;
+const HCARDS=[['soft','Soft'],['bright','Bright'],['fade','Fade'],['line','Outline'],['plain','Plain']],HPZ=[['bright','Bright'],['soft','Soft'],['line','Outline'],['one','One colour']];
+// A small Home to try the choices on. The last puzzle is a finished one.
+function homePreview(){const lane=(n,v,w,c)=>`<div class="lane" style="--c:${c};--w:${w}%">${avHTML(n,c,'','sm')}<span class="who">${n}</span><span class="track"><i></i></span><b class="num">${v}</b></div>`,wd=wordOfDay();
+  const pz=window.PUZ.GAMES.filter(g=>g.id!='rack').slice(0,4);
+  return `<div class="preview hprev" aria-hidden="true"><div class="h-game"><span class="h-top"><b>Ana's turn</b><span>Continue</span></span><div class="race">${lane('Ana',214,100,PAL[1])}${lane('Ben',187,87,PAL[0])}</div></div>
+    <div class="h-pz">${pz.map((g,i)=>`<div class="pz${i==3?' done':''}" style="--pc:${g.c}"><svg class="ico" viewBox="0 0 24 24">${g.icon}</svg><span>${g.name}</span>${i==3?ico('tick'):''}</div>`).join('')}</div>
+    <div class="h-word"><small>Word of the day</small><b>${wd.w}</b></div></div>`}
+// A row that opens to pick a card's colour. c is the card's own one.
+const homeColors=(k,label,c)=>fold(k,label,'',`<i class="dot" style="background:${homeColor(set[k])||c}"></i>`,()=>`<span class="accs hcs">${[['own',c,'Its own colour'],['acc','var(--acc)','Your accent colour'],...ACCENTS.filter(([n])=>n!=set.accent||n==set[k]).map(([n,a])=>[n,a,n])].map(([v,a,n])=>swatch('data-hc',k+':'+v,set[k]==v,`--a1:${a}`,n)).join('')}</span>`);
 const SETPAGES={
   looks:['Looks and colours','look',()=>{const l=LOOKS.find(([,o])=>Object.keys(o).every(k=>set[k]==o[k]));return (l?l[0]:'Your own mix')+' · '+{dark:'Dark',light:'Light',auto:'Auto'}[set.mode]}],
+  home:['Home cards','home',()=>HCARDS.find(x=>x[0]==set.hcard)[1]+' cards · '+HPZ.find(x=>x[0]==set.hpz)[1]+' puzzles'],
   logo:['App logo','logo',()=>LOGO.get(LOGO.current())[1]],
   style:['Text and tiles','type',()=>FONTS.find(f=>f[0]==set.font)[1]+' font · '+{m:'Normal',l:'Large',xl:'Extra large'}[set.size]+' text'],
   screen:['Screen layout','screen',()=>({tiles:'Tiles',list:'List',focus:'Focus'})[set.lay]+' layout · Crown '+(set.crown?'on':'off')],
@@ -368,6 +381,12 @@ const PAGEHTML={
       ${fold('theme','Background','',THEMES[set.theme][0],()=>`<span class="accs bgs">${Object.entries(THEMES).filter(([k])=>myTheme(k)).map(([k,t])=>swatch('data-theme-k',k,set.theme==k,`background:${pageOf(t,light)}`,t[0])).join('')}</span>`)}
       ${THEMES[set.theme][4]?srow('Flip the gradient','',tg('gflip','Flip the gradient')):''}
       ${srow('Background glow','',tg('glow','Background glow'))}</div></div>`]},
+  home:()=>[homePreview(),`<div class="glass set">${pickrow('hcard','Card style','',HCARDS)}
+      ${set.hcard=='plain'?'':homeColors('hgame','Game card colour','#6d9bff')+homeColors('hword','Word card colour','#f4c95d')}
+      ${pickrow('hpz','Puzzle tiles','',HPZ)}
+      ${srow('Puzzle names','A wide screen always shows them',tg('hname','Puzzle names'))}
+      ${pickrow('hcorner','Corners','',[['auto','Match app'],['square','Square'],['soft','Soft'],['round','Round']])}</div>`,
+    `<p class="fine">Tile colours for today's letters are in your collection, on the You page.</p>`],
   logo:()=>{const id=LOGO.current(),stuck=onIPhone&&navigator.standalone;// an iPhone keeps the icon the app was added with
     return [`<div class="glass set one logos" role="group" aria-label="App logo">${LOGO.LOGOS.map(([k,n])=>`<button type="button" data-logo="${k}" aria-pressed="${!stuck&&k==id}"${stuck?' disabled':''}><span>${LOGO.svg(k)}</span>${n}</button>`).join('')}</div>`,
       `<p class="fine">${window.Android?.setLogo?`The icon on your phone changes when you leave the app. It may land in a new spot, so if you can't see it, look in your list of apps.`
@@ -469,7 +488,7 @@ $('vSettings').addEventListener('click',e=>{if(e.target.id=='sVer'){eggN=now()-e
   if(d.k&&b.closest('.kbp')){if(d.k=='del')tryText=tryText.slice(0,-1);else if(d.k=='enter')tryText='';else tryText=(tryText+d.k).slice(-14);
     feel(d.k=='del'?'del':'key',4);$('tryT').innerHTML=esc(tryText.toUpperCase())||'<span>Tap the keys to try them</span>';return}
   if(k){setOpt(k,d.v);if(k=='timer')resetTimer();if(k.startsWith('sn_')){pend=false;if(k=='sn_hello'&&set.intro&&motionOK())HELLO.show(set);else FEEL.sample(k.slice(3),set)}else if(/^(pack|vol|pitch|echo|force)$/.test(k))feel('score',{s:24})}
-  else if(d.look)Object.assign(set,LOOKS[+d.look][1]);else if(d.themeK)set.theme=d.themeK;else if(d.acc)set.accent=d.acc;
+  else if(d.look)Object.assign(set,LOOKS[+d.look][1]);else if(d.themeK)set.theme=d.themeK;else if(d.acc)set.accent=d.acc;else if(d.hc){const [n,v]=d.hc.split(':');set[n]=v}
   else if(b.id=='sDice'){set.g1=Math.random()*360|0;set.g2=(set.g1+40+Math.random()*280|0)%360;feel('tick')}
   else if(d.sw){if(d.sw.startsWith('show')&&set[d.sw]&&window.PUZ.GAMES.filter(g=>window.PUZ.shown(g)).length<2)return oops('Keep at least one puzzle');setOpt(d.sw,!optOf(d.sw));feel(optOf(d.sw)?'on':'off')}
   else if(b.id=='sPacks')return window.YOU.openSounds();
