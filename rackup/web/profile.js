@@ -78,8 +78,8 @@ function news(had){const s=had&&mine();if(!s)return;const got=earnedFrom(s).filt
 /* ---------- the page ---------- */
 let page='',top=0,friend=null,arm=false;
 const leaving=()=>{if(page=='friends'&&INV){INV='';dropInvite()}};// an invite is offered once
-const reset=()=>{leaving();frSay=null;page='';friend=null;arm=false};
-function go(k){frSay=null;if(!page)top=scrollY;if(k!='friends')leaving();arm=false;page=k;K.face(k?1:-1);K.enter();scrollTo?.(0,k?0:top)}
+const reset=()=>{leaving();frSay=found=null;page='';friend=null;arm=false};
+function go(k){frSay=found=null;if(!page)top=scrollY;if(k!='friends')leaving();arm=false;page=k;K.face(k?1:-1);K.enter();scrollTo?.(0,k?0:top)}
 function back(){if(!page)return false;feel('close');go(page=='friend'?'friends':'');return true}
 const sub=(t,r)=>`<header class="hero sub"><button type="button" class="ib" data-yback aria-label="Back">${I(G.back)}</button><h1>${t}</h1>${r?`<span class="note" style="margin-left:auto">${r}</span>`:''}</header>`;
 // A person's picture, large. Someone with no picture gets their initial as a letter tile.
@@ -152,7 +152,7 @@ const lvl=f=>f.card?`Level ${level(f.card.xp).n}${TYPES[f.card.t]?', '+TYPES[f.c
 function friends(){const a=window.ACCT?.me,inv=INV,o=[sub('Friends')];
   if(!a){o.push(`<div class="glass empty" style="margin-top:18px"><b>${inv?esc(inv)+' invited you':'Sign in to add friends'}</b><p class="note">Friends see each other's level, play style, stats and awards. You need a free account so they can find you.</p><button type="button" class="big pri" data-fr="signin" style="margin-top:16px">Sign in or create an account</button></div>`);return o}
   if(!a.username){o.push(`<div class="glass empty" style="margin-top:18px"><b>Pick a username</b><p class="note">Friends use it to find you.</p><button type="button" class="big pri" data-fr="name" style="margin-top:16px">Add a username</button></div>`);return o}
-  o.push(`<form id="frF"><div class="sec" style="margin-top:20px"><label class="mono" for="frN">Add by username</label></div><div class="addp" style="margin-top:0"><input type="text" id="frN" maxlength="200" aria-describedby="frS" placeholder="Their username" autocapitalize="none" autocomplete="off" spellcheck="false" enterkeyhint="send" value="${esc(inv||'')}"><button class="pri">Add</button></div><p class="note" id="frS" role="status">${sayHTML()}</p></form>`);
+  o.push(`<form id="frF"><div class="sec" style="margin-top:20px"><label class="mono" for="frN">Find people by username</label></div><div class="addp" style="margin-top:0"><input type="text" id="frN" maxlength="200" aria-describedby="frS" placeholder="Type part of a username" autocapitalize="none" autocomplete="off" spellcheck="false" enterkeyhint="send" value="${esc(inv||'')}"><button class="pri">Add</button></div><p class="note" id="frS" role="status">${sayHTML()}</p></form><div id="frR" aria-live="polite">${foundHTML()}</div>`);
   o.push(`<button type="button" class="glass inv" data-fr="share"><span><b>Share your invite link</b><small>Your username is ${esc(a.username)}</small></span>${I(G.share)}</button>`);
   if(frErr&&!FR)o.push(`<div class="glass empty" style="margin-top:14px"><p class="note" role="alert">${esc(frErr)}</p><button type="button" class="link" data-fr="again">Try again</button></div>`);
   if(!FR){if(!frErr)o.push('<p class="note" style="margin-top:20px;text-align:center">Loading your friends…</p>');return o}
@@ -171,13 +171,27 @@ function friendPage(){const f=friend,c=f.card,o=[sub('')];
   o.push(`<button type="button" class="glass big" data-fr="drop" style="margin-top:18px;color:var(--bad)">${arm?'Tap again to remove':'Remove friend'}</button>`);return o}
 const sayHTML=()=>frSay?`<span class="${frSay.bad?'bad':'ok'}">${esc(frSay.t)}</span>`:'';
 const say=(t,bad)=>{frSay=t?{t,bad}:null;const p=$('frS');if(p)p.innerHTML=sayHTML()};
+// Search as you type. found: what the server knows for the text in the box.
+let found=null,findT=0;const seen={};
+const showFound=()=>{const b=$('frR');if(b)b.innerHTML=foundHTML()};
+function foundHTML(){if(!found)return '';if(!found.names.length)return `<p class="note" style="margin-top:8px">${found.err?esc(found.err):`No username has “${esc(found.q)}” in it.`}</p>`;
+  const is=(l,n)=>FR?.[l].find(f=>f.username==n);
+  return `<div class="pl" style="margin-top:10px">${found.names.map(n=>{const f=is('friends',n),k=is('asks',n);return `<div class="glass pc ask">${cardAv(f||k||{username:n})}<span><b>${esc(n)}</b>${f?'<small>Your friend</small>':k?'<small>Wants to be friends</small>':is('sent',n)?'<small>Request sent</small>':''}</span>${f||is('sent',n)?'':k?`<button type="button" class="wh" data-fr="yes" data-id="${k.id}" aria-label="Accept ${esc(n)}">Accept</button>`:`<button type="button" class="wh" data-fr="add" data-n="${esc(n)}" aria-label="Add ${esc(n)}">Add</button>`}</div>`}).join('')}</div>${found.more?'<p class="note" style="margin-top:8px">There are more. Keep typing to narrow it down.</p>':''}`}
+function find(typed){clearTimeout(findT);const q=typed.trim().replace(/^@/,'').toLowerCase();
+  if(!/^[a-z0-9_.]{2,20}$/.test(q)){found=null;return showFound()}
+  const box=()=>($('frN')?.value||'').trim().replace(/^@/,'').toLowerCase()==q;
+  const use=r=>{if(box()){found={q,...r};showFound()}};
+  if(seen[q]&&now()-seen[q].at<6e4)return use(seen[q].r);
+  findT=setTimeout(async()=>{const who=window.ACCT?.me;if(!who)return;try{const r=await window.ACCT.api('friends/find',{q});if(window.ACCT.me!==who)return;seen[q]={at:now(),r};use(r)}catch(e){use({names:[],err:e.message})}},250)}
 // Adds someone by username. A pasted invite link works too.
 function addFriend(typed){const n=(/#friend=([\w.]{3,20})/.exec(typed)?.[1]||typed).replace(/^@/,'').trim(),bad=t=>{say(t,true);feel('err')},where='Their username is on their Friends page, under Share your invite link.';
   if(/.@./.test(n))return bad('That looks like an email address. '+where);
+  const pick=`Nobody is called exactly “${n}”. Tap Add next to the right person below.`;
+  if(/^[\w.]{1,2}$/.test(n))return bad(found?.names.length?pick:'Type at least 3 letters of their username.');
   if(!/^[A-Za-z0-9_.]{3,20}$/.test(n))return bad('That isn’t a username. It has 3 to 20 letters or numbers and no spaces, and can differ from their name. '+where);
-  const was=FR?.friends.length||0;say('Adding '+n+'…');
-  ask('friends/add',{username:n},r=>{INV='';dropInvite();if($('frN'))$('frN').value='';feel('add');say(r.friends.length>was?`You and ${n} are friends now.`:`Request sent to ${n}. You’ll be friends once they accept it.`)},
-    e=>bad(e.code=='no_user'?`Nobody has the username “${n}”. ${where}`:e.message))}
+  const was=FR?.friends.length||0;clearTimeout(findT);say('Adding '+n+'…');
+  ask('friends/add',{username:n},r=>{INV='';dropInvite();if($('frN'))$('frN').value='';found=null;feel('add');say(r.friends.length>was?`You and ${n} are friends now.`:`Request sent to ${n}. You’ll be friends once they accept it.`)},
+    e=>bad(e.code=='no_user'?found?.names.length?pick:`Nobody has the username “${n}”. ${where}`:e.message))}
 let INV='';
 function openInvite(){const v=INV||localInvite();if(!v)return false;if(window.ACCT?.me)dropInvite();window.RU.show('players');INV=v;go('friends');return true}
 function localInvite(){try{const v=localStorage.getItem(IKEY);return v&&/^[\w.]{3,20}$/.test(v)?v:''}catch(_){return ''}}
@@ -205,6 +219,7 @@ function click(e){const b=e.target.closest('button');if(!b)return false;const d=
   else if(d.fr){const id=d.id;
     if(d.fr=='signin')window.ACCT.open();else if(d.fr=='name')window.ACCT.addName();else if(d.fr=='share')shareInvite();else if(d.fr=='again'){frErr='';refresh(true);quiet()}
     else if(d.fr=='yes')ask('friends/accept',{id},()=>{feel('add');toast('You are friends now')});
+    else if(d.fr=='add')addFriend(d.n);
     else if(d.fr=='no')ask('friends/remove',{id},()=>feel('drop'));
     else if(d.fr=='drop'){if(!arm){arm=true;quiet();return true}const f=friend;arm=false;ask('friends/remove',{id:f.id},()=>{feel('drop');toast(f.username+' removed');go('friends')})}}
   else return false;
@@ -212,13 +227,13 @@ function click(e){const b=e.target.closest('button');if(!b)return false;const d=
 $('vPlayers').addEventListener('submit',e=>{e.preventDefault();
   if(e.target.id=='ymF'){const n=$('ymN').value.trim();if(!n)return $('ymN').focus();const p=K.profileFor(n);DB().profiles.forEach(x=>delete x.me);p.me=true;K.save();feel('add');K.enter()}
   else if(e.target.id=='frF'){const n=$('frN').value.trim();if(!n)return $('frN').focus();addFriend(n)}});
-$('vPlayers').addEventListener('input',e=>{if(e.target.id=='frN'&&frSay)say('')});
+$('vPlayers').addEventListener('input',e=>{if(e.target.id!='frN')return;if(frSay)say('');find(e.target.value)});
 
 window.YOU={fresh(){frAt=0;refresh()},openSounds(){window.RU.show('players');go('sounds')},friends(){refresh();return FR?FR.friends:null},openFriends(){window.RU.show('players');go('friends')},
   // For Home: the people waiting for an answer.
   asks:()=>FR?.asks.length?`<button type="button" class="glass inv" data-friends><span><b>${wants()}</b><small>Tap to answer</small></span><span class="go">›</span></button>`:'',render,reset,back,secret:()=>toast('You have a secret avatar','See',()=>{window.RU.show('players');if(me())go('avatars')}),click,stats,awards,owns,earned,news,sendCard,
   signedIn(){loadFr();dot();frAt=0;if(!openInvite())redraw()},
-  signedOut(){FR=null;frAt=0;frErr='';frSay=null;sent='';friend=null;put(FKEY,null);dot();if(page=='friend')page='friends'},
+  signedOut(){FR=null;frAt=0;frErr='';frSay=found=null;sent='';for(const k in seen)delete seen[k];friend=null;put(FKEY,null);dot();if(page=='friend')page='friends'},
   // account.js has loaded: show who is waiting, and open an invite link.
   start(){loadFr();dot();if((window.RU.G&&!window.RU.G.S.end)||!openInvite())redraw()}};
 })();

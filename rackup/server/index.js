@@ -266,6 +266,15 @@ async function friendList(user, body) {
     asks: rows.filter(r => !r.accepted && !r.mine).map(r => ({ id: r.id, username: r.username, card: peek(r.card) })),
     sent: rows.filter(r => !r.accepted && r.mine).map(r => ({ id: r.id, username: r.username })) };
 }
+// Finds people by part of their username. It gives usernames and nothing else, and only to someone signed in.
+const MAX_FOUND = 8;
+async function friendFind(user, body) {
+  await limit('find:' + user.id, 600, 3600);
+  const part = String(body.q || '').trim().toLowerCase(); need(/^[a-z0-9_.]{2,20}$/.test(part));
+  const names = (await q(`select username from users where strpos(lower(username),$1)>0 and id<>$2
+    order by lower(username)<>$1, strpos(lower(username),$1)<>1, lower(username) limit $3`, [part, user.id, MAX_FOUND + 1])).map(r => r.username);
+  return { names: names.slice(0, MAX_FOUND), more: names.length > MAX_FOUND };
+}
 async function friendAdd(user, body) {
   await limit('fr-add:' + user.id, 40, 3600);
   const name = cleanName(body.username);
@@ -327,6 +336,7 @@ async function route(req) {
   if (req.method === 'GET' && path[0] === 'auth' && path[1] === 'callback' && path.length === 3) return (await oauthBack(path[2], url)).page;
   if (at === 'POST sync') { const u = await whoIs(req); return sync(u, await readBody(req)); }
   if (at === 'POST friends') { const u = await whoIs(req); return friendList(u, await readBody(req)); }
+  if (at === 'POST friends/find') { const u = await whoIs(req); return friendFind(u, await readBody(req)); }
   if (at === 'POST friends/add') { const u = await whoIs(req); return friendAdd(u, await readBody(req)); }
   if (at === 'POST friends/accept') { const u = await whoIs(req); return friendAccept(u, await readBody(req)); }
   if (at === 'POST friends/remove') { const u = await whoIs(req); return friendRemove(u, await readBody(req)); }

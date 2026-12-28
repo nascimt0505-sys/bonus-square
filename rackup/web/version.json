@@ -1,10 +1,10 @@
 {
- "code": 49,
- "name": "3.29",
- "size": 5869717,
- "sha256": "4d319e021e37f7d8ea0eb3e89f1b5ca992fe73a91dec35c58cde0c55474a114d",
+ "code": 50,
+ "name": "3.30",
+ "size": 5870469,
+ "sha256": "e6f0e5fee6d6abe0d000821d18a3d82cc82061ba3eb2bb55fce00a8d10ac4284",
  "notes": [
-  "Daily Rack has a Help button: how long the best word is, then one letter at a time",
-  "From 3.28: every page uses the whole window on computers and tablets"
+  "Search for friends: type part of a username and tap Add",
+  "From 3.29: Daily Rack has a Help button"
  ]
 }
