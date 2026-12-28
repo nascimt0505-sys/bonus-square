@@ -145,5 +145,5 @@ const looks=[['ocean','Ocean',['Play 10 games',s=>s.fin>=10]],['cherry','Cherry'
 const pick=(list,id)=>list.find(x=>x[0]==id)||list[0];
 const crown=id=>{const c=pick(crowns,id);return `<svg viewBox="0 0 24 18" style="fill:${c[3]}">${c[4]}</svg>`};
 const smallTile=(t,ch)=>`<span class="ltile" style="--tf:${t[3]};--te:${t[4]};--ti:${t[5]}">${ch}</span>`;
-window.ART={avatars,shown,tiles,confetti,crowns,sounds,looks,face,letter,pick,crown,smallTile,has:id=>avatars.some(a=>a[0]==id)};
+window.ART={isDev,avatars,shown,tiles,confetti,crowns,sounds,looks,face,letter,pick,crown,smallTile,has:id=>avatars.some(a=>a[0]==id)};
 })();

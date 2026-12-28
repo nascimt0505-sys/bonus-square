@@ -65,7 +65,8 @@ const WAVES={wood:[8,22,34,18,8],chime:[34,26,18,12,6],retro:[30,30,12,30,30],pl
 const soundArt=id=>`<svg class="ca" viewBox="0 0 48 44" stroke="${HUE[id]}" stroke-width="5" stroke-linecap="${id=='retro'?'butt':'round'}" aria-hidden="true">${WAVES[id].map((h,i)=>`<path d="M${6+i*9} ${22-h/2}v${h}"/>`).join('')}</svg>`;
 let ST={p:null,s:null};// this drawing's stats, so one page doesn't count every game many times over
 const mine=()=>{const p=me();return p?stats(p):null};
-const has=(x,s)=>free(x)||!!(s&&x[2][1](s));
+// The developer's account has everything without earning it. Level, awards and stats are not touched.
+const has=(x,s)=>free(x)||A.isDev()||!!(s&&x[2][1](s));
 const owns=(k,id)=>{const x=COLL[k].list().find(x=>x[0]==id);return !!x&&has(x,mine())};
 const earnedFrom=s=>s?Object.entries(COLL).flatMap(([k,c])=>c.list().filter(x=>!free(x)&&has(x,s)).map(x=>k+':'+x[0])):[];
 const earned=()=>{const s=mine();return s&&{list:earnedFrom(s),lv:level(xpOf(s)).n}};
