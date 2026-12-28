@@ -58,7 +58,77 @@ In a courtroom: JUDGE, LAWYER, JURY, BAILIFF | Sports: TENNIS, CRICKET, RUGBY, G
 Lengths of time: SECOND, MINUTE, DECADE, CENTURY | Places in a race: FIRST, THIRD, LAST, FOURTH | Very small: TEENY, MINI, PETITE, MICROSCOPIC | ___book: COOK, YEAR, SCRAP, POCKET
 Kinds of movie: WESTERN, HORROR, COMEDY, MUSICAL | They have teeth: COMB, SAW, ZIPPER, SHARK | Fear: FRIGHT, PANIC, DREAD, TERROR | Cowboy life: LASSO, SPURS, SALOON, RANCH
 Clothes: SHIRT, JEANS, SKIRT, SWEATER | Water birds: SWAN, GOOSE, LOON, PELICAN | Ways to breathe: SIGH, YAWN, PANT, GASP | Avoid: DODGE, DUCK, EVADE, ELUDE
-Parts of a ship: DECK, HULL, MAST, RUDDER | On the news: ANCHOR, REPORTER, HEADLINE, INTERVIEW | Decorate: ADORN, TRIM, GARNISH, FESTOON | ___storm: BRAIN, THUNDER, SAND, SNOW`;
+Parts of a ship: DECK, HULL, MAST, RUDDER | On the news: ANCHOR, REPORTER, HEADLINE, INTERVIEW | Decorate: ADORN, TRIM, GARNISH, FESTOON | ___storm: BRAIN, THUNDER, SAND, SNOW
+Citrus fruit: LEMON, LIME, ORANGE, GRAPEFRUIT | Shut: CLOSE, SEAL, LOCK, BOLT | At the circus: CLOWN, TENT, ACROBAT, RINGMASTER | ___ shoe: SNOW, HORSE, TENNIS, GUM
+Parts of a face: CHIN, CHEEK, BROW, LIP | Rude talk: SASS, NERVE, GALL, SAUCE | On a pizza: OLIVE, ONION, SALAMI, PEPPER | ___ stand: BAND, KICK, GRAND, NEWS
+Things in the sky: CLOUD, KITE, MOON, PLANE | Make smooth: IRON, PRESS, FLATTEN, STEAM | Golf clubs: DRIVER, WOOD, WEDGE, PUTTER | Superman's world: CAPE, KRYPTON, LOIS, PHONE BOOTH
+Camping gear: TENT, LANTERN, COOLER, HATCHET | Look: PEEK, GLANCE, GANDER, STARE | Farm birds: HEN, GOOSE, TURKEY, ROOSTER | In a deck: JACK, SPADE, JOKER, DIAMOND
+In a bathroom: TUB, SINK, MIRROR, TOWEL | Go down: DIP, DROP, FALL, PLUNGE | Tools: PLIERS, LEVEL, CHISEL, CLAMP | ___ fighter: BULL, FIRE, PRIZE, CRIME
+Drinks: COLA, JUICE, WATER, LEMONADE | Energy: PEP, ZIP, VIM, VIGOR | Batman's enemies: JOKER, PENGUIN, RIDDLER, BANE | ___ melon: MUSK, WINTER, HONEY, BITTER
+Colors: GREEN, PURPLE, BROWN, YELLOW | Lacking experience: RAW, NEW, FRESH, UNTRIED | Salad things: CROUTON, RADISH, LETTUCE, DRESSING | ___ house: LIGHT, COFFEE, TREE, DOLL
+Ways to walk: STROLL, MARCH, AMBLE, STRUT | Months: MAY, APRIL, JUNE, AUGUST | Grand: NOBLE, REGAL, STATELY, MAJESTIC | Boy bands: WESTLIFE, HANSON, BIG BANG, BOYZONE
+Furniture: TABLE, DRESSER, SOFA, STOOL | Put off: DELAY, SHELVE, POSTPONE, DEFER | On a ski hill: LIFT, POLE, SLOPE, LODGE | ___ light: FLASH, MOON, SPOT, HEAD
+Things with wings: BAT, ANGEL, BUTTERFLY, JET | Baseball calls: BALL, STRIKE, OUT, SAFE | At a bank: TELLER, VAULT, LOAN, CHECK | Hit softly: TAP, PAT, NUDGE, BRUSH
+Pets: HAMSTER, PARROT, GOLDFISH, KITTEN | Repeat: ECHO, PARAPHRASE, RESTATE, QUOTE | Pasta sauces: PESTO, ALFREDO, MARINARA, VODKA | Animals that are also verbs: APE, FOX, BADGER, HOUND
+School subjects: MATH, HISTORY, SCIENCE, ART | Smart: BRIGHT, CLEVER, SHARP, QUICK | Kinds of cracker: GRAHAM, ANIMAL, OYSTER, RITZ | In a sewing kit: NEEDLE, THREAD, BUTTON, THIMBLE
+Desserts: CAKE, PIE, BROWNIE, SUNDAE | Girl Guides and Scouts: CUB, BADGE, OATH, CAMPFIRE | Talk a lot: CHATTER, GAB, YAK, PRATTLE | ___ fish: SWORD, CAT, JELLY, STAR
+In a kitchen drawer: WHISK, PEELER, LADLE, TONGS | Take without asking: SWIPE, PINCH, LIFT, POCKET | Billiards words: CUE, RACK, FELT, CHALK | ___ clock: ALARM, CUCKOO, BIOLOGICAL, GRANDFATHER
+Soups: CHOWDER, BISQUE, MINESTRONE, BROTH | Clever remark: QUIP, JEST, CRACK, ZINGER | Fireworks: SPARKLER, ROCKET, FOUNTAIN, PINWHEEL | Salad greens: ARUGULA, ENDIVE, ROMAINE, WATERCRESS
+Halloween costumes: WITCH, GHOST, PIRATE, VAMPIRE | Ignore: SNUB, SHUN, REBUFF, SPURN | Texting: EMOJI, REPLY, FORWARD, GROUP CHAT | Peter Pan's world: HOOK, WENDY, CROCODILE, TINKER BELL
+Vegetables: CARROT, BEET, LEEK, TURNIP | Sad: BLUE, DOWN, LOW, GLUM | Phone parts: SCREEN, SPEAKER, CAMERA, CASE | Sounds like a number: ATE, WON, FOR, TOO
+Holidays: EASTER, HALLOWEEN, CHRISTMAS, CANADA DAY | Fix: MEND, PATCH, REPAIR, SERVICE | Tennis words: DEUCE, SET, MATCH, RALLY | ___ nut: DOUGH, WAL, CHEST, COCO
+Winter clothes: MITTENS, SCARF, PARKA, TOQUE | Pig sounds: OINK, GRUNT, SNORT, SQUEAL | Meet by chance: ENCOUNTER, BUMP INTO, RUN ACROSS, HAPPEN ON | Kinds of roll: EGG, SPRING, CALIFORNIA, KAISER
+Dog breeds: BOXER, POODLE, BEAGLE, PUG | Fight: SCRAP, BRAWL, SCUFFLE, MELEE | Underwear: BRIEFS, THONG, SLIP, TRUNKS | Short: CURT, TERSE, PITHY, CONCISE
+At the movies: POPCORN, TICKET, USHER, TRAILER | Singers with one name: ADELE, PRINCE, CHER, LORDE | Lead: GUIDE, STEER, DIRECT, PILOT | ___ line: PUNCH, FINISH, CLOTHES, DEAD
+Baby things: CRIB, RATTLE, BOTTLE, STROLLER | Cheat: CON, SCAM, HUSTLE, FLEECE | Poker words: FOLD, RAISE, BLUFF, ANTE | Kinds of code: ZIP, MORSE, DRESS, BAR
+Yellow things: BANANA, CANARY, SUN, SCHOOL BUS | Cry: WEEP, SOB, BAWL, BLUBBER | Orchestra parts: BRASS, STRINGS, WOODWINDS, PERCUSSION | On a whale: FLUKE, BLOWHOLE, BALEEN, FLIPPER
+Fruit in a pie: APPLE, PEACH, PECAN, CHERRY | Group of animals: HERD, PACK, FLOCK, POD | Pretend: ACT, FEIGN, FAKE, SHAM | Apple things: MAC, WATCH, IPAD, SIRI
+Reptiles: LIZARD, SNAKE, GECKO, TORTOISE | Work hard: TOIL, LABOR, SLAVE, GRIND | Coffee gear: FILTER, PRESS, MUG, KETTLE | ___ fly: DRAGON, HORSE, FIRE, FRUIT
+Meals: LUNCH, DINNER, BRUNCH, SUPPER | Small amount of drink: SIP, DROP, SHOT, NIP | Moved like water: RAN, FLOWED, STREAMED, POURED | Vampire things: FANGS, COFFIN, GARLIC, BAT
+In a pencil case: ERASER, RULER, PEN, GLUE STICK | Heads of state, long ago: MONARCH, PHARAOH, TSAR, EMPEROR | Butterflies and moths: SWALLOWTAIL, LUNA, ADMIRAL, PAINTED LADY | ___ ship: FRIEND, SPACE, BATTLE, RELATION
+Shoes: LOAFER, SANDAL, PUMP, CLOG | Block: JAM, DAM, PLUG, OBSTRUCT | On bread: BUTTER, HONEY, MARMALADE, NUTELLA | Lazy person: SLACKER, IDLER, BUM, COUCH POTATO
+Kinds of music: JAZZ, ROCK, COUNTRY, BLUES | Nation: STATE, REALM, LAND, REPUBLIC | Move back and forth: SWAY, SWING, WAG, TEETER | Flintstones: FRED, WILMA, BARNEY, DINO
+Office people: BOSS, INTERN, MANAGER, TEMP | Order: COMMAND, EDICT, DECREE, FIAT | Cars: FORD, RAM, MINI, DODGE | Rock stars: STING, SLASH, FLEA, THE EDGE
+Breakfast foods: WAFFLE, CEREAL, OMELET, BACON | Can't decide: WAVER, DITHER, HEDGE, SEESAW | In a playground: SLIDE, SWINGS, SANDBOX, MONKEY BARS | In a garden: SHRUB, HOSE, GNOME, TROWEL
+Jewelry: RING, BRACELET, NECKLACE, BROOCH | Get in touch: CALL, DIAL, BUZZ, PAGE | Boxing: BELL, GLOVES, JAB, CORNER | Wild ___: CARD, WEST, LIFE, FLOWER
+Tree parts: ROOT, BARK, LEAF, BRANCH | Cheer: CLAP, HOORAY, BRAVO, ENCORE | Computer trouble: BUG, VIRUS, CRASH, GLITCH | Kinds of beer: ALE, STOUT, PORTER, LAGER
+Things that are round: GLOBE, COIN, MARBLE, WHEEL | Cooking amounts: DASH, PINCH, CUP, TABLESPOON | Run off: BOLT, FLEE, SCRAM, ESCAPE | Building stone: GRANITE, SLATE, LIMESTONE, SANDSTONE
+Beach sports: SURFING, VOLLEYBALL, SNORKELING, FRISBEE | Kinds of hat: FEDORA, BERET, BOWLER, STETSON | Parts of a house: ROOF, PORCH, ATTIC, WALL | Superheroes: FLASH, THOR, ROBIN, STORM
+Zoo animals: LION, ZEBRA, GIRAFFE, HIPPO | Tell on: RAT, SNITCH, SQUEAL, SING | Zodiac beasts: GOAT, CRAB, RAM, SCORPION | Pooh's friends: PIGLET, EEYORE, OWL, KANGA
+Fabrics: COTTON, SILK, DENIM, VELVET | Peaceful: CALM, SERENE, PLACID, STILL | Kinds of candy: TAFFY, FUDGE, BRITTLE, CARAMEL | Get wrong: FLUB, BOTCH, BUNGLE, MUFF
+Countries: CHAD, CUBA, PERU, MALI | Men's names: KYLE, BRAD, TODD, CRAIG | Baseball: BASE, MOUND, PITCHER, DUGOUT | Turkey dinner: STUFFING, GRAVY, CRANBERRY, YAMS
+Countries: JORDAN, KENYA, POLAND, FRANCE | Basketball stars: CURRY, BIRD, MAGIC, JAMES | Spicy things: WASABI, CHILI, HORSERADISH, CAYENNE | Magician's things: WAND, RABBIT, TOP HAT, CARDS
+At the airport: GATE, RUNWAY, CUSTOMS, LOUNGE | Habits: WAYS, ROUTINES, PRACTICES, PATTERNS | Lie around: LOLL, SPRAWL, RECLINE, LAZE | Kinds of bag: TOTE, DUFFEL, TEA, SLEEPING
+Shades of green: MINT, FOREST, OLIVE, JADE | Perfect condition: PRISTINE, SPOTLESS, FLAWLESS, IMMACULATE | Martini things: GIN, VERMOUTH, SHAKER, TWIST | Rock ___: GARDEN, BOTTOM, STAR, CLIMBING
+Time words: SECOND, DECADE, WEEK, MINUTE | Back: SUPPORT, ENDORSE, CHAMPION, UPHOLD | Tiny: TEENY, WEE, MICRO, ITSY-BITSY | Prizes: MEDAL, TROPHY, RIBBON, PLAQUE
+Birds: ROBIN, CARDINAL, WREN, FINCH | Boast: CROW, BRAG, SWAGGER, GLOAT | Swallow: GULP, DOWN, SWIG, GUZZLE | Church people: PRIEST, BISHOP, DEACON, POPE
+Parts of a bike: PEDAL, SEAT, CHAIN, SPOKE | Said: UTTERED, STATED, VOICED, REMARKED | String together: LINK, JOIN, CONNECT, COUPLE | To do with Jamaica: REGGAE, JERK, RASTA, BOBSLED
+Flowers: DAISY, ROSE, LILY, VIOLET | Got up: AWOKE, STOOD, STIRRED, AROSE | Mario Kart: PEACH, TOAD, KOOPA, YOSHI | Famous mice: MICKEY, STUART, SPEEDY, JERRY
+Cookies: OREO, SHORTBREAD, GINGERSNAP, MACAROON | Bother: BUG, IRK, PESTER, NAG | At the doctor's: SCALE, NEEDLE, STETHOSCOPE, GOWN | Remove from: PEEL, SKIN, STRIP, HUSK
+Kinds of sandwich: CLUB, SUB, REUBEN, MELT | Weapons: SPEAR, SWORD, MACE, BOW | Fill in for: COVER, STAND IN, REPLACE, PINCH-HIT | Spices: SAGE, CUMIN, CLOVE, NUTMEG
+Toronto sights: CN TOWER, CASA LOMA, ISLANDS, UNION STATION | Baseball players, by team: JAY, ORIOLE, CUB, BREWER | Clean: SCRUB, WIPE, MOP, DUST | Weddings: VEIL, AISLE, BOUQUET, VOWS
+Canadian foods: POUTINE, BUTTER TART, BEAVERTAIL, NANAIMO BAR | Hockey words: PUCK, CREASE, ICING, STICK | Canadian singers: DRAKE, SHANIA, CELINE, ALANIS | Wrinkle: FOLD, CRIMP, RUMPLE, PUCKER
+Things in space: COMET, STAR, PLANET, METEOR | Toilet: JOHN, HEAD, THRONE, LOO | Cleaning brands: AJAX, TIDE, BOUNTY, WINDEX | Reindeer: DASHER, VIXEN, CUPID, PRANCER
+Farm animals: SHEEP, COW, DONKEY, GOAT | Shy: TIMID, BASHFUL, COY, DEMURE | Hit in tennis: LOB, VOLLEY, SERVE, SMASH | Shrek's world: OGRE, FIONA, SWAMP, PUSS IN BOOTS
+Shapes: OVAL, TRIANGLE, HEART, HEXAGON | Core: CENTER, NUCLEUS, MIDDLE, ESSENCE | At a hospital: WARD, STRETCHER, SCRUBS, NURSE | Square ___: DANCE, ROOT, MEAL, KNOT
+Musical instruments: FLUTE, HARP, CELLO, OBOE | Drinking glasses: GOBLET, TUMBLER, STEIN, SNIFTER | Complain: CARP, GRIPE, BEEF, GROUSE | On a fish: FIN, GILL, SCALE, TAIL
+Rainy day things: UMBRELLA, PUDDLE, BOOTS, PONCHO | Money taken: TAX, TOLL, DUTY, LEVY | Leave out: OMIT, SKIP, MISS, DROP | Ring ___: LEADER, TONE, FINGER, BEARER
+At a birthday: CANDLES, BALLOONS, PINATA, STREAMERS | Annoyed: CROSS, SORE, TESTY, IRKED | In a magic trick: SAW, CARD, DOVE, HAT | ___ bag: SAND, PUNCH, HAND, BEAN
+Numbers: SEVEN, FORTY, NINE, THREE | Hidden numbers: WEIGHT, OFTEN, STONE, NETWORK | Sleep: NAP, DOZE, SNOOZE, SLUMBER | Ways to pay: CASH, CREDIT, DEBIT, CHEQUE
+Ways to get around: TRUCK, CANOE, SCOOTER, TRAIN | Attract: LURE, TEMPT, ENTICE, BAIT | Magic words: ABRACADABRA, PRESTO, HOCUS POCUS, SHAZAM | Hidden body parts: CHARM, SHIP, BEARD, SLIPPER
+Kitchen machines: TOASTER, BLENDER, MICROWAVE, STOVE | Hidden animals: SCOWL, BRATS, PLANT, GOATEE | Wood for furniture: OAK, TEAK, MAPLE, WALNUT | Make bigger: EXPAND, SWELL, GROW, INFLATE
+Desk things: STAPLER, LAMP, FOLDER, CALENDAR | Happy: GLAD, MERRY, JOLLY, CHEERFUL | Twelve Days of Christmas: DRUMMERS, LORDS, PIPERS, MAIDS | Quidditch words: SNITCH, SEEKER, BROOM, QUAFFLE
+Dances: TANGO, SALSA, WALTZ, POLKA | Dips and sauces: HUMMUS, GUACAMOLE, RANCH, KETCHUP | Without hair: BALD, SHAVEN, SHORN, SMOOTH | They have dots: LADYBUG, DOMINO, DALMATIAN, DICE
+At a farm: BARN, SILO, PLOW, FIELD | Kinds of bean: PINTO, KIDNEY, NAVY, LIMA | Pull: TUG, DRAG, HAUL, TOW | In Peru and nearby: LLAMA, INCA, ANDES, AMAZON
+Bathroom things: SOAP, SHAMPOO, TOOTHPASTE, RAZOR | Rotate: TURN, SPIN, TWIRL, PIVOT | Yoga poses: COBRA, TREE, WARRIOR, PLANK | ___ opera: HORSE, ROCK, SPACE, COMIC
+Pirate things: PARROT, EYE PATCH, TREASURE, PLANK | Chase: PURSUE, TAIL, HUNT, TRACK | Kinds of chip: POTATO, CHOCOLATE, POKER, MICRO | Fool: DUPE, TRICK, HOAX, KID
+Wizard of Oz: DOROTHY, TOTO, TIN MAN, SCARECROW | Speed up: HURRY, RUSH, HASTEN, STEP ON IT | Kinds of road: LANE, DRIVE, AVENUE, COURT | Bands: KANSAS, BOSTON, CHICAGO, EUROPE
+Board games: CLUE, RISK, SORRY, LIFE | Danger: PERIL, HAZARD, THREAT, MENACE | Hint: TIP, POINTER, INKLING, CUE | ___ boat: SAIL, HOUSE, GRAVY, STEAM
+On an envelope: STAMP, ADDRESS, FLAP, POSTMARK | Kinds of tie: BOW, ZIP, WINDSOR, BOLO | Step heavily: TRAMP, TROMP, STOMP, CLOMP | Toy Story: WOODY, BUZZ, REX, SLINKY
+Things that melt: ICE, BUTTER, WAX, SNOWMAN | Kinds of milk: OAT, SKIM, GOAT, ALMOND | Read quickly: SCAN, BROWSE, FLIP, LEAF | Say yes: AGREE, ACCEPT, CONSENT, NOD
+In a hotel: LOBBY, SUITE, BELLHOP, MINIBAR | Sounds like a letter: SEA, TEA, QUEUE, JAY | Kinds of coat: TRENCH, RAIN, LAB, PEA | Hard to see through: FOG, MIST, HAZE, SMOG
+Kinds of cheese: BRIE, FETA, SWISS, EDAM | Friend: PAL, CHUM, ALLY, MATE | Sesame Street: ELMO, BERT, GROVER, BIG BIRD | Swiss things: WATCH, CHOCOLATE, ALPS, ARMY KNIFE
+In a library: BOOK, SHELF, CATALOG, LIBRARIAN | Quiet: HUSH, MUM, SILENT, MUTE | Royal family: WILLIAM, HARRY, CHARLES, KATE | For telling the future: PALM, TAROT, CRYSTAL BALL, TEA LEAVES`;
 
 // Word Trails: clue; the word or phrase that crosses the board; words to choose from.
 export const trails=`
@@ -117,7 +187,81 @@ Once upon a time; FAIRYTALE; dragon princess wolf witch giant slipper beanstalk 
 Way out west; COWBOYS; lasso saddle boots sheriff ranch saloon cattle horse spurs bandit
 Rock stars; GEMSTONES; ruby emerald diamond opal topaz sapphire garnet amethyst jade pearl
 Blast off; SPACESHIP; rocket astronaut launch moon orbit gravity countdown capsule mars
-Work of art; PAINTING; brush canvas easel palette portrait colors frame sketch gallery`;
+Work of art; PAINTING; brush canvas easel palette portrait colors frame sketch gallery
+The big game; FOOTBALL; touchdown quarterback helmet tackle fumble kickoff huddle referee field goal
+He shoots, he scores; HOCKEY; puck stick goalie skates rink helmet icing penalty faceoff overtime
+Nothing but net; BASKETBALL; dribble hoop rebound dunk layup jersey court pass foul bench
+On the green; GOLFCOURSE; putter bunker fairway birdie bogey caddie driver flag wedge
+Love game; TENNISMATCH; racket serve volley deuce umpire court rally smash backhand
+Spare me; BOWLING; strike spare gutter pins lane shoes frame turkey league ball
+Raise you; POKERNIGHT; bluff chips flush straight dealer ante fold river raise jack
+Your move; BOARDGAMES; dice clue risk sorry pawn checkers chess scrabble monopoly
+Under the sea; CORALREEF; clownfish turtle sponge anemone shark urchin starfish diver seahorse
+Eight arms and more; TENTACLE; octopus squid jellyfish cuttlefish nautilus sucker anemone kraken
+It's a jungle in there; ZOOKEEPER; giraffe zebra monkey hippo penguin tiger panda gorilla lion bear
+Man's best friend; DOGBREEDS; poodle beagle boxer terrier husky collie corgi dalmatian
+A little birdie; SONGBIRDS; robin sparrow finch cardinal canary wren warbler starling thrush
+On the wing; BIRDOFPREY; eagle falcon hawk osprey vulture owlet kestrel buzzard condor
+Cold-blooded; REPTILES; snake lizard turtle gecko iguana crocodile python cobra chameleon
+Happily ever after; WEDDING; bride groom veil cake bouquet vows ring aisle toast dancing
+Rub-a-dub; LAUNDRY; washer dryer detergent bleach hamper socks iron towels fold stain
+Tidy up; CLEANING; broom vacuum sponge duster bucket polish scrub sweep bleach
+Sleep tight; BEDTIME; pillow blanket pajamas story dream mattress lullaby teddy snore yawn
+Rise and shine; ALARMCLOCK; coffee shower breakfast yawn snooze stretch sunrise toothbrush
+Fall for it; AUTUMN; leaves pumpkin harvest rake sweater cider acorn hayride squash scarecrow
+Spring has sprung; SPRINGTIME; tulip robin puddle bloom seeds nest daffodil bunny rain
+School's out; SUMMER; beach sandals popsicle sunscreen picnic camping barbecue lemonade
+Get cooking; BARBECUE; grill burger charcoal skewers tongs ribs apron corn sausage steak
+Slice and dice; CUTLERY; knife fork spoon ladle chopsticks peeler spatula tongs whisk
+Rolling in dough; BAKERY; bread croissant bagel donut muffin baguette flour yeast cookie
+Noodling around; PASTADISH; penne linguine ravioli lasagna spaghetti macaroni orzo rigatoni
+Holy guacamole; MEXICANFOOD; taco burrito salsa nachos tortilla enchilada tamale churro
+On a roll; SUSHIBAR; salmon tuna rice wasabi ginger avocado seaweed chopsticks shrimp
+Say cheese, please; CHARCUTERIE; salami crackers olives grapes cheddar brie prosciutto
+Nuts to you; TRAILMIX; almond cashew raisin peanut pecan walnut pretzel granola coconut dates seed
+Eat your greens; VEGETABLES; carrot broccoli spinach celery cabbage turnip kale potato leek
+Spice it up; SPICERACK; cumin paprika cinnamon nutmeg oregano basil thyme ginger clove
+Sweet on you; VALENTINE; cupid roses chocolate card heart love arrow sweetheart candle date
+Thanks a bunch; THANKSGIVING; turkey stuffing gravy harvest parade feast yams family
+Hop to it; EASTER; bunny eggs basket chocolate lilies bonnet jellybean parade lamb tulip
+Oh, Canada; CANADIAN; maple beaver moose poutine hockey toque loonie mountie igloo canoe
+The Six; TORONTO; tower island raptors subway streetcar harbor castle museum market
+Stars and stripes; AMERICAN; eagle baseball president congress liberty jazz hamburger freedom
+Ooh la la; FRANCE; croissant paris baguette beret cheese wine tower perfume crepe louvre
+Mind the gap; ENGLAND; london castle queen crumpet teatime cricket pound thames palace
+When in Rome; ITALIAN; pizza gelato pasta vespa opera venice coliseum gondola espresso
+Down under; AUSTRALIA; kangaroo koala boomerang outback wombat didgeridoo surfing dingo
+Shine bright; LIGHTING; lamp candle lantern torch chandelier flashlight bulb neon beacon
+Take a seat; FURNITURE; sofa table dresser bookcase stool desk recliner armchair bench
+Dressed to the nines; FORMALWEAR; tuxedo gown bowtie heels cufflinks gloves vest corsage
+If the shoe fits; FOOTWEAR; sandal sneaker boot loafer slipper moccasin clog heels pump
+All that glitters; JEWELRY; necklace bracelet earring brooch pendant locket tiara chain anklet
+Made of money; CURRENCY; dollar peso euro pound rupee penny nickel quarter franc yuan dime
+Read all about it; NEWSPAPER; headline editor comics column sports weather article obituary
+The plot thickens; MYSTERY; clue detective suspect motive alibi butler weapon witness fingerprint
+Order in the court; COURTROOM; judge jury lawyer witness gavel verdict trial bailiff oath
+To the rescue; FIREHOUSE; ladder hose truck siren helmet hydrant dalmatian boots pole
+You've got mail; POSTOFFICE; stamp letter parcel envelope postcard address mailbox label
+Log on; COMPUTER; keyboard mouse screen printer laptop password email monitor cursor
+Shiver me timbers; PIRATESHIP; treasure parrot captain anchor plank cannon hook sword gold
+Arise; MEDIEVAL; knight castle dragon sword armor joust moat king queen jester shield banner
+Myth takes; CREATURES; unicorn dragon mermaid phoenix centaur griffin troll fairy giant
+Now you see it; MAGICIAN; wand rabbit cape cards illusion assistant tophat scarf trick dove
+Hit all the right notes; ORCHESTRA; violin flute trumpet cello conductor oboe harp drum tuba
+Turn it up; ROCKBAND; guitar drums singer bass amplifier concert microphone stage tour
+Dance to your own beat; PERCUSSION; drum cymbal triangle tambourine maracas gong xylophone
+Break a leg; THEATER; stage actor curtain costume script applause director props balcony
+Just for fun; AMUSEMENT; carousel coaster ticket popcorn bumpercar prize midway cotton ride
+In good shape; GEOMETRY; circle square triangle hexagon cube sphere pyramid cylinder oval
+Do the math; NUMBERS; addition fraction decimal division algebra equation minus zero percent
+Shades of meaning; COLORWHEEL; purple orange yellow green crimson violet turquoise magenta
+Head to toe; BODYPARTS; elbow knee shoulder ankle finger wrist stomach neck thigh chin
+Work it out; EXERCISE; squat pushup treadmill lunges weights stretch plank cardio jogging
+Off the beaten path; WILDERNESS; compass trail bear forest canoe tent river lantern wolf
+Boiling over; VOLCANO; lava magma eruption crater island smoke geyser cinder mountain rock
+Catch of the day; FISHERMAN; hook line sinker bait tackle trout boat worm salmon reel
+Busy as a bee; BEEHIVE; honey queen pollen drone worker nectar swarm sting flower comb buzz
+Room to grow; NURSERY; crib rattle blanket diaper bottle stroller lullaby mobile teddy pacifier`;
 
 // Quick Cross: rows (# is a black square), then clues across, then clues down column by column. Rows alone take their clues from clues.mjs.
 export const cross=`
