@@ -9,6 +9,14 @@ const names=t=>{const [n,...more]=t.trim().split('=');return {n,all:[n,...more]}
 
 const memo=f=>{let v;return ()=>v??=f()};
 
+/* ---------- the order in which prompts and questions come up ---------- */
+// How long each list was at each update. New ones come up as soon as the older ones run out, and nothing repeats before all have been used.
+// Only add a number, never change one, and publish before the list has run out: anything else moves days people have already seen.
+const UPDATES={dive:[81,215],divet:[25,53],divew:[50,101],guess:[87,175]};
+function dealt(key,all,k,n){const mix=l=>rng(key).mix(l.slice()),z=UPDATES[key];let fresh=mix(all.slice(0,z[0])),used=[],d=n-20814;
+  for(let i=1;i<z.length;i++){const days=Math.floor(fresh.length/k);if(d<days)break;d-=days;used=[...used,...fresh.slice(0,days*k)];fresh=[...fresh.slice(days*k),...mix(all.slice(z[i-1],z[i]))]}
+  const o=[...fresh,...used];return range(k).map(i=>o[((d*k+i)%o.length+o.length)%o.length])}
+
 /* ---------- finding an answer in a list ---------- */
 const index=items=>{const m=new Map();items.forEach(x=>x.all.forEach(a=>{const k=norm(a);if(!m.has(k))m.set(k,x);if(/^the /i.test(a)&&!m.has(k.slice(3)))m.set(k.slice(3),x)}));return m};
 const TAIL=/(cheese|tree|dance|pizza|icecream|flavor|sandwich|pasta|flower|dinosaur|river|dog|shaped?|game|movie|state|berries)$/;
@@ -105,9 +113,14 @@ const sunk=s=>s.tm?Math.round(Math.min(s.tm*1000-3000,Math.max(0,now()-s.t0-3000
 // How rare an answer is: 1 to 4 from the lists, 1.5 only sounds clever, 5 is the one we picked as the best
 const TIER={1:['Shallow',10,1],1.5:['Too clever',15,2],2:['Going deeper',30,3],3:['Rare',60,4],4:['Deep find',85,4],5:['Treasure',100,5]};
 const GEMS=new Map(D.gems.split('\n').map(l=>{const [t,gem,clever]=l.split('|');return [t,{gem:names(gem),clever:(clever||'').split(', ').filter(Boolean).map(names)}]}));
+// Lists written as "@animals B" gather everything that starts with that letter from the lists named here.
+const GROUPS={animals:['A dog breed','A bird','A sea creature','An insect','A mammal found in Africa','An animal native to Australia','A reptile','A dinosaur','A fish','A cat breed or wild cat','An animal with horns or antlers','An animal people keep as a pet',"An animal that's active at night",'An extinct animal, not a dinosaur'],
+  food:['A fruit','A vegetable','A kind of cheese','A kind of pasta','A breakfast food','A spice or herb','A soup or stew','A dessert',"A country's traditional or national dish",'A pizza topping'],wear:['A piece of clothing','A hat or something worn on the head','A kind of shoe or footwear']};
+function starting(o,group,c){const m=new Map(),out=[];for(const t of GROUPS[group])for(const x of o.get(t)().it){const all=x.all.filter(a=>a[0].toUpperCase()==c),r=Math.min(4,Math.floor(x.r));if(!all.length)continue;const y=all.map(a=>m.get(norm(a))).find(Boolean);
+  if(y){y.r=Math.min(y.r,r);all.forEach(a=>{if(!m.has(norm(a))){m.set(norm(a),y);y.all.push(a)}})}else{const z={n:all[0],all,r};out.push(z);all.forEach(a=>m.set(norm(a),z))}}return out}
 const prompts=memo(()=>{const o=new Map(),C=countries,caps=(f)=>()=>C().filter(f).map(c=>({...c.cap,r:c.r}));
   const add=(t,l)=>o.set(t,memo(()=>{const it=l().map(x=>({...x})),m=index(it),G=GEMS.get(t),mark=(x,r)=>{let y=find(m,x.n);if(!y){y=x;it.push(x)}y.r=r;x.all.forEach(a=>{const k=norm(a);if(!m.has(k))m.set(k,y)});return y};if(G){G.clever.forEach(x=>mark(x,1.5));mark(G.gem,5).n=G.gem.n}return {it,m}}));
-  D.lists.split('\n').forEach(l=>{const i=l.indexOf(' | ');add(l.slice(0,i),()=>l.slice(i+3).split('; ').flatMap((t,r)=>t.split(', ').map(x=>({...names(x),r:r+1}))))});
+  D.lists.split('\n').forEach(l=>{const i=l.indexOf(' | '),b=l.slice(i+3);add(l.slice(0,i),b[0]=='@'?()=>starting(o,...b.slice(1).split(' ')):()=>b.split('; ').flatMap((t,r)=>t.split(', ').map(x=>({...names(x),r:r+1}))))});
   for(const c of ['Africa','Asia','Europe','North America','South America','Oceania'])add('A country in '+c,()=>C().filter(x=>x.con==c));
   add('An island country',()=>C().filter(x=>x.fl=='I'));add('A country with no coast',()=>C().filter(x=>x.fl=='L'));
   for(const c of 'SMBC')add('A country that starts with '+c,()=>C().filter(x=>x.all.some(n=>n[0].toUpperCase()==c&&n.length>3)));
@@ -115,6 +128,16 @@ const prompts=memo(()=>{const o=new Map(),C=countries,caps=(f)=>()=>C().filter(f
   add('A capital city in Europe',caps(x=>x.con=='Europe'));add('A capital city in Asia',caps(x=>x.con=='Asia'));add('A capital city in Africa',caps(x=>x.con=='Africa'));add('A capital city in the Americas',caps(x=>/America/.test(x.con)));
   add('A US state',states);add('A US state capital',()=>states().map(s=>({...s.cap,r:s.r})));add('A US state that ends in A',()=>states().filter(s=>/a$/.test(s.n)));add('A US state that starts with M or N',()=>states().filter(s=>/^[MN]/.test(s.n)));
   add('A chemical element',elements);add('An element that does not end in -IUM',()=>elements().filter(e=>!/ium$/.test(e.n)));add('A US president',presidents);
+  // Added January 2027. New ones go below these, and their number goes into UPDATES.
+  const on=(l,t,f)=>add(t,()=>l().filter(f)),starts=c=>x=>c.includes(x.n.replace(/^The /,'')[0]),cap=f=>()=>C().map(c=>({...c.cap,r:c.r,fl:c.fl})).filter(f),two=x=>/[ -]/.test(x.n);
+  on(C,'A country that starts with A or E',starts('AE'));on(C,'A country that starts with G, H or I',starts('GHI'));on(C,'A country that starts with L or N',starts('LN'));on(C,'A country that starts with P or T',starts('PT'));
+  on(C,'A country with more than one word in its name',two);on(C,'A country with a double letter in its name',x=>/([a-z])\1/i.test(x.n));on(C,'A country with more than 50 million people',x=>x.pop>5e7);on(C,'A country with fewer than one million people',x=>x.pop<1e6);
+  on(C,'A country smaller than Belgium',x=>x.area<30500);on(C,'A country bigger than Spain',x=>x.area>506000);on(C,'A country that ends in N',x=>/n$/.test(x.n));
+  for(const [t,c] of [['B','B'],['M, N or O','MNO'],['S or T','ST'],['A or C','AC']])add('A capital city that starts with '+t,cap(starts(c)));add('A capital city on an island',cap(x=>x.fl=='I'&&x.n!='Canberra'||/^(Copenhagen|Malabo|Banjul)$/.test(x.n)));
+  on(states,'A US state with two words in its name',two);on(states,'A US state that starts with I, O or W',starts('IOW'));on(states,'A US state that ends in E, O or S',x=>/[eos]$/.test(x.n));on(states,'A US state with fewer than two million people',x=>x.pop<2e6);
+  const sc=()=>states().map(s=>({...s.cap,r:s.r}));on(sc,'A US state capital with more than one word in its name',two);on(sc,'A US state capital that starts with A, B or C',starts('ABC'));
+  on(elements,'A chemical element that starts with C',starts('C'));on(elements,'A chemical element that starts with A or B',starts('AB'));on(elements,'A chemical element that starts with S or T',starts('ST'));
+  on(presidents,'A US president before 1900',x=>x.y<1900);on(presidents,'A US president since 1900',x=>x.y>=1900);on(elements,'A chemical element from the first 36, up to krypton',x=>x.no<37);
   return o});
 const WORDQ=D.words.split('\n').map(l=>{const i=l.indexOf('|');return {t:l.slice(0,i),re:l.slice(i+1)}});
 let LEVEL=null;// from the file the board game uses: 0 hardly known, 1 less common, 2 everyday, 3 rude
@@ -138,7 +161,7 @@ const rare=quiz({id:'rare',name:'Rare Find',sub:'The rarer your answer, the deep
     if(x)return judged(v,v=>{const hit=find(x().m,v);return hit?got(hit.n,hit.r):{no:'Not on our list. Try again'}},()=>correct(x().m,v));
     const ok=fits(WORDQ.find(w=>w.t==q).re);return judged(v,v=>{const t=norm(v),i=at(t);if(i<0)return {no:'Not in the word list'};if(!ok(t))return {no:'That word does not fit',real:true};const r=level(i,t);return got(t,r==4&&t.length>8?5:r)},()=>correctWord(v,ok))},
   // Five everyday prompts, one on places and facts and one on words, in an order that only repeats once all have been used
-  make(n){const deal=(l,k,key)=>{const o=rng(key).mix(l.slice());return range(k).map(i=>o[((n-20814)*k+i)%o.length])},all=[...prompts().keys()],own=D.lists.split('\n').length,l=deal(all.slice(0,own),5,'dive'),t=deal(all.slice(own),1,'divet'),b=deal(WORDQ.map(w=>w.t),1,'divew');return {q:[l[0],l[1],t[0],l[2],b[0],l[3],l[4]]}},
+  make(n){const all=[...prompts().keys()],own=D.lists.split('\n').length,l=dealt('dive',all.slice(0,own),5,n),t=dealt('divet',all.slice(own),1,n),b=dealt('divew',WORDQ.map(w=>w.t),1,n);return {q:[l[0],l[1],t[0],l[2],b[0],l[3],l[4]]}},
   rank:h=>h>=5000?'Into the abyss':h>=3500?'A deep dive':h>=1800?'Nicely done':'A paddle',extra:s=>{const n=s.a.filter(a=>kind(a)==5).length;return n?` You found ${n==1?'a treasure':n+' treasures'}.`:' Tap a prompt to see what was hiding deeper.'},
   help:`<p class="lead">Seven prompts, one answer each, 25 seconds a time. Rarer answers take you deeper.</p><ul>${[1,1.5,2,3,4,5].map(r=>`<li><b>${TIER[r][0]}</b>: ${TIER[r][1]} points, ${num0(TIER[r][1]*10)} m</li>`).join('')}</ul><ul><li>Your first accepted answer counts. If an answer is not on the list, try another until the time is up.</li><li>Too clever answers are the ones many people pick because they sound rare.</li><li>Every prompt has one treasure. You see it after the last round, when you tap a prompt.</li><li>We rank the answers ourselves, by how likely people are to think of them. In the word round, unusual words score most.</li><li>Small spelling mistakes are fixed for you.</li><li>You can change or turn off the timer in Game settings.</li></ul>`});
 
@@ -192,9 +215,9 @@ const close=quiz({id:'close',name:'Close Call',sub:'Get close to the number and 
     return judged(v,v=>{const x=find(mapOf(q.s),v);if(!x)return {no:'Not on our list. Try again'};return {w:x.n,v:SHOW[S.unit](x.val),...points(yr,x.val,q.t),note:`${SHOW[S.unit](x.val)}. ${gap(yr,x.val,q.t)}`}},()=>correct(mapOf(q.s),v))},
   // Every kind of number comes up once in five days. The target is always a real one, so a perfect answer exists. Two rounds are guesses and one, never the first two, is golden.
   make(n){const ids=Object.keys(sets()).filter(x=>x!='tiles'),per=Math.floor(ids.length/5),d=n-20814,cyc=Math.floor(d/per),o=rng('fly:'+cyc).mix(ids.slice()),r=rng('flyday:'+n),q=range(5).map(i=>{const s=o[(d-cyc*per)*5+i];return {s,t:r.pick(sets()[s].items()).val}}),
-    g=rng('guess').mix(GUESS.map(x=>x.t)),x=1+r.int(3),y=x+2+r.int(5-x);q.splice(x,0,{g:g[d*2%g.length]});q.splice(y,0,{g:g[(d*2+1)%g.length]});return {q,gold:2+r.int(5)}},
+    g=dealt('guess',GUESS.map(x=>x.t),2,n),x=1+r.int(3),y=x+2+r.int(5-x);q.splice(x,0,{g:g[0]});q.splice(y,0,{g:g[1]});return {q,gold:2+r.int(5)}},
   rank:h=>h>=8849?'Above Everest':h>=6000?'Flying high':h>=3500?'Above the clouds':h>=1500?'Good climb':'Low flight',extra:s=>{const n=s.a.filter(a=>kind(a)==5).length;return n?` ${n==1?'One answer was':n+' answers were'} spot on.`:''},
   help:'<p class="lead">Seven rounds of 30 seconds. The closer you get to the number, the higher you climb.</p><ul><li>Five rounds give you a number. Name the real thing closest to it. Type a few letters and pick from the list, or press Enter.</li><li>In two rounds you guess the number yourself. 2500, 2.5K and 1.2M all work.</li><li>Every point is 10 m. Twice the number is as far off as half of it. For years, it goes by how many years you are off.</li><li><b>Spot on</b> (within 1%, or the exact year): 100 points and 25 extra</li><li><b>Close</b> (within about 10%): 87 or more</li><li><b>Warm</b> (within about a third): 64 or more</li><li><b>Cold</b> (up to double or half): 35 or more</li><li>After 3 seconds the plane loses 4 m for every second you think. If time runs out you lose 108 m.</li><li>One round each day is golden and counts double. You only find out after you answer.</li><li>Numbers are rounded, and sources differ a little.</li><li>You can change or turn off the timer in Game settings. Without it, the plane does not sink.</li></ul>'});
 const T=[25,45,60],T2=[30,45,60],times=l=>[[0,'Off'],...l.map(x=>[x,x+' s'])];
 const FIX=['pzFix','Autocorrect','Fixes your spelling. Same for both quiz games',true];
-return {games:[rare,close],opts:{rare:[['pzRareT','Time for each prompt','',25,times(T)],FIX],close:[['pzCloseT','Time for each round','',30,times(T2)],FIX]},prompts,sets,GUESS,WORDQ,GEMS,find,index,norm,fits,level,points,correct,correctWord}};
+return {UPDATES,games:[rare,close],opts:{rare:[['pzRareT','Time for each prompt','',25,times(T)],FIX],close:[['pzCloseT','Time for each round','',30,times(T2)],FIX]},prompts,sets,GUESS,WORDQ,GEMS,find,index,norm,fits,level,points,correct,correctWord}};

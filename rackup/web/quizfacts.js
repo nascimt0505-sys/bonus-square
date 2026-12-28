@@ -106,5 +106,93 @@ How many stories tall was each of the Twin Towers in New York?|110|floors|x
 How many balls are on a pool table at the start, with the cue ball?|16||x
 How many squares are in a Sudoku grid?|81||x
 How many weeks does a human pregnancy last, about?|40|weeks|x
-How many zeros does a billion have?|9||x`
+How many zeros does a billion have?|9||x
+How many bones does a newborn baby have, about?|300||x
+How many strings does a violin have?|4||x
+How many strings does a concert harp usually have?|47||x
+How many provinces and territories does Canada have, together?|13||x
+How many time zones does Canada have?|6||x
+How many points are on the maple leaf of the Canadian flag?|11||x
+How many teams play in the NHL, as of 2024?|32||x
+How many teams play in the NBA?|30||x
+How many meters long is a hockey rink in the NHL, to the nearest one?|61|m|x
+How many yards long is a football field in the NFL, without the end zones?|100|yards|x
+How many holes are on a full golf course?|18||x
+How many points is the bullseye in the middle of a dartboard worth?|50|points|x
+How many balls can score points in snooker at the start, without the white?|21||x
+How many letters are in the Hawaiian alphabet, counting the ʻokina?|13||x
+How many letters are in the Hebrew alphabet?|22||x
+How many dots make up one full cell of braille?|6||x
+How many countries are in Africa, by the United Nations' count?|54||x
+How many countries share a border with Germany?|9||x
+How many countries share a border with China?|14||x
+How many islands does Hawaii have that count as its main ones?|8||x
+How many kilometers long is the border between Canada and the United States?|8891|km|x
+How many kilometers long is the Suez Canal, about?|193|km|x
+How many kilometers long is the Panama Canal, about?|82|km|x
+How many meters long is the Golden Gate Bridge, about?|2737|m|x
+How many meters above the sea is the top of Kilimanjaro?|5895|m|x
+How many floors does the Burj Khalifa have?|163|floors|x
+How many hearts does an octopus have?|3||x
+How many eyes do most spiders have?|8||x
+How many legs does a lobster have, counting its claws?|10||x
+How many teeth does an adult dog usually have?|42||x
+How many hours a day does a koala sleep, about, at most?|20|hours|x
+How many humps does a Bactrian camel have?|2||x
+How many neck bones does a giraffe have?|7||x
+How many days is a cat pregnant, about?|65|days|x
+How many wing beats does a hummingbird make each second, about?|50||x
+How many moons does Neptune have, as counted in 2024?|16||x
+How many Earth days does the Moon take to go around the Earth, to the nearest day?|27|days|x
+How many people have walked on the Moon?|12|people|x
+How many Earth years does Halley's Comet take to come back, about?|76|years|x
+How many Earth years does Jupiter take to go around the Sun, about?|12|years|x
+How many degrees Celsius does gold melt at?|1064|°C|x
+How many degrees Celsius below zero does nitrogen boil at?|196|°C|x
+How many percent of the air is nitrogen, about?|78|%|x
+How many liters of blood does an adult have, about?|5|liters|x
+How many milliliters are in a US cup, about?|237|ml|x
+How many teaspoons are in a US cup?|48||x
+How many grams are in a pound, about?|454|grams|x
+How many bytes are in a kilobyte, the way old computers count?|1024|bytes|x
+How many colors of stripes does the rainbow flag in use since 1979 have?|6||x
+How many Harry Potter books are in the main series?|7||x
+How many episodes of Breaking Bad are there?|62|episodes|x
+How many episodes of The Office are there, in the US version?|201|episodes|x
+How many wives did King Henry VIII have?|6||x
+How many years did Queen Elizabeth II reign?|70|years|x
+How many people signed the US Declaration of Independence?|56|people|x
+How many amendments does the US Constitution have?|27||x
+How many syllables are in a haiku?|17||x
+How many lines does a sonnet have?|14||x
+How many pieces does each player start with in chess?|16||x
+How many cards does each player start with in Uno?|7||x
+How many chance spaces are on a classic Monopoly board?|3||x
+How many letter E tiles are in an English Scrabble set?|12||x
+How many points is the letter Q worth in Scrabble?|10|points|x
+In what year did Canada become a country?|1867||y
+In what year did Canada get its maple leaf flag?|1965||y
+In what year did the First World War begin?|1914||y
+In what year did the Second World War end?|1945||y
+In what year did the French Revolution begin?|1789||y
+In what year did the Chernobyl disaster happen?|1986||y
+In what year was John F. Kennedy killed?|1963||y
+In what year did the first iPhone go on sale?|2007||y
+In what year did YouTube begin?|2005||y
+In what year did Facebook begin?|2004||y
+In what year did the Eiffel Tower open?|1889||y
+In what year did the Wright brothers first fly a plane?|1903||y
+In what year did the CN Tower open in Toronto?|1976||y
+In what year was the first Academy Awards ceremony?|1929||y
+In what year did Alexander Fleming discover penicillin?|1928||y
+In what year did Anne Frank's family go into hiding?|1942||y
+In what year did Elvis Presley die?|1977||y
+In what year did Nelson Mandela become president?|1994||y
+In what year did Mount Vesuvius bury Pompeii?|79||y
+In what year did the first FIFA World Cup take place?|1930||y
+In what year did India become independent?|1947||y
+In what year did Hong Kong return to China?|1997||y
+In what year did the first Star Wars movie come out?|1977||y
+In what year was Dolly the sheep born?|1996||y
+In what year did the Spanish flu begin?|1918||y`
 };
