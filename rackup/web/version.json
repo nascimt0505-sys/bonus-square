@@ -1,11 +1,10 @@
 {
- "code": 55,
- "name": "3.35",
- "size": 5992592,
- "sha256": "411974d49d850036fae586463e03953492f61745e0f2903eea07669177ebefaa",
+ "code": 56,
+ "name": "3.36",
+ "size": 5994644,
+ "sha256": "c039e47dc61dbda678e92a1dd45d5f9dc938cc30837e232522fe7b26a88bfd8a",
  "notes": [
-  "Months of new puzzles for Fours, Word Trails and the crosswords",
-  "Rare Find has over 200 new prompts",
-  "Close Call has 88 new questions"
+  "See which friends are online: a green dot on the Friends page",
+  "Turn your online status off in Settings, and nobody sees when you're here"
  ]
 }

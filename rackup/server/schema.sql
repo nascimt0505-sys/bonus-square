@@ -65,6 +65,9 @@ create table if not exists codes (
 alter table users add column if not exists card jsonb;
 -- Set by hand for the developer's account, which has an avatar nobody else can use.
 alter table users add column if not exists dev boolean not null default false;
+-- When this person's app last said it was on screen, and whether they switched their online status off.
+alter table users add column if not exists seen timestamptz;
+alter table users add column if not exists hide_online boolean not null default false;
 -- A friend request, and the friendship once it is accepted. One row for each pair of people.
 create table if not exists friends (
   id uuid primary key default gen_random_uuid(),

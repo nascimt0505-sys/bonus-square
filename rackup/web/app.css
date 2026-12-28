@@ -757,3 +757,6 @@ button:active:not(:disabled){scale:.94;transition-duration:.06s,.12s,.15s,.15s}
 }
 /* adding friends: the answer sits under the box, where a keyboard can't cover it */
 #frS{margin-top:8px}#frS:empty{display:none}#frS .bad{color:var(--bad)}#frS .ok{color:var(--acc)}
+/* a green dot on friends who have the app open (presence.js) */
+.hw{position:relative;display:block;flex:none}.here .hw::after{content:"";position:absolute;right:0;bottom:0;width:13px;height:13px;border-radius:50%;background:#3ddc84;border:2px solid var(--bg2)}
+.here-t{display:none}.here .here-t{display:inline;color:var(--acc)}

@@ -39,6 +39,8 @@ The rules are common puzzle types, but the names, artwork and puzzles are our ow
 
 Friends need an account. Each phone sends the server a small card (picture, level, play style, stats, awards, wins this month), and only accepted friends can read it. The card never holds games or the names of other players. An invite link is `#friend=username`. Anyone signed in can search for part of a username (`friends/find`), which gives usernames and nothing else.
 
+`web/presence.js` shows which friends have the app open. While it is on screen it calls `online` once a minute, which notes the time in `users.seen` and answers with the friends seen in the last 150 seconds. Going out of sight clears it. The switch is Settings > Online status, kept on the account as `users.hide_online`: whoever hides sees nobody either. The app never learns when someone was last there.
+
 `web/compare.js` shows friends' results on the daily puzzles, under your own result and as "Friends today" on the Games page. A finished puzzle keeps one number, `r`, which `SCORE` in that file works out and puts into words. The server route `friends/day` reads only `r`, the time and how it ended from friends' saved progress, and nothing from someone who switched `pzShare` off. Never change what a game's number means, because friends on older versions send the same one.
 
 One avatar belongs to the developer. It shows only for an account whose `users.dev` is true, which is set by hand in the database, and the server takes it off anyone else's card. The same account has every collection item unlocked.

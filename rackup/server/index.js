@@ -358,6 +358,19 @@ async function friendDay(user, body) {
   return { list: rows.flatMap(r => { const m = PUZZLE_ID.exec(r.id); return m ? [{ name: r.name, card: peek(r.card), g: m[1], l: +m[2], n: r.day, done: r.done === 1 ? 1 : 2, r: whole(r.r), ms: whole(r.ms) || 0 }] : []; }) };
 }
 
+// The app says it is on screen, and hears which friends said the same in the last two and a half minutes. Nobody is told
+// when someone was last here, and whoever hides sees nobody.
+async function online(user, body) {
+  await limit('on:' + user.id, 1200, 3600);
+  if (body.away === true) { await q('update users set seen=null where id=$1', [user.id]); return { ok: true }; }
+  const set = typeof body.hide === 'boolean' ? body.hide : null;
+  const [me] = await q(`update users set hide_online=coalesce($2,hide_online), seen=case when coalesce($2,hide_online) then null else now() end where id=$1 returning hide_online as hide`, [user.id, set]);
+  if (me.hide) return { hide: true, online: [] };
+  const rows = await q(`select f.id from friends f join users u on u.id=case when f.asker=$1 then f.asked else f.asker end
+    where $1 in (f.asker,f.asked) and f.accepted and not u.hide_online and u.seen>now()-interval '150 seconds'`, [user.id]);
+  return { hide: false, online: rows.map(r => r.id) };
+}
+
 const games = onlineGames({ q, tx, need, limit, peek, tell: push.tell });
 
 async function deleteAccount(user) {
@@ -393,6 +406,7 @@ async function route(req) {
   if (at === 'POST friends/add') { const u = await whoIs(req); return friendAdd(u, await readBody(req)); }
   if (at === 'POST friends/accept') { const u = await whoIs(req); return friendAccept(u, await readBody(req)); }
   if (at === 'POST friends/remove') { const u = await whoIs(req); return friendRemove(u, await readBody(req)); }
+  if (at === 'POST online') { const u = await whoIs(req); return online(u, await readBody(req)); }
   if (at === 'POST match') { const u = await whoIs(req); return games.list(u, await readBody(req)); }
   if (at === 'POST match/new') { const u = await whoIs(req); return games.create(u, await readBody(req)); }
   if (at === 'POST match/play') { const u = await whoIs(req); return games.play(u, await readBody(req)); }
