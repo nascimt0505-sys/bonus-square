@@ -95,6 +95,14 @@ create table if not exists matches (
   updated timestamptz not null default now(),
   check (p0 <> p1)
 );
+-- Games for three or four (3.32). gone lists the ids of players who left while the rest play on.
+alter table matches add column if not exists p2 uuid references users on delete cascade;
+alter table matches add column if not exists p3 uuid references users on delete cascade;
+alter table matches add column if not exists gone jsonb not null default '[]';
+-- True once this person's app has said that it can show those games.
+alter table users add column if not exists many boolean not null default false;
+create index if not exists matches_p2 on matches (p2, updated) where p2 is not null;
+create index if not exists matches_p3 on matches (p3, updated) where p3 is not null;
 create index if not exists matches_p0 on matches (p0, updated);
 create index if not exists matches_p1 on matches (p1, updated);
 -- Phones that want notifications. The id is OneSignal's for that phone. Signing out ends the session and removes the row.
@@ -108,3 +116,16 @@ create table if not exists pushes (
 );
 create index if not exists pushes_user on pushes (user_id);
 create index if not exists pushes_session on pushes (session);
+-- Progress in the daily puzzles, one row for each puzzle a person has started.
+create table if not exists puzzles (
+  user_id uuid not null references users on delete cascade,
+  id text not null,                -- the game, its level if it has any, and the day: rack:20815, sudoku2:20815
+  day int not null,                -- the day number in the id
+  done smallint not null default 0, -- 0 under way, 1 solved, 2 finished without solving it
+  upd bigint not null,             -- when it last changed on a phone, in ms
+  rev bigint not null,             -- counts along with users.rev
+  state jsonb not null,            -- as web/puzzles.js keeps it
+  primary key (user_id, id)
+);
+create index if not exists puzzles_rev on puzzles (user_id, rev);
+create index if not exists puzzles_day on puzzles (user_id, day);

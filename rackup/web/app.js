@@ -2,7 +2,7 @@
    To rename the app, change APP here, the two names in index.html, manifest.webmanifest and android strings.xml. */
 (function(){
 'use strict';
-const APP='Sqiggle',VERSION='3.31';
+const APP='Sqiggle',VERSION='3.34';
 const WEB_URL='https://sqiggle.vercel.app/',OLD_HOST='rack-up-friends.vercel.app',PAST_HOSTS=['scrabbler-app.vercel.app','playsquiggle.vercel.app','sqiggler.vercel.app'];  // used in invites sent from the Android app
 const MIN_PLAYERS=2,MAX_PLAYERS=4;
 const $=id=>document.getElementById(id);
@@ -124,7 +124,7 @@ const artId=v=>typeof v=='string'&&/^[a-z]{1,12}$/.test(v)?v:'';
 const okId=v=>typeof v=='string'&&/^[\w-]{1,60}$/.test(v),int=v=>Number.isFinite(+v)?Math.round(+v):0;
 function tidy(g){if(!g||!g.S||!Array.isArray(g.S.players)||!Array.isArray(g.S.turns)||!g.S.players.length||g.S.players.length>8)return false;
   const S=g.S,n=S.players.length;if(!okId(g.id))g.id=uid('g');g.start=int(g.start)||now();g.upd=int(g.upd)||g.start;S.players=S.players.map(x=>String(x).slice(0,40));
-  S.turns=S.turns.filter(x=>x&&Number.isInteger(x.p)&&x.p>=0&&x.p<n).map(x=>{const o={p:x.p,kind:x.kind=='pass'?'pass':'play',s:int(x.s),t:int(x.t)};if(x.bingo)o.bingo=1;if(typeof x.w=='string'&&/^[A-Z]{2,15}$/.test(x.w))o.w=x.w;return o});
+  S.turns=S.turns.filter(x=>x&&Number.isInteger(x.p)&&x.p>=0&&x.p<n).map(x=>{const o={p:x.p,kind:x.kind=='pass'?'pass':'play',s:int(x.s),t:int(x.t)};if(x.bingo)o.bingo=1;if(x.quit)o.quit=1;if(typeof x.w=='string'&&/^[A-Z]{2,15}$/.test(x.w))o.w=x.w;return o});
   S.cur=Number.isInteger(S.cur)&&S.cur>=0&&S.cur<n?S.cur:0;S.end=S.end?{adj:S.players.map((_,i)=>int(S.end.adj&&S.end.adj[i]))}:null;if(S.endAt)S.endAt=int(S.endAt);
   if(S.cols)S.cols=S.players.map((_,i)=>/^#[0-9a-f]{6}$/i.test(S.cols[i])?S.cols[i]:PAL[i]);if(S.ems)S.ems=S.players.map((_,i)=>String(S.ems[i]||'').slice(0,16));if(S.avs)S.avs=S.players.map((_,i)=>artId(S.avs[i]));window.BOARD.tidy(g);return true}
 function importGame(g){if(g&&g.type&&g.type!='words')return 'skip';  // Bonus Square backups can hold other games
@@ -407,7 +407,7 @@ const PAGEHTML={
     ssec('Learning, against the computer'),`<div class="glass set">${srow('Arrange my letters','Puts new tiles into words you can spell',tg('barr','Arrange my letters'))}
       ${srow('Show what words mean','As you spell them, and after each turn',tg('bmean','Show what words mean'))}
       ${pickrow('bhelp','Help button','How often it can show you a whole word',[[0,'Off'],[3,'3 times'],[10,'10 times'],[99,'No limit']])}</div>`,
-    ssec('All puzzles'),`<div class="glass set">${srow('Clock while playing','',tg('pzClock','Clock while playing'))}</div>`,
+    ssec('All puzzles'),`<div class="glass set">${srow('Clock while playing','',tg('pzClock','Clock while playing'))}${srow('Share results with friends','They see your scores and times, never your answers',tg('pzShare','Share results with friends'))}</div>`,
     ssec('Each puzzle'),`<div class="glass set">${window.PUZ.GAMES.map(g=>fold('g-'+g.id,g.name,'',window.PUZ.shown(g)?'':'Hidden',()=>`<div class="gopts">${window.PUZ.options(g).map(([k,label,note,,list])=>list?`<div class="sr col"><span>${label}${note?`<small>${note}</small>`:''}</span>${seg(k,list)}</div>`:srow(label,note,tg(k,label))).join('')}</div>`)).join('')}</div>`],
   rules:()=>[`<div class="glass set one">${pickrow('timer','Turn timer','Ticks for the last 10 seconds',[[0,'Off'],[60,'1 min'],[120,'2 min'],[180,'3 min'],[300,'5 min']])}
       ${srow('+50 bingo key','Off swaps it for a Clear key',tg('bingo','Bingo key'))}
@@ -777,13 +777,13 @@ let SU=null;
 function openSetup(pre){closeSheets();const last=DB.games.slice().sort((a,b)=>b.upd-a.upd)[0];
   let pids=last?last.S.pids.filter(prof).slice(0,MAX_PLAYERS):[];if(!pids.length){const me=DB.profiles.find(p=>p.me);if(me)pids=[me.id]}
   const me=DB.profiles.find(p=>p.me)?.id||pids[0]||DB.profiles[0]?.id||null,cpu=last?.B?.bots.find(Boolean);
-  SU={pids,online:false,where:last?.B?'app':'table',vs:last?.M?'net':last?.B&&!cpu?'pass':'cpu',foe:last?.M?.foe,lv:cpu||'easy',me,...pre};const w=sheet('',{title:'New game'});w.id='setupS';renderSetup();
+  SU={pids,online:false,where:last?.B?'app':'table',vs:last?.M?'net':last?.B&&!cpu?'pass':'cpu',foes:[],lv:cpu||'easy',me,...pre};const w=sheet('',{title:'New game'});w.id='setupS';renderSetup();
   w.addEventListener('click',setupClick);w.addEventListener('keydown',e=>{if(e.target.id=='npName'&&e.key=='Enter'){e.preventDefault();addNewName()}})}
 function renderSetup(){const w=$('setupS');if(!w)return;const sel=SU.pids.map(prof).filter(Boolean),rest=DB.profiles.filter(p=>!SU.pids.includes(p.id)).map(p=>[p,pstats(p).gs.length]).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
   const ok=sel.length>=MIN_PLAYERS,more=sel.length<MAX_PLAYERS;
   const two=(k,o)=>`<div class="pickseg" role="group">${o.map(([v,l])=>`<button type="button" data-su="${k}" data-v="${v}" aria-pressed="${SU[k]==v}">${l}</button>`).join('')}</div>`,app=SU.where=='app';
-  const top=two('where',[['table','Keep score'],['app','Play in the app']])+(app?two('vs',[['cpu','Computer'],['net','Friend online'],['pass','Pass phone']]):'');
-  if(app&&SU.vs=='net'){w.querySelector('.body').innerHTML=top+window.ONLINE.setup(SU.foe);return}
+  const top=two('where',[['table','Keep score'],['app','Play in the app']])+(app?two('vs',[['cpu','Computer'],['net','Online'],['pass','Pass phone']]):'');
+  if(app&&SU.vs=='net'){w.querySelector('.body').innerHTML=top+window.ONLINE.setup(SU.foes);return}
   if(app&&SU.vs=='cpu'){w.querySelector('.body').innerHTML=top+cpuSetup();return}
   w.querySelector('.body').innerHTML=top+`<p class="note">${app?`${MIN_PLAYERS} to ${MAX_PLAYERS} people share this phone. Tiles stay hidden between turns.`:`For a real board on the table. ${MIN_PLAYERS} to ${MAX_PLAYERS} players, in turn order.`}</p>
     <div class="sel" style="margin-top:12px">${sel.map((p,i)=>`<div class="selp"><span class="n">${i+1}</span>${pAv(p)}<b>${esc(p.name)}</b><span class="row" style="gap:4px">${i>0?`<button type="button" class="x" data-up="${i}" aria-label="Move ${esc(p.name)} up">↑</button>`:''}<button type="button" class="x" data-rm="${i}" aria-label="Remove ${esc(p.name)}">✕</button></span></div>`).join('')}</div>
@@ -804,10 +804,11 @@ function setupClick(e){const b=e.target.closest('button');if(!b)return;
   else if(b.id=='suShuffle'){for(let i=SU.pids.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[SU.pids[i],SU.pids[j]]=[SU.pids[j],SU.pids[i]]}toast(prof(SU.pids[0]).name+' goes first')}
   else if(b.id=='npAdd')return addNewName();
   else if(b.id=='suOnline'){SU.online=!SU.online;feel(SU.online?'on':'off')}
+  else if(b.dataset.su=='foe')window.ONLINE.pick(SU.foes,b.dataset.v);
   else if(b.dataset.su)SU[b.dataset.su]=b.dataset.v;
   else if(b.id=='suStart')return startSetup();
   else return;renderSetup()}
-function startSetup(){const s=SU;if(s.where=='app'&&s.vs=='net')return window.ONLINE.start(s.foe);if(s.where=='app'&&s.vs=='cpu'){if(!prof(s.me)){const i=$('npName'),n=(i?.value||'').trim();if(!n)return i?.focus();const p=profileFor(n);p.me=!DB.profiles.some(x=>x.me);s.me=p.id}
+function startSetup(){const s=SU;if(s.where=='app'&&s.vs=='net')return window.ONLINE.start(s.foes);if(s.where=='app'&&s.vs=='cpu'){if(!prof(s.me)){const i=$('npName'),n=(i?.value||'').trim();if(!n)return i?.focus();const p=profileFor(n);p.me=!DB.profiles.some(x=>x.me);s.me=p.id}
     closeSheets();return window.BOARD.start(Math.random()<.5?[s.me,{bot:s.lv}]:[{bot:s.lv},s.me])}
   closeSheets();return s.where=='app'?window.BOARD.start(s.pids):newGame(s.pids,s.online)}
 /* game menu */
@@ -910,7 +911,7 @@ function openRules(){sheet(`<div class="rules"><p class="lead">Make words on the
   <h3>Tile values</h3><div>${[['1','A E I L N O R S T U'],['2','D G'],['3','B C M P'],['4','F H V W Y'],['5','K'],['8','J X'],['10','Q Z'],['0','Blank (2 in the bag)']].map(([a,b])=>`<div class="vrow"><b>${a}</b><span>${b}</span></div>`).join('')}</div></div>`,{title:'How to play and score'})}
 function openAbout(){sheet(`<div class="about"><p><b>${APP} ${VERSION}</b>. A score keeper and board game for Scrabble nights with friends, with daily puzzles.</p>
   <p><b>Privacy.</b> No ads and no tracking. You don't need an account, and without one your games and players stay on your phone.</p>
-  <p>If you <b>sign in</b>, your games, player names and settings are saved online so your other phones can have them, along with your username and email address. Your password is stored scrambled, so nobody can read it. If you use Google or Discord, your name and account number there are saved instead. They are stored with Neon, and the site runs on Vercel. Other Sqigglers can't see them, apart from your username: anyone signed in can find it by searching, so friends can add you. Whoever runs Sqiggle could see all of it. If you <b>add a friend</b>, the two of you can see each other's username, picture, level, play style, stats and awards, but not your games or the people you play with. Someone you ask sees your username, picture and level. If you <b>play a friend online</b>, that game is kept online too, and the two of you see its board, words and scores, but never each other's tiles. <b>Delete account</b> in Settings removes all of it at once.</p>
+  <p>If you <b>sign in</b>, your games, player names, puzzle progress and settings are saved online so your other phones can have them, along with your username and email address. Your password is stored scrambled, so nobody can read it. If you use Google or Discord, your name and account number there are saved instead. They are stored with Neon, and the site runs on Vercel. Other Sqigglers can't see them, apart from your username: anyone signed in can find it by searching, so friends can add you. Whoever runs Sqiggle could see all of it. If you <b>add a friend</b>, the two of you can see each other's username, picture, level, play style, stats and awards, but not your games or the people you play with. You also see how each other did on the daily puzzles: the score, the time and whether it was solved, never the answers. You can switch that off under Games in Settings. Someone you ask sees your username, picture and level. If you <b>play a friend online</b>, that game is kept online too, and everyone in it sees its board, words and scores, and each other's username, picture and level, but never each other's tiles. <b>Delete account</b> in Settings removes all of it at once.</p>
   <p>If you turn on <b>notifications</b>, they are sent through OneSignal, which gets an id for your phone, its model, language and time zone, and the words of each notification, such as a friend's username and the word they played. It isn't told your name or email address. Nothing goes to OneSignal unless you turn them on.</p>
   <p>If you choose <b>Share live</b> or <b>Join a friend's game</b>, the game's player names and scores go through a free public relay server (HiveMQ or EMQX) under a random 6-letter code, so friends with the code can see them. Board photos are never saved online or sent anywhere unless you share one. The Android app looks for updates on ${new URL(WEB_URL).host} when you open it, which you can turn off in Settings. Nothing else is sent.</p>
   <p><b>Credits.</b> Word list: ENABLE (public domain). The computer players' vocabulary and the common words in puzzles come from SCOWL, copyright 2000-2016 by Kevin Atkinson, used with permission and provided as is without warranty. Definitions: Open English WordNet (CC BY 4.0). Pronunciations: CMU Pronouncing Dictionary, copyright 1993-2015 Carnegie Mellon University, used under its open licence, which comes with the app in saydata.js. Fonts: Manrope and JetBrains Mono (SIL Open Font License).</p>

@@ -24,13 +24,28 @@ function handmade(id,n){const l=ADDED[id].filter(a=>a[0]<=n),[from,size]=l.at(-1
 /* ---------- saved progress ---------- */
 const KEY='ru-puz';let P={v:1,s:{},lv:{}};
 try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.s)P={lv:{},...d}}catch(_){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(P))}catch(_){}};
-// Puzzles too old to open again keep only their result, for the counts and the streak.
-Object.entries(P.s).forEach(([k,s])=>{if(+k.split(':')[1]<today()-BACK-9)P.s[k]={done:s.done,on:s.on}});
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(P));return true}catch(_){return false}};
+// Puzzles too old to open again keep only their result, for the counts and the streak. r is the score, if the game gives one.
+const isOld=k=>+k.split(':')[1]<today()-BACK-9,slim=(k,{done,on,ms,r})=>({done,on,ms,r});
+Object.entries(P.s).forEach(([k,s])=>{if(isOld(k)){if(s.done)P.s[k]=slim(k,s);else delete P.s[k]}});
 const levelOf=g=>g.levels?(P.lv[g.id]??0):0,keyOf=(g,n,l)=>g.id+(l||'')+':'+n;
 const stateOf=(g,n,l)=>P.s[keyOf(g,slot(g,n),l??levelOf(g))];
 const best=(g,n)=>{const a=range(g.levels?.length||1).map(l=>stateOf(g,n,l)).filter(Boolean);return a.find(s=>s.done==1)||a.find(s=>s.done)||a.find(s=>s.ms)};
 function streak(){const on=new Set(Object.values(P.s).filter(s=>s.done).map(s=>s.on));let d=today(),c=0;if(!on.has(d))d--;while(on.has(d)){c++;d--}return c}
+
+/* ---------- the same progress on every phone ----------
+   account.js sends what changed and hands over what other phones did. The server keeps the copy that is further along, and so does this. */
+const prints=new Map();// a fingerprint of each puzzle, worked out again only after a move
+const saved=print=>{const m=new Map();for(const k in P.s){if(!prints.has(k))prints.set(k,print(P.s[k]));m.set(k,prints.get(k))}return m};
+const ahead=(a,b)=>!!a.done-!!b.done||(a.done==1)-(b.done==1)||(a.ms||0)-(b.ms||0);
+// items: [id, state]. mine(id) tells whether it changed here since it was sent. Returns the ids that changed here, or null if there was no room to save.
+function take(items,mine){const moved=new Set();
+  for(let [k,d] of items){if(isOld(k)){if(!d.done)continue;d=slim(k,d)}const s=P.s[k],c=s?ahead(s,d):-1;if(c>0||c==0&&mine(k))continue;
+    P.s[k]=d;prints.delete(k);moved.add(k)}
+  if(moved.size&&!save())return null;
+  // The open puzzle went on somewhere else: show it as it is now.
+  if(cur&&moved.has(keyOf(cur,slot(cur,day),lvl))){load();if(!$('vPuzzles').hidden)render()}else if(!cur&&moved.size&&!$('vPuzzles').hidden)render();
+  return moved}
 
 /* ---------- small helpers ---------- */
 const svg=(d,c)=>`<svg class="${c||'ico'}" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
@@ -386,18 +401,23 @@ const GAMES=[rack,word,rare,close,fours,petals,trails,cross,midi,sudoku,fit,side
 
 /* ---------- the open puzzle ---------- */
 let cur=null,atHome=false,day=today(),lvl=0,pz=null,st=null,seen=0,dayNow=today(),fresh=false,dragging=false;
-function load(){lvl=levelOf(cur);pz=cur.make(day,lvl);st=stateOf(cur,day)||cur.start(pz);cur.open?.();seen=now();fresh=false}
+function load(){lvl=levelOf(cur);pz=cur.make(day,lvl);st=stateOf(cur,day)||cur.start(pz);cur.open?.();seen=now();fresh=false;
+  if(st.done&&st.r==null){grade();if(st.r!=null){prints.delete(keyOf(cur,slot(cur,day),lvl));save();window.ACCT?.touch(1500)}}}// finished before friends could compare
+// If another level of this puzzle is half finished, maybe from another phone, that is the one to open.
+function goOn(){if(!cur.levels||stateOf(cur,day))return;const l=range(cur.levels.length).find(l=>{const s=stateOf(cur,day,l);return s&&!s.done});if(l!==undefined)P.lv[cur.id]=l}
 // Opened from Home, a puzzle goes back there.
-function open(id,home){const g=GAMES.find(x=>x.id==id);if(!g)return;const go=()=>{if(home){reset();atHome=true}cur=g;load();window.RU.show('puzzles')};
+function open(id,home,level){const g=GAMES.find(x=>x.id==id);if(!g)return;const go=()=>{if(home){reset();atHome=true}cur=g;if(level===undefined)goOn();load();window.RU.show('puzzles')};
   const ready=()=>g.prepare?g.prepare(bad=>bad?nope('Could not load the word list'):go()):go();
   if(!g.words||WORDS)return ready();say('Loading the word list…');K().loadWords(w=>{if(w){LIST=w;WORDS=new Set(w);$('snack').hidden=true;ready()}else nope('Could not load the word list')})}
-function keep(){const t=now();if(!st.done||!st.ms)st.ms=(st.ms||0)+Math.min(t-seen,6e4);seen=t;P.s[keyOf(cur,slot(cur,day),lvl)]=st;save()}
+function keep(){const t=now();if(!st.done||!st.ms)st.ms=(st.ms||0)+Math.min(t-seen,6e4);seen=t;grade();const k=keyOf(cur,slot(cur,day),lvl);P.s[k]=st;prints.delete(k);save();window.ACCT?.touch(fresh?1500:15000)}
+// The score friends see, as one number. See compare.js.
+function grade(){const r=st.done?window.VS?.score(cur.id,pz,st):null;if(r!=null)st.r=r}
 // wait is how long the last move still needs to be seen, in ms, before the ending starts.
 function finish(how,wait=0){st.done=how;st.on=today();fresh=true;keep();const c=cur.c,g=cur;
   setTimeout(()=>{if(cur==g)K().feel(how==1?'solved':'lose')},wait);if(how==1)setTimeout(()=>{if(cur==g)K().confetti([c,'#ffffff','#ffc93d'])},wait+340)}
 function press(k){if(!cur)return;if(st.done&&!(cur.more&&st.done==1)&&k!='list')return;anim='';if(cur.press(k,pz,st)===false)return;keep();render();anim=''}
 function result(){const e=cur.end(pz,st),l=gamesOn(day),i=l.indexOf(cur),next=[...l.slice(i+1),...l.slice(0,i)].find(g=>!best(g,day)?.done);
-  return `<div class="glass pz-end${fresh?' in':''}" role="status"><b>${e.t}</b><p class="note">${e.n}</p>${e.def?`<button type="button" class="link" data-pz="def" data-w="${e.def}">What does it mean?</button>`:''}<div class="acts">${`<button type="button" class="glass" data-pz="share">Share</button>`}${next?`<button type="button" class="pri" data-pz="go" data-id="${next.id}">Next: ${next.name}</button>`:`<button type="button" class="pri" data-pz="hub">All puzzles</button>`}</div></div>`}
+  return `<div class="glass pz-end${fresh?' in':''}" role="status"><b>${e.t}</b><p class="note">${e.n}</p>${e.def?`<button type="button" class="link" data-pz="def" data-w="${e.def}">What does it mean?</button>`:''}<div class="acts">${`<button type="button" class="glass" data-pz="share">Share</button>`}${next?`<button type="button" class="pri" data-pz="go" data-id="${next.id}">Next: ${next.name}</button>`:`<button type="button" class="pri" data-pz="hub">All puzzles</button>`}</div><div id="pzVs">${window.VS?.under()||''}</div></div>`}
 async function share(){const t=`Sqiggle ${cur.name}, ${dateOf(slot(cur,day))}: ${cur.end(pz,st).share}`;
   if(window.Android?.share)return window.Android.share(t);
   if(navigator.share)try{return await navigator.share({text:t})}catch(e){if(e.name=='AbortError')return}
@@ -414,6 +434,7 @@ function hub(){const d=doneCount(day),s=streak(),t=today();
     `<div class="sec"><span class="mono">For the table</span></div>`,
     `<div class="tools ways">${[['data-tool="words"','book','Word check'],['data-tool="pick"','pick',"Who's first"],['id="joinBtn"','link','Join a game']].map(([a,i,l])=>`<button type="button" class="tool" ${a}>${K().ico(i)}<span>${l}</span></button>`).join('')}</div>`,
     `<div class="sec pz-h"><span><span class="mono">${day==t?"Today's puzzles":day==t-1?"Yesterday's puzzles":'Puzzles, '+dateOf(day)}</span><small>${d} of ${dailyOn(day).length} done${s?` · ${s}-day streak`:''}</small></span><span class="pz-d"><button type="button" class="ib" data-pz="day" data-d="-1" aria-label="Earlier day"${day<=t-BACK?' disabled':''}>${svg(BACKI)}</button><button type="button" class="ib" data-pz="day" data-d="1" aria-label="Later day"${day>=t?' disabled':''}>${svg('<path d="M9 5l7 7-7 7"/>')}</button></span></div>`,
+    `<div id="vsCard">${window.VS?.card(day)||''}</div>`,
     `<div class="glass pz-g">${gamesOn(day).map(g=>{const b=best(g,day);return `<button type="button" class="pz-c" data-pz="go" data-id="${g.id}" style="--pc:${g.c}"><span class="pz-i">${svg(g.icon)}</span><span class="pz-n"><b>${g.name}</b><small>${g.sub}</small></span><span class="pz-s${b?.done==1?' ok':''}">${b?.done==1?svg(TICK)+'Done':b?.done?'Finished':b?'Continue':'Play'}</span></button>`}).join('')}</div>`,
     `<p class="fine">New puzzles every day, and the last ${BACK} days stay open. They work without internet, and every Sqiggler gets the same ones. These are Sqiggle's own puzzles, not from any newspaper.</p>`]}
 // The clock in the title, for people who want it. It stops counting a minute after the last tap, as the saved time does.
@@ -428,7 +449,7 @@ function render(enter){if(dragging)return;const el=$('vPuzzles'),act=document.ac
   if(cur){el.innerHTML=playHTML();if(enter)scrollTo?.(0,0)}else{const h=hub().map(K().stag),part=(c,a,b)=>`<div class="${c} stagger${enter?'':' still'}">${h.slice(a,b).join('')}</div>`;el.innerHTML=`<div class="w2 hub">${part('w2-t',0,1)+part('w2-a',1,3)+part('w2-b',3,5)+part('w2-t',5)}</div>`}
   cur?.shown?.();fresh=false;if(act)el.querySelector(`[data-k="${act}"]`)?.focus({preventScroll:true})}
 function reset(){cur=null;atHome=false;day=today()}
-function back(){if(!cur)return false;K().feel('close');if(atHome){reset();window.RU.show('home');return true}K().face(-1);cur=null;render(true);return true}
+function back(){if(!cur)return false;K().feel('close');window.ACCT?.touch(1500);if(atHome){reset();window.RU.show('home');return true}K().face(-1);cur=null;render(true);return true}
 function help(){const w=K().sheet(`<div class="rules pz-help${opt('pzMark')=='strong'?' strong':''}">${cur.help}</div><div class="pz-sets">${btn('games','Game settings')}${btn('keys','Keyboard')}</div>`,{title:cur.name}),id=cur.id;
   w.addEventListener('click',e=>{const k=e.target.closest('.pz-sets [data-k]')?.dataset.k;if(k)K().openSettingsAt(k,k=='games'?'g-'+id:'')})}
 document.addEventListener('click',e=>{const q=e.target.closest?.('[data-clue]');if(q&&cur?.pick&&!st.done){cur.pick(+q.dataset.clue);K().closeSheets();return render()}
@@ -465,5 +486,9 @@ function home(){const t=today(),l=dailyOn(t),left=l.filter(g=>!best(g,t)?.done),
   o.list=rest.slice(0,4).map(g=>({id:g.id,name:g.name,c:g.c,icon:svg(g.icon),done:!left.includes(g)}));
   if(l.includes(rack)){const p=rack.make(t),s=stateOf(rack,t)||rack.start(),w=s.done?s.done==1?s.b:p.a[0]:s.o.map(i=>p.l[i]).join('');o.rack={tiles:[...w].map(tileHTML),done:s.done,best:s.b&&up(s.b),pts:s.b?ptsOf(s.b):0,max:p.max}}
   return o}
-window.PUZ={quiz,home,defaults:Object.fromEntries([['pzClock',false],...GAMES.flatMap(g=>options(g).map(o=>[o[0],o[3]]))]),options,shown,keyboard,render,back,reset,open,GAMES,rng,streak,get state(){return st},get puzzle(){return pz},get playing(){return !!cur}};
+// For compare.js: what you finished on a day, one line for each puzzle and level.
+const results=n=>gamesOn(n).flatMap(g=>range(g.levels?.length||1).map(l=>{const s=stateOf(g,n,l);let you=null;
+  if(s?.done){you={done:s.done,ms:s.ms,r:s.r};if(s.r==null)you.r=window.VS.score(g.id,g.make(g.week?slot(g,n):n,l),s)}
+  return {g,n:slot(g,n),l,level:g.levels?.[l],you}}));
+window.PUZ={results,today,weekSlot:n=>slot(big,n),openAt(id,n,l){day=n;const g=GAMES.find(x=>x.id==id);if(g.levels){P.lv[id]=l;save()}open(id,false,l)},get day(){return day},get open_(){return cur&&{id:cur.id,day,n:slot(cur,day),lvl,pz,st}},saved,take,isOld,get(k){return P.s[k]},clear(){P.s={};prints.clear();save();if(cur)load()},quiz,home,defaults:Object.fromEntries([['pzClock',false],['pzShare',true],...GAMES.flatMap(g=>options(g).map(o=>[o[0],o[3]]))]),options,shown,keyboard,render,back,reset,open,GAMES,rng,streak,get state(){return st},get puzzle(){return pz},get playing(){return !!cur}};
 })();
