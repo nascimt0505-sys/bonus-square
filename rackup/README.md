@@ -5,7 +5,7 @@ A Scrabble score keeper for a group of friends. It is separate from Bonus Square
 - `web/` is the app. The Android app packs the same files.
 - `android/` is the Android wrapper. The app ID `app.tilenight.friends` must stay the same, even if the name changes, or updates won't install over the old version.
 
-The app was first called Rack Up, then Scrabbled, then Squiggle. This folder, the storage keys (`ru-*`) and the live-share topic (`rackup/v1`) keep the first name, and the web address, `Scrabbler.apk`, the `scrabbler://` sign-in link and the database keep the third, so old links, saved games and older installs keep working. The first web address, rack-up-friends.vercel.app, stays up and offers to move saved games to playsquiggle.vercel.app. The second, scrabbler-app.vercel.app, keeps working in full for people who already use it (installed apps up to 3.13 look for updates there) and sends newcomers to playsquiggle.vercel.app.
+The app was first called Rack Up, then Scrabbled, then Scrabbler. This folder, the storage keys (`ru-*`) and the live-share topic (`rackup/v1`) keep the first name, and the web address, `Scrabbler.apk`, the `scrabbler://` sign-in link and the database keep the third, so old links, saved games and older installs keep working. The first web address, rack-up-friends.vercel.app, stays up and offers to move saved games to playsquiggle.vercel.app. The second, scrabbler-app.vercel.app, keeps working in full for people who already use it (installed apps up to 3.13 look for updates there) and sends newcomers to playsquiggle.vercel.app.
 
 ## Rename it
 
