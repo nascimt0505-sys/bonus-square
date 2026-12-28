@@ -76,27 +76,31 @@ const LP=()=>window.ENGINE.VAL,ptsOf=w=>[...up(w)].reduce((t,c)=>t+LP()[c],0),ti
 const rack={id:'rack',name:'Daily Rack',sub:'Seven letters, one best word',c:'#f4c95d',words:true,from:20814,
   icon:'<rect x="4" y="5" width="7" height="8" rx="1.800"/><rect x="13" y="5" width="7" height="8" rx="1.800" fill="currentColor"/><path d="M3 17h18"/>',
   make(n){const [l,max,a]=RACKDATA[(n-this.from)%RACKDATA.length];return {l,max,a:a.split(' ')}},
-  start:()=>({o:range(7),t:[],b:'',w:[]}),// o is the order of the tiles, t the ones in the word, b the best word, w every word tried
+  start:()=>({o:range(7),t:[],b:'',w:[],h:0}),// o is the order of the tiles, t the ones in the word, b the best word, w every word tried, h how often Help was tapped
+  // Help first tells how long the best word is and what it scores, then one letter at a time. The last two letters stay secret.
+  hints:s=>s.h||0,canHelp(p,s){return this.hints(s)<p.a[0].length-1},
+  hint(p,s){const h=this.hints(s),a=p.a[0];return h?`The best word has ${a.length} letters, for ${p.max} points${h>1?`. It starts with ${up(a.slice(0,h-1))}`:''}`:''},
   word:(p,s)=>s.t.map(i=>p.l[i]).join(''),
-  html(p,s){const w=s.done?s.done==1?s.b:p.a[0]:this.word(p,s);
-    return `<div class="rk-b"><small>${s.done?'The best word':'Your best so far'}</small><b class="${anim=='best'?'pop':''}">${s.done?`${up(w)}, ${p.max}`:s.b?`${up(s.b)}, ${ptsOf(s.b)}`:'Nothing yet'}</b></div>
-      <div class="rk-s${anim=='bad'?' shake':''}" aria-live="polite">${range(7).map(i=>w[i]?`<button type="button" class="ltile${anim=='t'+i?' pop':''}" ${s.done?'disabled':`data-k="-${i}" aria-label="Take back ${up(w[i])}"`}>${tileHTML(w[i])}</button>`:'<i></i>').join('')}</div>
+  html(p,s){const w=s.done?s.done==1?s.b:p.a[0]:this.word(p,s),h=s.done?0:this.hints(s),a=p.a[0];
+    return `<div class="rk-b"><small>${s.done?'The best word':'Your best so far'}</small><b class="${anim=='best'?'pop':''}">${s.done?`${up(w)}, ${p.max}`:s.b?`${up(s.b)}, ${ptsOf(s.b)}`:'Nothing yet'}</b><p class="note${anim=='hint'?' pop':''}" aria-live="polite">${s.done?'':this.hint(p,s)}</p></div>
+      <div class="rk-s${anim=='bad'?' shake':''}" aria-live="polite">${range(7).map(i=>w[i]?`<button type="button" class="ltile${anim=='t'+i?' pop':''}" ${s.done?'disabled':`data-k="-${i}" aria-label="Take back ${up(w[i])}"`}>${tileHTML(w[i])}</button>`:h&&i<a.length?`<i class="in">${i<h-1?up(a[i]):''}</i>`:`<i${h?' class="off"':''}></i>`).join('')}</div>
       ${s.done?'':`<div class="rk-r">${s.o.map(i=>s.t.includes(i)?'<i></i>':`<button type="button" class="ltile" data-k="+${i}" aria-label="${up(p.l[i])}, ${ptsOf(p.l[i])}">${tileHTML(p.l[i])}</button>`).join('')}</div>`}`},
-  pad(p,s){const w=this.word(p,s);return `<div class="rk-p">${s.t.length?btn('clear','Clear'):btn('mix','Mix')}${btn('enter',w.length>1?`Play ${up(w)} for ${ptsOf(w)}`:'Tap letters to make a word','pri',w.length>1?'':' disabled')}</div>${s.b?btn('stop','Show me the best word','link rk-x'):''}`},
+  pad(p,s){const w=this.word(p,s);return `<div class="rk-p">${s.t.length?btn('clear','Clear'):btn('mix','Mix')}${btn('hint','Help','glass',this.canHelp(p,s)?'':' disabled')}${btn('enter',w.length>1?`Play ${up(w)} for ${ptsOf(w)}`:'Make a word','pri',w.length>1?'':' disabled')}</div>${s.b||this.hints(s)?btn('stop','Show me the best word','link rk-x'):''}`},
   press(k,p,s){if(k[0]=='+'){const i=+k.slice(1);if(s.t.includes(i))return;s.t.push(i);anim='t'+(s.t.length-1);K().feel('key',s.t.length)}
     else if(k[0]=='-'){s.t.splice(+k.slice(1),1);K().feel('del')}
     else if(k=='del'){if(s.t.pop()!==undefined)K().feel('del')}
     else if(k=='clear'){s.t=[];K().feel('del')}
     else if(k=='mix'){const was=s.o.join();do s.o=rng(String(Math.random())).mix(s.o.slice());while(s.o.join()==was);K().feel('mix')}
+    else if(k=='hint'){if(!this.canHelp(p,s))return;s.h=this.hints(s)+1;s.t=[];anim='hint';K().feel('on')}
     else if(k=='stop'){s.t=[];finish(2)}
     else if(k=='enter'){const w=this.word(p,s),v=ptsOf(w);if(w.length<2)return;if(!isWord(w)){anim='bad';return nope('Not in the word list')}
       const top=s.b?ptsOf(s.b):0;if(!s.w.includes(w))s.w.push(w);s.t=[];
       if(v>=p.max){s.b=w;return finish(1)}
       if(v>top){s.b=w;anim='best';K().feel('found',Math.min(9,v-1))}else{K().feel('on');say(`${up(w)} is ${v}. ${v==top?'The same as':'Not more than'} ${up(s.b)}`)}}
     else if(/^[a-z]$/.test(k)){const i=s.o.find(i=>p.l[i]==k&&!s.t.includes(i));if(i!==undefined)return this.press('+'+i,p,s)}},
-  end:(p,s)=>s.done==1?{t:'That’s the best one!',n:`Nothing in this rack beats ${p.max} points. You tried ${plural(s.w.length,'word')}.`,def:s.b,share:`I found the best word, ${p.max} points, in ${s.w.length==1?'one try':s.w.length+' tries'} 🏆`}
-    :{t:'Good try',n:`The best word was <b>${up(p.a[0])}</b>. Yours was ${up(s.b)}, for ${ptsOf(s.b)} points.`,def:p.a[0],share:`My best word got ${ptsOf(s.b)} of ${p.max} points`},
-  help:`<p class="lead">Find the word worth the most points.</p><ul><li>Tap letters to make a word, then play it. The small number is what a letter is worth.</li><li>Try as many words as you like. Your best one is kept.</li><li>Some racks have a word that uses all seven letters, and some don't.</li><li>Every Sqiggler gets the same letters, so share your score and compare.</li></ul>`};
+  end:(p,s)=>s.done==1?{t:'That’s the best one!',n:`Nothing in this rack beats ${p.max} points. You tried ${plural(s.w.length,'word')}${rack.hints(s)?` and used ${plural(s.h,'hint')}`:''}.`,def:s.b,share:`I found the best word, ${p.max} points, in ${s.w.length==1?'one try':s.w.length+' tries'}${rack.hints(s)?` and ${plural(s.h,'hint')}`:''} 🏆`}
+    :{t:'Good try',n:`The best word was <b>${up(p.a[0])}</b>.${s.b?` Yours was ${up(s.b)}, for ${ptsOf(s.b)} points.`:''}`,def:p.a[0],share:s.b?`My best word got ${ptsOf(s.b)} of ${p.max} points`:'I had to look at the answer'},
+  help:`<p class="lead">Find the word worth the most points.</p><ul><li>Tap letters to make a word, then play it. The small number is what a letter is worth.</li><li>Try as many words as you like. Your best one is kept.</li><li>Stuck? Help tells you how long the best word is, then gives you one letter at a time.</li><li>Some racks have a word that uses all seven letters, and some don't.</li><li>Every Sqiggler gets the same letters, so share your score and compare.</li></ul>`};
 
 /* ---------- Petals ---------- */
 const RANKS=[[0,'Seed'],[.08,'Sprout'],[.2,'Leaf'],[.35,'Bud'],[.5,'Opening'],[.7,'Full bloom'],[1,'Every word']];

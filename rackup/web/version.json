@@ -1,11 +1,10 @@
 {
- "code": 48,
- "name": "3.28",
- "size": 5869273,
- "sha256": "217f3ef2aa7d82ce90a6d771a91e6289b65cccda4318ab693cd45864059a8622",
+ "code": 49,
+ "name": "3.29",
+ "size": 5869717,
+ "sha256": "4d319e021e37f7d8ea0eb3e89f1b5ca992fe73a91dec35c58cde0c55474a114d",
  "notes": [
-  "Every page uses the whole window on computers and tablets",
-  "Settings, the score page and the board game are laid out side by side on a wide screen",
-  "From 3.27: adding friends tells you what happened, and friend requests show on Home"
+  "Daily Rack has a Help button: how long the best word is, then one letter at a time",
+  "From 3.28: every page uses the whole window on computers and tablets"
  ]
 }
