@@ -47,6 +47,7 @@ One avatar belongs to the developer. It shows only for an account whose `users.d
 
 Signing in is optional. `web/account.js` is the app's side, and `server/` is the server, which runs as one Vercel function at `/api/` with a Neon Postgres database.
 
+- Puzzle progress (`ru-puz`) is saved too, in the `puzzles` table, one row for each puzzle. It travels in the `puz` part of the same `sync` call, because versions before 3.33 would take a new kind of item for a player. Nothing is deleted. When two phones differ, the copy that is further along wins: finished, then solved, then more time played (`ms`), then the latest. The server decides, and `take()` in `web/puzzles.js` follows the same order. Anything that changes a saved puzzle must drop its fingerprint (`prints.delete`), or the change is not sent. After about 80 days only `done`, `on`, `ms` and `r` are kept.
 - `server/schema.sql` makes the tables, in a schema called `scrabbler`. The server logs in as `scrabbler_api`, a database user that can only reach that schema. After adding a table, run the new part of `schema.sql` as the owner and grant `select, insert, update, delete` on it to `scrabbler_api`.
 - `server/build.sh` packs `web/` and the server for Vercel. It also sets a daily visit to `/api/alive`, which clears out expired sign-ins and codes.
 - `cd server && npm install && TEST_DATABASE_URL=postgres://… npm test` runs the tests. The test login needs `search_path` set to `scrabbler`. The tests erase that schema, so never point them at the real database.

@@ -201,7 +201,7 @@ async function oauthFinish(req, body) {
 }
 
 /* ---------- progress in the daily puzzles ----------
-   It travels with the saved games, in the part of a sync called puz. Phones on a version before 3.32 don't send that part and get none back.
+   It travels with the saved games, in the part of a sync called puz. Phones on a version before 3.33 don't send that part and get none back.
    When two phones differ, the one that is further along wins: finished, then solved, then more time played, then the latest. */
 const MAX_PUZZLES = 40000, MAX_PUZZLE_BYTES = 20000, PUZZLE_DAYS = 80;
 const dayNow = () => Math.floor(Date.now() / 864e5);
