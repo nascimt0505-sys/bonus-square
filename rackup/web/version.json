@@ -1,9 +1,9 @@
 {
- "code": 39,
- "name": "3.19",
- "size": 4043896,
- "sha256": "6b2732df0a7d0285f02ee62aa6007ac7c2cb05d14aa6a105caf39ce082886be2",
+ "code": 41,
+ "name": "3.21",
+ "size": 4164385,
+ "sha256": "823c0cbe852e6d7fdd15c38ac230de8914525be4061635c43b90f570de5d5035",
  "notes": [
-  "A calmer opening that ends on just the S"
+  "Pick your own app logo: twelve in Settings"
  ]
 }

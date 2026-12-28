@@ -7,7 +7,7 @@ android {
   namespace 'app.tilenight.friends'
   compileSdk 36
   buildToolsVersion '36.0.0'
-  defaultConfig { applicationId 'app.tilenight.friends'; minSdk 24; targetSdk 36; versionCode 39; versionName '3.19'
+  defaultConfig { applicationId 'app.tilenight.friends'; minSdk 24; targetSdk 36; versionCode 41; versionName '3.21'
     // Where updates come from. -PupdateBase=http://… points a test build at a local server.
     resValue 'string', 'update_base', project.findProperty('updateBase') ?: 'https://sqiggle.vercel.app/'
     manifestPlaceholders = [cleartext: project.hasProperty('updateBase') ? 'true' : 'false'] }
@@ -17,7 +17,7 @@ android {
     }
   }
   buildTypes { release { minifyEnabled false; signingConfig signingConfigs.upload } }
-  androidResources { ignoreAssetsPattern '*.apk:get.html:get-*.webp:version.json:sw.js:manifest.webmanifest' }  // never pack the download into itself
+  androidResources { ignoreAssetsPattern '*.apk:logo-*:get.html:get-*.webp:version.json:sw.js:manifest.webmanifest' }  // never pack the download into itself
   // The web app in rackup/web is the single source for the app's screens.
   sourceSets { main { assets.srcDirs = ['../../web'] } }
   compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }

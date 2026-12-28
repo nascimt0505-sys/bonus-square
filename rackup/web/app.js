@@ -2,7 +2,7 @@
    To rename the app, change APP here, the two names in index.html, manifest.webmanifest and android strings.xml. */
 (function(){
 'use strict';
-const APP='Sqiggle',VERSION='3.19';
+const APP='Sqiggle',VERSION='3.21';
 const WEB_URL='https://sqiggle.vercel.app/',OLD_HOST='rack-up-friends.vercel.app',PAST_HOSTS=['scrabbler-app.vercel.app','playsquiggle.vercel.app','sqiggler.vercel.app'];  // used in invites sent from the Android app
 const MIN_PLAYERS=2,MAX_PLAYERS=4;
 const $=id=>document.getElementById(id);
@@ -17,6 +17,7 @@ const IC={
   book:'<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5"/>',
   photo:'<path d="M4 8h3l1.5-2.5h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/>',
   link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  logo:'<rect x="4" y="4" width="16" height="16" rx="4.500"/><path d="M14.800 9.300c-.5-.8-1.500-1.300-2.800-1.300-1.600 0-2.700.8-2.700 2 0 2.800 5.600 1.200 5.600 4 0 1.300-1.200 2-2.900 2-1.300 0-2.400-.5-2.900-1.400"/>',
   look:'<path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 2-2 0-1.5-1-1.7-1-2.8 0-.9.7-1.7 1.7-1.7H17a4 4 0 0 0 4-4C21 6.2 17 3 12 3z"/><circle cx="8" cy="10" r=".8"/><circle cx="12.5" cy="7.5" r=".8"/><circle cx="16.5" cy="10" r=".8"/>',
   type:'<path d="M4 18L9 6l5 12M5.7 14h6.6"/><path d="M20 18v-6M20 15a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z"/>',
   screen:'<rect x="6" y="3" width="12" height="18" rx="2.5"/><path d="M9 7h6M9 14h.01M12 14h.01M15 14h.01M9 17h.01M12 17h.01M15 17h.01"/>',
@@ -227,7 +228,11 @@ function show(v){face(ORDER.indexOf(v)-ORDER.indexOf(view)||(v=='puzzles'?1:0));
   ['home','stats','players','settings','game','puzzles'].forEach(k=>{const el=$('v'+k[0].toUpperCase()+k.slice(1));el.hidden=k!=v});
   document.querySelectorAll('#tabs [data-tab]').forEach(b=>b.dataset.tab==(v=='stats'||v=='settings'?'players':v)?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   wake(v=='game'&&!!G&&!G.S.end);render(true);if(v=='game')scrollTo?.(0,0)}
-function render(enter){const el=$('v'+view[0].toUpperCase()+view.slice(1));if(enter){el.classList.add('gin');clearTimeout(render.t);render.t=setTimeout(()=>document.querySelectorAll('.gin').forEach(x=>x.classList.remove('gin')),420)}
+// News from the server can redraw a page while it is still sliding in. --went tells the new copy how long ago the page opened,
+// so it carries on from there instead of sliding in again. And a redraw that would change nothing leaves the page alone.
+const PAGES=['home','stats','players','settings'];
+function fill(el,html){const h=html.replace(/foil\d+/g,'foil');if(el.shows===h&&el.firstChild&&!el.entering)return;el.shows=h;el.innerHTML=html}
+function render(enter){const el=$('v'+view[0].toUpperCase()+view.slice(1));el.entering=!!enter;if(enter)el.since=now();if(PAGES.includes(view))el.style.setProperty('--went',(enter?0:now()-(el.since||0))+'ms');if(enter){el.classList.add('gin');clearTimeout(render.t);render.t=setTimeout(()=>document.querySelectorAll('.gin').forEach(x=>x.classList.remove('gin')),420)}
   if(view=='home')renderHome();else if(view=='stats')renderStats();else if(view=='players')renderPlayers();else if(view=='settings')renderSettings();else if(view=='puzzles')window.PUZ.render(enter);else renderGame();
   if(enter&&view!='game'){el.classList.remove('in');void el.offsetWidth;el.classList.add('in');scrollTo?.(0,0)}}
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;if(b.dataset.tab=='new')return openSetup();closeSheets();window.PUZ?.reset();feel('tab',ORDER.indexOf(b.dataset.tab));show(b.dataset.tab)});
@@ -254,7 +259,7 @@ function renderHome(){
     o+=stag(`<div class="glass lb">${lb.rows.map((r,k)=>`<div class="lbr"><span class="pos">${k+1}</span>${pAv(r.p)}<span><b>${esc(r.p.name)}</b><small>${r.g} game${r.g==1?'':'s'}</small></span><span class="xp">${r.w} win${r.w==1?'':'s'}</span></div>`).join('')}</div>`,i++)}
   o+=stag(`<div class="sec"><span class="mono">Recent games</span>${gs.length?'<button type="button" class="link" data-tabgo="stats">See all</button>':''}</div>`,i++);
   o+=gs.length?stag(`<ul class="gl">${gs.filter(g=>g!==cur).slice(0,3).map(g=>gameRow(g,true)).join('')}</ul>`,i++):stag(`<div class="glass empty"><b>No games yet</b><p class="note">Every game you play is saved here by itself.</p></div>`,i++);
-  $('vHome').innerHTML=`<div class="stagger">${o}</div>`}
+  fill($('vHome'),`<div class="stagger">${o}</div>`)}
 function gameRow(g,bare){const r=ranking(g),sc=r.o.map(k=>esc(g.S.players[k])+' '+r.t[k]).join(' · ');
   const st=g.S.end?(r.w.length>1?'Tie':esc(g.S.players[r.w[0]])+' won'):'<span style="color:var(--acc)">In progress</span>';
   return `<li class="gi glass"><button type="button" class="open" data-open="${g.id}">${g.S.end?gAv(g,r.w[0]):gAv(g,g.S.cur)}<span class="gtx"><b>${sc}</b><small>${st} · ${fmtDate(g.start)}${g.photo?`<span class="hasph" role="img" aria-label="Has a board photo">${ico('photo')}</span>`:''}</small></span></button>${bare===true?'':`<button type="button" class="del" data-del="${g.id}" aria-label="Delete this game">Delete</button>`}</li>`}
@@ -310,6 +315,7 @@ function previewHTML(){const card=(n,v,sub,c,on)=>`<div class="pcard${on?' on':'
 let setPage='',setTop=0;
 const SETPAGES={
   looks:['Looks and colours','look',()=>{const l=LOOKS.find(([,o])=>Object.keys(o).every(k=>set[k]==o[k]));return (l?l[0]:'Your own mix')+' · '+{dark:'Dark',light:'Light',auto:'Auto'}[set.mode]}],
+  logo:['App logo','logo',()=>LOGO.get(LOGO.current())[1]],
   style:['Text and tiles','type',()=>FONTS.find(f=>f[0]==set.font)[1]+' font · '+{m:'Normal',l:'Large',xl:'Extra large'}[set.size]+' text'],
   screen:['Screen layout','screen',()=>({tiles:'Tiles',list:'List',focus:'Focus'})[set.lay]+' layout · Crown '+(set.crown?'on':'off')],
   keys:['Keyboard','keys',()=>KEYLAY.find(l=>l[0]==KB.klay)[1]+' · '+(KB.kh?KB.kh+' high':'Fits itself')+(KB.klift?' · Raised':'')],
@@ -331,6 +337,7 @@ const fold=(k,label,note,value,body)=>`<div class="fold${openRow==k?' open':''}"
 const pickrow=(k,label,note,list)=>fold(k,label,note,(list.find(([v])=>String(v)==String(optOf(k)))||list[0])[1],()=>seg(k,list));
 const ssec=t=>`<div class="sec"><span class="mono">${t}</span></div>`;
 let lookTab='';// 'grad' or 'solid'; empty means the kind that is in use
+const onIPhone=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1);
 const PAGEHTML={
   looks:()=>{const light=isLight(),look=LOOKS.findIndex(([,o])=>Object.keys(o).every(k=>set[k]==o[k])),grad=lookTab?lookTab=='grad':!!THEMES[set.theme][4];
     const sw=(attr,on,t,col,n)=>`<button type="button" ${attr} aria-pressed="${on}"><span style="background:${pageOf(t,light)}">${col?`<i style="background:${col}"></i>`:''}</span>${n}</button>`,acc=set.accent=='custom'?'var(--acc)':ACCENTS.find(a=>a[0]==set.accent)?.[1];
@@ -345,6 +352,12 @@ const PAGEHTML={
       ${fold('theme','Background','',THEMES[set.theme][0],()=>`<span class="accs bgs">${Object.entries(THEMES).filter(([k])=>myTheme(k)).map(([k,t])=>swatch('data-theme-k',k,set.theme==k,`background:${pageOf(t,light)}`,t[0])).join('')}</span>`)}
       ${THEMES[set.theme][4]?srow('Flip the gradient','',tg('gflip','Flip the gradient')):''}
       ${srow('Background glow','',tg('glow','Background glow'))}</div></div>`]},
+  logo:()=>{const id=LOGO.current(),stuck=onIPhone&&navigator.standalone;// an iPhone keeps the icon the app was added with
+    return [`<div class="glass set one logos" role="group" aria-label="App logo">${LOGO.LOGOS.map(([k,n])=>`<button type="button" data-logo="${k}" aria-pressed="${!stuck&&k==id}"${stuck?' disabled':''}><span>${LOGO.svg(k)}</span>${n}</button>`).join('')}</div>`,
+      `<p class="fine">${window.Android?.setLogo?`The icon on your phone changes when you leave the app. It may land in a new spot, so if you can't see it, look in your list of apps.`
+      :stuck?`An iPhone keeps the logo an app was added with. To change it, open ${esc(WEB_URL.replace(/^https?:\/\/|\/$/g,''))} in Safari, pick a logo there and add it to your Home Screen again. The new one starts empty, so sign in or make a backup before you delete this one.`
+      :onIPhone?'Pick a logo first, then tap Share and Add to Home Screen. An icon you already added keeps its logo.'
+      :'This changes the icon on the browser tab, and the one you get if you install the app from here. An icon you already have may keep its logo.'}</p>`]},
   style:()=>[`<div class="looks">${previewHTML()}
     ${ssec('Text')}
     <div class="glass set">${pickrow('font','Font','',FONTS)}
@@ -429,6 +442,7 @@ $('vSettings').addEventListener('click',e=>{if(e.target.id=='sVer'){eggN=now()-e
   if(b.id=='sHello'){pend=false;return HELLO.show(set)}
   if(d.page)return goSetPage(d.page);if(b.id=='sBack'){feel('close');return setPage?goSetPage(''):show(upTo)}
   if(d.fold){openRow=openRow==d.fold?'':d.fold;renderSettings(true);document.querySelector('.fold.open>.in')?.classList.add('opening');return}
+  if(d.logo){if(d.logo!=LOGO.current()){LOGO.use(d.logo);feel('tick');renderSettings(true)}return}
   if(d.ltab){lookTab=d.ltab;return renderSettings(true)}
   if(d.k&&b.closest('.kbp')){if(d.k=='del')tryText=tryText.slice(0,-1);else if(d.k=='enter')tryText='';else tryText=(tryText+d.k).slice(-14);
     feel(d.k=='del'?'del':'key',4);$('tryT').innerHTML=esc(tryText.toUpperCase())||'<span>Tap the keys to try them</span>';return}
@@ -964,7 +978,7 @@ function join(code){stopNet();NET.lastAt=0;NET.role='guest';NET.code=code;NET.rg
       if(view=='game'&&G&&G.remote&&g.S.end&&!prevEnd)celebrate(g);
       else if(prev&&!g.S.end&&NET.mode=='enter'&&NET.me>=0&&g.S.cur==NET.me&&prev.S.cur!=NET.me)feel('turn');
       if(g.S.end&&!NET.saved){NET.saved=true;const copy=JSON.parse(JSON.stringify(msg.g));copy.id='r-'+copy.id;delete copy.remote;copy.S.pids=copy.S.players.map(n=>profileFor(n).id);delete copy.S.cols;delete copy.S.ems;delete copy.S.avs;importGame(copy);save()}
-      G=g;if(first){first=false;view='game';closeSheets();show('game');if(NET.mode=='enter')setTimeout(openClaim,400)}else if(view=='game')renderGame();else if(view=='home')renderHome();if(askClaim){toast('The host lets everyone enter scores');setTimeout(openClaim,300)}},
+      G=g;if(first){first=false;view='game';closeSheets();show('game');if(NET.mode=='enter')setTimeout(openClaim,400)}else if(view=='game')renderGame();else if(view=='home')render();if(askClaim){toast('The host lets everyone enter scores');setTimeout(openClaim,300)}},
     on=>{NET.on=on;if(on){NET.mq.sub(ROOM.topic(code,'state'))}if(view=='game')renderGame()});
   setTimeout(()=>{if(NET.role=='guest'&&NET.code==code&&!NET.rg){if(NET.on)oops('No game found with that code. Check it, and that the host tapped Start sharing.');else{feel('err');toast('Could not reach the live relays. Check your internet.','Details',openJoinInfo)}}},9000)}
 function openClaim(){if(!G||!G.remote)return;const w=sheet(`<p class="note" style="margin-bottom:12px">Pick yourself so you can enter your own scores, or just watch.</p><div class="menu">${G.S.players.map((n,i)=>`<button type="button" data-me="${i}"><span class="row">${gAv(G,i,'sm')}${esc(n)}</span><small>${NET.me==i?'you':''}</small></button>`).join('')}<button type="button" data-me="-1">Just watch</button></div>`,{title:'Which player are you?'});
@@ -1007,12 +1021,12 @@ const kit={get KB(){return KB},openSettingsAt,meaning,get defsIn(){return !!DF},
   swap(g){const same=G&&G.id==g.id;if(!same)closeSheets();G=g;mode='turn';view=='game'?renderGame():show('game')},
   finished(g,had){closeSheets();G=g;mode='turn';show('game');window.YOU?.news(had);celebrate(g)},
   boardAgain(){if(view=='game'&&G?.M&&!G.S.end)renderGame()},home(){closeSheets();G=null;show('home')},setupAgain(){if($('setupS'))renderSetup()},
-  homeAgain(){if(view=='home'){renderHome();$('vHome').firstElementChild.classList.add('still')}},
+  homeAgain(){if(view=='home'){render()}},
   $,esc,sheet,closeTop,toast,oops,feel,face,tidy,okId,store,golink,WEB_URL,OLD_HOST,
   playing:id=>!!(G&&!G.remote&&G.id==id&&view=='game'&&!G.S.end)||(NET.role=='host'&&NET.rg?.id==id),
   forget(id){DB.games=DB.games.filter(g=>g.id!=id);if(DB.curId==id)DB.curId=null;if(G&&!G.remote&&G.id==id){G=null;if(view=='game'){closeSheets();show('home')}}},
   clear(){if(NET.role=='host')stopNet();DB={v:2,profiles:[],games:[],curId:null};if(G&&!G.remote){G=null;if(view=='game')show('home')}store();sweepPhotos(true)},
-  PAL,LOOKS,THEMES,ACCENTS,pageOf,pstats,totals,ranking,dur,dayStreak,prof,avHTML,pAv,stag,ico,playersHTML,confetti,save,saveSet,applyLook,render:()=>render(),enter:()=>render(true),inView:()=>view=='players',openProfile,profileFor,
+  PAL,LOOKS,THEMES,ACCENTS,pageOf,pstats,totals,ranking,dur,dayStreak,prof,avHTML,pAv,stag,ico,playersHTML,confetti,save,saveSet,applyLook,fill,render:()=>render(),enter:()=>render(true),inView:()=>view=='players',openProfile,profileFor,
   tidyPlayer:(p,id)=>({id,name:String(p.name||'Player').slice(0,20),c:Math.abs(int(p.c)),e:String(p.e||'').slice(0,16),...(artId(p.a)?{a:p.a}:{}),created:int(p.created),...(p.me===true?{me:true}:{})}),
   useSettings(o){newLook(o);if(o.pzRareT==30)o.pzRareT=25;Object.keys(DEF).forEach(k=>{const v=o[k];if(typeof v!=typeof DEF[k]||(typeof v=='string'&&!/^[a-z]{1,12}$/.test(v))||(k=='theme'&&!THEMES[v])||(k=='font'&&!FONTS.some(f=>f[0]==v)))return;set[k]=v});
     try{localStorage.setItem(SKEY,JSON.stringify(set))}catch(e){}applyLook()},

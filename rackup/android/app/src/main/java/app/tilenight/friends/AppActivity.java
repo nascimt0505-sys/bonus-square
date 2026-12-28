@@ -22,7 +22,8 @@ import android.webkit.WebViewClient;
 import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
 
-public class MainActivity extends Activity {
+/** The app itself. The launcher opens it through one of the logo entries in the manifest, see Logo. */
+public class AppActivity extends Activity {
   private WebView web;
   private FrameLayout root;
   private Updater updater;
@@ -99,6 +100,9 @@ public class MainActivity extends Activity {
     photos.onResult(request, result, data);
   }
 
+  // Swapped once the app is out of sight, because some phones close an app whose icon changes.
+  @Override protected void onStop() { super.onStop(); Logo.apply(this); }
+
   // Coming back from Android's "allow installs" screen: the page carries on with the update.
   @Override protected void onResume() {
     super.onResume();
@@ -140,8 +144,11 @@ public class MainActivity extends Activity {
         }
       });
     }
+    // The app's icon on the phone, by the ids in web/logos.js.
+    @JavascriptInterface public String logo() { return Logo.chosen(AppActivity.this); }
+    @JavascriptInterface public void setLogo(String id) { Logo.choose(AppActivity.this, id); }
     // A vibration, as "kind:when:strength,...", see Buzz.
-    @JavascriptInterface public void buzz(String bumps) { Buzz.play(MainActivity.this, bumps); }
+    @JavascriptInterface public void buzz(String bumps) { Buzz.play(AppActivity.this, bumps); }
     // The sideways scoreboard: holds the screen sideways even when the phone's rotation lock is on.
     @JavascriptInterface public void sideways(boolean on) {
       runOnUiThread(() -> setRequestedOrientation(on ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED));

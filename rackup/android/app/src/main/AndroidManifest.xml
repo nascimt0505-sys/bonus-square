@@ -10,13 +10,40 @@
   <queries><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent></queries>
   <application android:label="@string/app_name" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher"
       android:theme="@style/AppTheme" android:allowBackup="true" android:dataExtractionRules="@xml/backup_rules" android:fullBackupContent="@xml/backup_rules_old" android:usesCleartextTraffic="${cleartext}" android:enableOnBackInvokedCallback="true">
-    <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop"
+    <activity android:name=".AppActivity" android:exported="true" android:launchMode="singleTop"
         android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|uiMode|smallestScreenSize|density"
         android:windowSoftInputMode="adjustResize">
-      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
       <!-- scrabbler://signin brings people back from signing in with Google or Discord in their browser. -->
       <intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="scrabbler" android:host="signin"/></intent-filter>
     </activity>
+    <!-- One way in for each app logo, and only one is on at a time (see Logo.java). Written by tools/make-logos.mjs.
+         Never remove or rename one that was released: a phone that uses it would lose the app's icon. -->
+    <!-- logos -->
+    <activity-alias android:name=".MainActivity" android:targetActivity=".AppActivity" android:exported="true" android:enabled="true" android:icon="@mipmap/logo_tile" android:roundIcon="@mipmap/logo_tile">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity-alias>
+    <activity-alias android:name=".Logo_bare" android:targetActivity=".AppActivity" android:exported="true" android:enabled="false" android:icon="@mipmap/logo_bare" android:roundIcon="@mipmap/logo_bare">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity-alias>
+    <activity-alias android:name=".Logo_paper" android:targetActivity=".AppActivity" android:exported="true" android:enabled="false" android:icon="@mipmap/logo_paper" android:roundIcon="@mipmap/logo_paper">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity-alias>
+    <activity-alias android:name=".Logo_midnight" android:targetActivity=".AppActivity" android:exported="true" android:enabled="false" android:icon="@mipmap/logo_midnight" android:roundIcon="@mipmap/logo_midnight">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity-alias>
+    <activity-alias android:name=".Logo_sky" android:targetActivity=".AppActivity" android:exported="true" android:enabled="false" android:icon="@mipmap/logo_sky" android:roundIcon="@mipmap/logo_sky">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity-alias>
+    <activity-alias android:name=".Logo_sunset" android:targetActivity=".AppActivity" android:exported="true" android:enabled="false" android:icon="@mipmap/logo_sunset" android:roundIcon="@mipmap/logo_sunset">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity-alias>
+    <activity-alias android:name=".Logo_retro" android:targetActivity=".AppActivity" android:exported="true" android:enabled="false" android:icon="@mipmap/logo_retro" android:roundIcon="@mipmap/logo_retro">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity-alias>
+    <activity-alias android:name=".Logo_squiggle" android:targetActivity=".AppActivity" android:exported="true" android:enabled="false" android:icon="@mipmap/logo_squiggle" android:roundIcon="@mipmap/logo_squiggle">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity-alias>
+    <activity-alias android:name=".Logo_board" android:targetActivity=".AppActivity" android:exported="true" android:enabled="false" android:icon="@mipmap/logo_board" android:roundIcon="@mipmap/logo_board">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity-alias>
+    <activity-alias android:name=".Logo_stack" android:targetActivity=".AppActivity" android:exported="true" android:enabled="false" android:icon="@mipmap/logo_stack" android:roundIcon="@mipmap/logo_stack">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity-alias>
+    <activity-alias android:name=".Logo_smile" android:targetActivity=".AppActivity" android:exported="true" android:enabled="false" android:icon="@mipmap/logo_smile" android:roundIcon="@mipmap/logo_smile">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity-alias>
+    <activity-alias android:name=".Logo_wood" android:targetActivity=".AppActivity" android:exported="true" android:enabled="false" android:icon="@mipmap/logo_wood" android:roundIcon="@mipmap/logo_wood">
+      <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity-alias>
+    <!-- /logos -->
     <!-- Hands one photo at a time to the camera app or the share sheet. -->
     <provider android:name=".PhotoProvider" android:authorities="${applicationId}.photos" android:exported="false" android:grantUriPermissions="true"/>
   </application>

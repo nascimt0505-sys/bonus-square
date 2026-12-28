@@ -11,6 +11,12 @@ The app was first called Rack Up, then Scrabbled, then Scrabbler, and for a mome
 
 Change `APP` in `web/app.js`, plus the names in `web/index.html`, `web/manifest.webmanifest` and `android/app/src/main/res/values/strings.xml`.
 
+## App logos
+
+Settings > App logo lets each person pick the app's icon. `web/logos.js` is the only place the logos are drawn. After changing or adding one, run `node tools/make-logos.mjs`, which writes the Android icons, the manifest entries and the web icons. The first logo is the default.
+
+Android can't change an icon, so each logo is its own way into the app (an `activity-alias`), and `Logo.java` switches one on and the others off when the app goes out of sight. Never remove or rename a logo that was released, and never rename the `.MainActivity` entry: phones using it would lose the icon. The choice stays on the phone. On an iPhone the icon is fixed when the app is added to the Home Screen.
+
 ## Puzzles
 
 `web/puzzles.js` holds twelve daily games and a weekly crossword and `web/puzzles.css` their look. The date picks the puzzle, so everyone gets the same one and nothing is downloaded. Sudoku, Domino Fit and Layers are made on the phone from the date: changing their makers changes puzzles people may have half finished. The word games read `web/puzdata.js`, made by `tools/make-puzzles.mjs`. Fours, Word Trails, Quick Cross, Midi Cross and the weekly Sunday Cross are written by hand in `tools/handmade.mjs`, with crossword clues in `tools/clues.mjs`; `tools/make-handmade.mjs` checks them, lays out the Word Trails boards and writes `web/puzhand.js`. To add puzzles, put them at the end of a list, run the script, and add a `[start day, new length]` line to `ADDED` in `web/puzzles.js` (for Sunday Cross the start is a week number). Never change an old line or entry, because that would move or change puzzles people may have half finished.

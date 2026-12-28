@@ -408,6 +408,12 @@ button,.big,.keys button,.ib,.seg button,.menu button,.selp,.pick div,input[type
 .lookg button{min-height:0;padding:0;background:none;border:0;border-radius:var(--r2);font-size:12px;font-weight:600;color:var(--mute);white-space:nowrap}
 .lookg span{display:flex;align-items:flex-end;justify-content:flex-end;aspect-ratio:1;padding:8px;margin-bottom:6px;border-radius:min(var(--r2),18px);border:1.5px solid var(--edge2)}
 .lookg i{width:12px;height:12px;border-radius:50%}
+#vSettings .set.logos{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:20px 10px;padding:20px 14px}
+.logos+.fine{color:var(--mute);font-size:14px}
+.logos button{min-height:0;padding:0;background:none;border:0;font-size:13px;font-weight:600;color:var(--mute)}
+.logos button:disabled{opacity:1}
+.logos span{display:block;width:72px;margin:0 auto 9px;border-radius:18px}.logos svg{display:block;width:100%;border-radius:18px}
+.logos button[aria-pressed=true]{color:var(--ink)}.logos button[aria-pressed=true] span{box-shadow:0 0 0 3px var(--bg),0 0 0 5.500px var(--acc)}
 .lookg button[aria-pressed=true]{color:var(--ink)}.lookg button[aria-pressed=true] span{border-color:var(--acc);box-shadow:0 0 0 1.5px var(--acc)}
 .accs{margin-top:10px}.bgs button{border:1.5px solid var(--faint)}
 .accs button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:2px;border-color:transparent;box-shadow:none}
@@ -699,3 +705,5 @@ button:active:not(:disabled){scale:.94;transition-duration:.06s,.12s,.15s,.15s}
 #hello svg,.wander svg{position:absolute;inset:0;display:block}@keyframes hiGone{to{opacity:0;visibility:hidden}}
 .wander{position:fixed;inset:0;z-index:80;pointer-events:none}
 .wiggly .ltile{animation:wig .9s ease-in-out infinite}.wiggly .ltile:nth-child(3n+2){animation-delay:-.3s}.wiggly .ltile:nth-child(3n){animation-delay:-.6s}@keyframes wig{25%{transform:translateY(-4px) rotate(-5deg)}75%{transform:translateY(4px) rotate(5deg)}}
+/* A page redrawn while it slides in carries on from where it was. --went is set by render() in app.js. */
+.stagger>*{animation-delay:calc(var(--i,0)*25ms - var(--went,0ms))}.track i{animation-delay:calc(0ms - var(--went,0ms))}
