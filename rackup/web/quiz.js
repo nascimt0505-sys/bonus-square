@@ -84,7 +84,7 @@ const quiz=g=>({letters:true,digits:true,full:true,from:20814,...g,shown:place,o
   pad(p,s){
     if(s.i<0)return `<div class="acts qz-go">${btn('go',g.go,'pri')}</div>`;
     if(s.show)return `<div class="acts">${btn('next',s.i==ROUNDS-1?g.last:g.next,'pri')}</div>`;
-    return g.numeric(s.q[s.i])?`<div class="qz-n">${['1','2','3','k','4','5','6','m','7','8','9','del','.','0','b'].map(k=>k=='del'?btn(k,'⌫','glass',' aria-label="Delete"'):SUFFIX[k]?btn(k,k.toUpperCase(),'glass sf',` aria-label="${SUFFIX[k][1]}"`):btn(k,k)).join('')}${btn('enter',g.enter,'pri')}</div><button type="button" class="link fs-g" data-k="skip">Skip and see the answer</button>`
+    return g.numeric(s.q[s.i])?`<div class="qz-n">${(K().KB.krows=='phone'?'1 2 3 k 4 5 6 m 7 8 9 del . 0 b':'1 2 3 del 4 5 6 k 7 8 9 m . 0 b').split(' ').map(k=>k=='del'?btn(k,'⌫','glass',' aria-label="Delete"'):SUFFIX[k]?btn(k,k.toUpperCase(),'glass sf',` aria-label="${SUFFIX[k][1]}"`):btn(k,k)).join('')}${btn('enter',g.enter,'pri')}</div><button type="button" class="link fs-g" data-k="skip">Skip and see the answer</button>`
       :`${keyboard()}<button type="button" class="link fs-g" data-k="skip">Skip this one</button>`},
   press(k,p,s){
     if(s.i<0){if(k=='go'||k=='enter'){s.tm=opt(g.timer);s.i=0;s.t0=now();K().fullScreen(true);K().feel('on');return}return false}

@@ -51,11 +51,11 @@ function take(items,mine){const moved=new Set();
 const svg=(d,c)=>`<svg class="${c||'ico'}" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const clock=ms=>{const s=Math.round((ms||0)/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const plural=(n,w)=>n+' '+w+(n==1?'':'s');
-const LETTERS={qwerty:['qwertyuiop','asdfghjkl','zxcvbnm'],azerty:['azertyuiop','qsdfghjklm','wxcvbn'],qwertz:['qwertzuiop','asdfghjkl','yxcvbnm'],abc:['abcdefghij','klmnopqrst','uvwxyz']};
-// The letter keys, laid out like a phone's: Delete at the end of the third row, Enter right under it, Space beside Enter.
-// The letter order comes from Settings. key(c) can add a class and other attributes to a letter; space:false greys the space bar out.
-function keyboard({key,space=true}={}){
-  return `<div class="kb">${LETTERS[K().KB.klay].map((row,i)=>`<div class="r${row.length}">${[...row].map(c=>{const [cls,more]=key?.(c)||[];return btn(c,up(c),cls||'k',more)}).join('')}${i==2?btn('del','⌫','wide',' aria-label="Delete"'):''}</div>`).join('')}<div>${btn('space','Space','wide sp',space?'':' disabled')}${btn('enter','Enter','wide')}</div></div>`}
+const LETTERS={qwerty:['qwertyuiop','asdfghjkl','zxcvbnm'],azerty:['azertyuiop','qsdfghjklm','wxcvbn'],qwertz:['qwertzuiop','asdfghjkl','yxcvbnm'],abc:['abcdefghi','jklmnopqr','stuvwxyz']};
+// The letter keys, laid out as chosen in Settings > Keyboard > Layout. key(c) can add a class and other attributes to a letter.
+// Classic has three rows, with Enter and Delete around the last one; enter:false leaves Enter out there. Phone has Delete right above Enter and a space bar, greyed out by space:false.
+function keyboard({key,space=true,enter=true}={}){const {klay,kent,krows}=K().KB,del=btn('del','⌫','wide',' aria-label="Delete"'),go=btn('enter','Enter','wide'),phone=krows=='phone',e=enter?go:'',[l,r]=phone?['',del]:kent=='right'?[del,e]:[e,del];
+  return `<div class="kb${phone?' ph':''}">${LETTERS[klay].map((row,i)=>`<div>${i==2?l:''}${[...row].map(c=>{const [cls,more]=key?.(c)||[];return btn(c,up(c),cls||'k',more)}).join('')}${i==2?r:''}</div>`).join('')}${phone?`<div>${btn('space','Space','wide sp',space?'':' disabled')}${go}</div>`:''}</div>`}
 const opt=k=>window.RU.set[k];// a choice from Settings; see OPTS
 const say=t=>K().toast(t),nope=t=>K().oops(t);
 let WORDS=null,LIST=null;const isWord=w=>WORDS.has(w);
@@ -354,7 +354,7 @@ const crossword=(Z,{more,...about})=>({letters:true,...about,
       ${s.done?'':`<div class="cx-c"><button type="button" class="ib" data-k="prev" aria-label="Previous clue">${svg(BACKI)}</button><button type="button" class="cx-t" data-k="turn"><b>${w.n} ${w.d?'down':'across'}</b><span>${K().esc(w.t)}</span></button><button type="button" class="ib" data-k="next" aria-label="Next clue">${svg('<path d="M9 5l7 7-7 7"/>')}</button></div>`}`},
   // A big board can be zoomed. It then follows the square you are on.
   shown(){const w=document.querySelector('.cx-w.zoom'),b=w?.querySelector('.psel');if(b){w.scrollLeft=b.offsetLeft+b.offsetWidth/2-w.clientWidth/2;w.scrollTop=b.offsetTop+b.offsetHeight/2-w.clientHeight/2}},
-  pad:()=>`<div class="row cx-f">${about.week?btn('zoom',zoom?'Zoom out':'Zoom in')+btn('clues','Clues'):''}${btn('check','Check')}${btn('show',about.week?'Show letter':'Show a letter')}</div>${keyboard()}`,
+  pad:()=>`<div class="row cx-f">${about.week?btn('zoom',zoom?'Zoom out':'Zoom in')+btn('clues','Clues'):''}${btn('check','Check')}${btn('show',about.week?'Show letter':'Show a letter')}</div>${keyboard({enter:false})}`,
   pick(i){const w=pz.w[i];down=w.d;cc=w.c.find(c=>!st.g[c])??w.c[0]},
   go(p,s,d){const w=this.word(p),i=(p.w.indexOf(w)+d+p.w.length)%p.w.length,n=p.w[i];down=n.d;cc=n.c.find(c=>!s.g[c])??n.c[0]},
   put(p,s,v){s.g[cc]=v;s.bad=s.bad.filter(i=>i!=cc);anim='c'+cc;const w=this.word(p),i=w.c.indexOf(cc);
@@ -372,7 +372,7 @@ const crossword=(Z,{more,...about})=>({letters:true,...about,
     else if(/^[a-z]$/.test(k)){K().feel('key',4);this.put(p,s,k)}},
   arrow(d){const go=(d[1]!=0);if(go!=down&&pz.w.some(x=>x.d==go&&x.c.includes(cc))){down=go;return}for(let x=cc%Z+d[0],y=(cc/Z|0)+d[1];x>=0&&y>=0&&x<Z&&y<Z;x+=d[0],y+=d[1])if(pz.a[y*Z+x]!='#'){cc=y*Z+x;return}},
   end:(p,s)=>({t:'Finished',n:`${clock(s.ms)}${s.u?`, with ${plural(s.u,'letter')} shown`:' and no help'}.`,share:`${clock(s.ms)}${s.u?`, ${plural(s.u,'letter')} shown`:''} ✏️`}),
-  help:`<p class="lead">Fill in the crossword.</p><ul><li>Tap a square to see its clue. Tap it again, or tap the clue, to switch between across and down.</li><li>The arrows go to the next or previous clue. On the keyboard, <b>Enter</b> goes to the next one and <b>Space</b> switches between across and down.</li><li><b>Check</b> marks wrong letters in red. <b>Show a letter</b> fills in the square you are on.</li>${more||''}</ul>`});
+  help:`<p class="lead">Fill in the crossword.</p><ul><li>Tap a square to see its clue. Tap it again, or tap the clue, to switch between across and down.</li><li>The arrows go to the next or previous clue.</li><li><b>Check</b> marks wrong letters in red. <b>Show a letter</b> fills in the square you are on.</li>${more||''}</ul>`});
 const cross=crossword(5,{id:'cross',name:'Quick Cross',sub:'A small crossword',c:'#ff9f6b',
   icon:'<rect x="4" y="4" width="16" height="16" rx="2.500"/><path d="M12 4v16M4 12h16"/><path d="M4.500 12.500h7v7H6.500a2 2 0 0 1-2-2z" fill="currentColor"/>'});
 const midi=crossword(9,{id:'midi',name:'Midi Cross',sub:'A longer crossword',c:'#ffd166',from:20814,

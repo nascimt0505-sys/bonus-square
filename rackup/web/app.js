@@ -2,7 +2,7 @@
    To rename the app, change APP here, the two names in index.html, manifest.webmanifest and android strings.xml. */
 (function(){
 'use strict';
-const APP='Sqiggle',VERSION='3.39';
+const APP='Sqiggle',VERSION='3.40';
 const WEB_URL='https://sqiggle.vercel.app/',OLD_HOST='rack-up-friends.vercel.app',PAST_HOSTS=['scrabbler-app.vercel.app','playsquiggle.vercel.app','sqiggler.vercel.app'];  // used in invites sent from the Android app
 const MIN_PLAYERS=2,MAX_PLAYERS=4;
 const $=id=>document.getElementById(id);
@@ -93,7 +93,7 @@ const newLook=o=>{if(o.taps===false)o.sn_touch??='off',o.sn_keys??='off';delete 
   if(!o.dv){o.dv=2;const [d]=LOOKS,c=LOOKS.find(l=>l[0]=='Classic');if(Object.keys(c[1]).every(k=>(o[k]??c[1][k])==c[1][k]))Object.assign(o,d[1]);else o.corner??='soft',o.theme??='classic'}return o};
 let set={...DEF};
 // The keyboard belongs to this phone, so it is kept apart from the settings that follow an account. kh 0 lets the screen decide the key height.
-const KBKEY='ru-kb',KBDEF={kh:0,klift:0,kw:0,kside:'mid',kgap:'mid',kfont:'m',klay:'qwerty',ktap:true};
+const KBKEY='ru-kb',KBDEF={kh:0,klift:0,kw:0,kside:'mid',kgap:'mid',kfont:'m',klay:'qwerty',krows:'classic',kent:'left',ktap:true};
 let KB={...KBDEF};
 try{const o=JSON.parse(localStorage.getItem(KBKEY));if(o)Object.keys(KBDEF).forEach(k=>{if(typeof o[k]==typeof KBDEF[k])KB[k]=o[k]})}catch(e){}
 const optOf=k=>k in KBDEF?KB[k]:set[k];
@@ -112,7 +112,7 @@ function applyLook(){const light=isLight(),t=THEMES[set.theme]||THEMES.classic,s
   css('--bg',bg);css('--page',t[4]&&pageOf(t,light));css('--end',end);
   R.dataset.edge=set.edge!='auto'?set.edge:st?'fade':'line';R.dataset.bar=set.bar!='auto'?set.bar:st?'open':'box';R.dataset.bg=t[4]?'grad':'flat';css('--bg2',light?'#ffffff':t[2]);
   css('--acc',own&&`hsl(${+set.hue} ${light?'65% 36%':'72% 68%'})`);css('--acc2',own&&`hsl(${+set.hue} ${light?'60% 62%':'80% 84%'})`);css('--accInk',own&&(light?'#fff':'#0d0d10'));
-  const one=KB.kside!='mid',w=one?Math.min(0,KB.kw):+KB.kw,far=46+Math.max(0,KB.kw)/2;css('--khs',KB.kh&&KB.kh+'px');css('--lifts',KB.klift&&KB.klift+'px');css('--kl',(KB.kside=='right'?far:w)+'px');css('--kr',(KB.kside=='left'?far:w)+'px');css('--kg',{low:4,mid:7,high:10}[KB.kgap]+'px');css('--kf',{s:15,m:17,l:22}[KB.kfont]+'px');
+  const one=KB.kside!='mid',w=one?Math.min(0,KB.kw):+KB.kw,far=46+Math.max(0,KB.kw)/2;R.dataset.krows=KB.krows;css('--khs',KB.kh&&KB.kh+'px');css('--lifts',KB.klift&&KB.klift+'px');css('--kl',(KB.kside=='right'?far:w)+'px');css('--kr',(KB.kside=='left'?far:w)+'px');css('--kg',{low:4,mid:7,high:10}[KB.kgap]+'px');css('--kf',{s:15,m:17,l:22}[KB.kfont]+'px');
   document.querySelector('meta[name=theme-color]')?.setAttribute('content',bg);
   try{localStorage.setItem('ru-look',JSON.stringify({css:R.style.cssText,data:{...R.dataset}}))}catch(_){}// index.html uses this to paint the right look at once
   try{window.Android?.setBars?.(bg,!light);if(st)window.Android?.setPage?.(bg,end)}catch(_){}}
@@ -413,6 +413,8 @@ const PAGEHTML={
     ssec('Letter keys'),`<div class="glass set">${pickrow('kside','One hand','',[['left','Left'],['mid','Off'],['right','Right']])}
       ${pickrow('kgap','Gaps between keys','',[['low','Small'],['mid','Medium'],['high','Large']])}
       ${pickrow('kfont','Letter size','',[['s','Small'],['m','Medium'],['l','Large']])}
+      ${pickrow('krows','Layout','Phone adds a space bar, with Backspace above Enter',[['classic','Classic'],['phone','Phone']])}
+      ${KB.krows=='classic'?pickrow('kent','Enter key','',[['left','Left'],['right','Right']]):''}
       ${pickrow('klay','Letter order','',KEYLAY)}</div>`,
     ssec('Number keys for scores'),`<div class="glass set">${pickrow('kp','Size','',[['s','Small'],['m','Medium'],['l','Large']])}
       ${pickrow('hand','Add button side','',[['right','Right'],['left','Left']])}

@@ -38,16 +38,16 @@
 .hw-r .m1,.hk.m1{background:var(--near);color:#0b1626;border-color:transparent;border-radius:50%}.kb .m1{background:var(--near);color:#0b1626;border-radius:50px}
 .hw-r .m0,.hk.m0{color:var(--faint);border-color:transparent;background:var(--glass)}.kb .m0{opacity:.32}
 .flip span{animation:pzFlip .45s both;animation-delay:calc(var(--i)*110ms)}@keyframes pzFlip{0%{transform:rotateX(90deg);opacity:0}}
-.g-word,.g-cross,.g-midi,.g-big,.g-rare,.g-close{--kx:calc(var(--kd)*4 + var(--kg)*3 + 38px + var(--lift))}.g-fit,.g-layers{--kx:var(--lift)}
+.g-word,.g-cross,.g-midi,.g-big,.g-rare,.g-close{--kx:calc(var(--kd)*3 + (var(--kg) - 7px)*2 + var(--row4,0px) + var(--lift))}[data-krows=phone]{--row4:calc(var(--kh) + var(--kg))}.g-fit,.g-layers{--kx:var(--lift)}
 /* the keyboard, as set up for this phone in Settings > Keyboard */
 :root{--kh:var(--khs,clamp(44px,calc(52px + (100vh/var(--z,1) - 844px)*.07),60px));--lift:var(--lifts,0px);--kg:7px;--kf:17px}
-@media(max-height:600px) and (orientation:portrait){:root{--kh:var(--khs,38px)}}
+@media(max-height:600px) and (orientation:portrait){[data-krows=phone]{--kh:var(--khs,38px)}}
 .kb,.su-n,.su-t,.pz-p>.three{margin-left:var(--kl,0);margin-right:var(--kr,0)}
 .kb{display:grid;gap:var(--kg);--g:calc(var(--kg) - 2px)}
-/* Twenty narrow columns in every row, two to a letter, so the shorter rows sit half a key in and Delete and Enter line up. */
-.kb>div{display:grid;grid-template-columns:repeat(20,minmax(0,calc((var(--kmax,46px) - var(--g))/2)));gap:var(--g);justify-content:center}
-.kb button{grid-column:span 2;min-width:0;padding:0;min-height:var(--kh);font-size:var(--kf);border-radius:10px;background:var(--glass2)}.kb .wide{font-size:13px}
-.kb .r9 :first-child{grid-column:2/span 2}.kb .r7 :first-child{grid-column:4/span 2}.kb .r6 :first-child{grid-column:5/span 2}.kb [data-k=del],.kb [data-k=enter]{grid-column:18/-1}.kb .sp{grid-column:1/18}.kb .sp:disabled{opacity:.4}
+.kb>div{display:flex;gap:var(--g);justify-content:center}
+.kb button{flex:1 1 0;max-width:var(--kmax,46px);min-width:0;padding:0;min-height:var(--kh);font-size:var(--kf);border-radius:10px;background:var(--glass2)}.kb .wide{flex:1.6 1 0;max-width:calc(var(--kmax,46px)*1.52);font-size:13px}
+/* the Phone layout: every row is as wide as the first, and Delete and Enter are equally wide */
+.kb.ph>div{width:100%;max-width:calc(var(--kmax,46px)*10 + var(--g)*9);margin:0 auto}.kb.ph button{max-width:none}.kb.ph .wide{flex:0 0 16%}.kb.ph .sp{flex:1 1 0}.kb .sp:disabled{opacity:.4}
 
 /* Petals */
 .pt-top{align-self:start}.pt-top .row{justify-content:space-between}.pt-top b{font-size:17px}

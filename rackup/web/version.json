@@ -1,10 +1,10 @@
 {
- "code": 59,
- "name": "3.39",
- "size": 5999029,
- "sha256": "216e138c6f5fe330f0eaaad91414d1b7e63fb6f605fad6404b1091df895a7dd1",
+ "code": 60,
+ "name": "3.40",
+ "size": 5999257,
+ "sha256": "2f9eb0bd740a8421c97d3d2f98e2c5e2112df14fa8f8017cbad1635e06fae769",
  "notes": [
-  "Settings > Home cards: choose how the cards on Home look, from soft or bright to a fade, an outline or plain.",
-  "Pick a colour for the game card and the word of the day, and change the puzzle tiles and corners."
+  "The keyboard's old look is back",
+  "Want a space bar, and Backspace above Enter? Pick the Phone layout in Settings > Keyboard"
  ]
 }

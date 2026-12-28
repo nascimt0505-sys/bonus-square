@@ -46,10 +46,10 @@
 [data-size=xl] .qz-gap{min-height:44px}[data-size=xl] .qz-h b{font-size:30px}[data-size=xl] .qz-me{--me:54px}[data-size=xl] .qz-0 .qz-me{--me:90px}[data-size=xl] .qz{gap:8px}
 /* the result comes first, then the answers */
 @media(max-width:899px) and (min-height:521px){.g-rare.over-now,.g-close.over-now,.over-now .qz{gap:14px}.over-now>.pz-b:has(.qz),.over-now .qz{display:contents}.over-now .qz-gap{flex:1 0 130px}.over-now:has(.qz)>.pz-p{order:1}.over-now .qz-r{order:2}.over-now:has(.qz) .pz-end{margin:0}}
-@media(max-height:600px) and (orientation:portrait){.qz-gap{min-height:44px}.qz-me{--me:44px}}
+@media(max-height:600px) and (orientation:portrait){[data-krows=phone] .qz-gap{min-height:44px}[data-krows=phone] .qz-me{--me:44px}}
 /* computers and tablets: bigger type and keys, and the result beside the answers */
 @media(min-width:700px) and (min-height:760px){[data-full] #vPuzzles{--kh:max(var(--khs,0px),54px);--kf:19px}[data-full] .pz-w{max-width:620px}[data-full] .kb{--kmax:56px}[data-full] #vPuzzles .gtop{padding:14px 18px}.qz-h b{font-size:56px}.qz-q{font-size:29px}.qz-b{font-size:34px}.qz-0 h2{font-size:44px}.qz-0 .note{font-size:19px;max-width:440px}.qz-sea span{padding-left:24px;font-size:14px}.qz-me{--me:96px}.qz-0 .qz-me{--me:150px}}
-@media(min-width:700px) and (min-height:760px) and (max-height:860px){[data-full] #vPuzzles{--kh:max(var(--khs,0px),48px)}.qz-h b{font-size:42px}}
+@media(min-width:700px) and (min-height:760px) and (max-height:860px){[data-krows=phone][data-full] #vPuzzles{--kh:max(var(--khs,0px),48px)}[data-krows=phone] .qz-h b{font-size:42px}}
 @media(min-width:900px) and (min-height:521px){[data-full] .pz-w.over-now{max-width:1040px;display:grid;grid-template-columns:1.25fr 1fr;gap:28px;align-items:center}.over-now .pz-b{align-self:stretch}}
 /* a phone on its side: the round on the left, keys on the right */
 @media(orientation:landscape) and (max-height:520px){[data-full] #vPuzzles .gtop{padding-top:2px;padding-bottom:0}[data-full] .pz-w{max-width:none;height:auto;padding-bottom:calc(8px + var(--b0))}.pz-w:not(.over-now) .pz-b{min-height:0}.qz{gap:6px}.qz-top{display:flex;align-items:center;gap:14px}.qz-s{flex:1}.qz-h b{font-size:24px}.qz-gap{min-height:44px}.qz-me{--me:44px}.qz-0 .qz-me{--me:70px}.qz-q{font-size:17px}.qz-b{font-size:19px}.qz-v{min-height:42px;font-size:18px}.qz-0 h2{font-size:22px}.qz-0 .note{font-size:14px;margin-bottom:0}.shown .qz-p,.shown .qz-t{display:none!important}.over-now .qz-gap{min-height:70px}}
