@@ -165,6 +165,16 @@ test('friends: ask, accept, what each side can see, and remove', async () => {
   assert.equal((await post('friends', {})).status, 401); assert.equal((await post('friends/accept', { id: "x'" }, a)).status, 400); assert.equal((await post('card', { card: [] }, a)).status, 400);
   await sql.query(`update scrabbler.users set username=null where username='Fr_B'`); assert.equal((await post('friends/add', { username: 'fr_a' }, b)).error, 'need_username');
 });
+test('finding people: part of a username, best match first, usernames only', async () => {
+  const t = {}; for (const u of ['Findme', 'xfind', 'find', 'a_b.c', ...Array.from({ length: 8 }, (_, i) => 'zz_find' + i)]) t[u] = u === 'a_b.c' || u.length < 7 ? (await post('auth/signup', { username: u, email: u.replace(/\W/g, '') + '@find.co', password: 'password1' })).token : null;
+  for (const u of Object.keys(t).filter(u => !t[u])) await sql.query('insert into scrabbler.users (username) values ($1)', [u]);
+  const f = (q, who = t['a_b.c']) => post('friends/find', { q }, who);
+  let r = await f(' FIND '); assert.deepEqual(r.names.slice(0, 3), ['find', 'Findme', 'xfind']); assert.equal(r.names.length, 8); assert.equal(r.more, true); assert.deepEqual(Object.keys(r).sort(), ['more', 'names', 'status']);
+  r = await f('indm'); assert.deepEqual([r.names, r.more], [['Findme'], false]);
+  assert.deepEqual((await f('findme', t.Findme)).names, []); assert.deepEqual((await f('a_b', t.find)).names, ['a_b.c']); assert.deepEqual((await f('__', t.find)).names, []);
+  for (const bad of ['f', '', '%%', 'a@b', null, 'x'.repeat(21)]) assert.equal((await f(bad)).status, 400);
+  assert.equal((await f('find', 'nope')).status, 401);
+});
 test('online games: only friends, hidden racks, checked moves, and every way to end', async () => {
   const mk = async n => (await post('auth/signup', { email: n + '@m.co', username: n, password: 'hunter22x' })).token;
   const [a, b, c] = [await mk('m_a'), await mk('m_b'), await mk('m_c')], one = async (id, t) => (await post('match', { id }, t)).list[0];
