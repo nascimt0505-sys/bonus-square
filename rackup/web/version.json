@@ -1,11 +1,11 @@
 {
- "code": 51,
- "name": "3.31",
- "size": 5873169,
- "sha256": "8876abd7609d7fa39be8a7ab888d8d562e5bc96960289d36c8ce830a65ac5be6",
+ "code": 53,
+ "name": "3.33",
+ "size": 5875637,
+ "sha256": "9c6ba8f9253269d09d52ba35775e511d2d6616ac18d154c0b5c9cad06d809460",
  "notes": [
-  "Rare Find and Close Call now fill the whole screen",
-  "The sea and the sky move behind you as you dive and climb",
-  "Your result comes first, with your answers below it"
+  "Your puzzle progress and streak are now saved to your account",
+  "Start a puzzle on one phone and finish it on another",
+  "Sign in under Settings to keep everything if you change phones"
  ]
 }
