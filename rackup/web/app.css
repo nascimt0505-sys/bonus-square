@@ -549,6 +549,8 @@ body{transition:--turn .5s ease}
 .tileart{display:block;width:100%;height:auto;overflow:visible}.tileart text,.stylec text{font-family:inherit}
 .tileart .tilt{transform:rotate(-7deg);transform-box:view-box;transform-origin:50px 50px}
 .av.t{background:none!important;border-radius:0;align-content:center}.av.t .tileart{width:118%;margin:0 -9%}.av.t .tilt{transform:none}
+.cursor{animation:cursor 1.1s steps(1) infinite}@keyframes cursor{50%{opacity:0}}
+.sud{animation:sud 3.2s ease-in-out infinite alternate}.sud.s2{animation-duration:4.1s;animation-delay:-1.5s}.sud.s3{animation-duration:2.6s;animation-delay:-.8s}@keyframes sud{to{transform:translateY(-5px)}}
 .av.t.lg .tilt{transform:rotate(-7deg)}
 .yh{display:flex;flex-direction:column;align-items:center;padding-top:14px;text-align:center}
 .yh>.ib{align-self:flex-end;border-radius:50px;padding:0;width:44px}

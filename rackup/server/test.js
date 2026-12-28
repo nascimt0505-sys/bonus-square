@@ -150,6 +150,12 @@ test('friends: ask, accept, what each side can see, and remove', async () => {
   r = await post('friends', {}, b); assert.deepEqual(r.asks[0].card, { c: 2, e: '', a: 'kit', t: '', xp: 300 }); const { id } = r.asks[0];
   assert.equal((await post('friends/accept', { id }, a)).error, 'gone'); assert.equal((await post('friends/accept', { id }, c)).error, 'gone'); await post('friends/remove', { id }, c);
   r = await post('friends/accept', { id }, b); assert.equal(r.friends[0].username, 'fr_a'); assert.equal(r.friends[0].card.best, 401); assert.deepEqual(r.friends[0].card.got, ['win']); assert.equal(r.friends[0].card.email, undefined);
+  // The developer's avatar is taken off everyone else's card, and only a marked account is told it has it.
+  const pic = async () => (await post('friends', {}, b)).friends[0].card.a;
+  await post('card', { card: { ...card, a: 'bubbles' } }, a); assert.equal(await pic(), ''); assert.equal((await post('sync', {}, a)).dev, null);
+  await sql.query(`update scrabbler.users set dev=true where username='fr_a'`);
+  await post('card', { card: { ...card, a: 'bubbles' } }, a); assert.equal(await pic(), 'bubbles'); assert.equal((await post('sync', {}, a)).dev, true);
+  await post('card', { card }, a);
   assert.equal((await post('friends/add', { username: 'fr_a' }, b)).error, 'already');
   await Promise.all([post('friends/add', { username: 'fr_c' }, a), post('friends/add', { username: 'fr_a' }, c)]);
   assert.equal((await post('friends', {}, a)).friends.length, 2);

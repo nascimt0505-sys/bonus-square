@@ -1,11 +1,9 @@
 {
- "code": 37,
- "name": "3.17",
- "size": 4043664,
- "sha256": "f8a811b9bfac4642357f0d2e0876c8295571a4f3812c7df71b624dabbe92d2e5",
+ "code": 38,
+ "name": "3.18",
+ "size": 4044144,
+ "sha256": "d2e6c524d782365c5d07672f6b65da5f326253dc54f451562a0dd3c592a2bfc8",
  "notes": [
-  "The app is now called Sqiggle. Your games, account and friends stay as they are",
-  "A squiggle and a tune when the app opens",
-  "A new Sounds page in Settings: sound sets, pitch, echo, and each kind of sound on its own"
+  "A calmer opening"
  ]
 }

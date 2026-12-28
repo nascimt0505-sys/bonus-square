@@ -49,7 +49,7 @@ const awards=s=>{const got=gotOf(s);return head('Awards',note(`${got.length} of 
 /* ---------- things to collect ---------- */
 const free=x=>!x[2];
 const COLL={
-  avatars:{t:'Avatars',list:()=>A.avatars,art:x=>A.face(x[0]),on:()=>me()?.a||'',use(x){const p=me();if(p){p.a=x[0];K.save()}}},
+  avatars:{t:'Avatars',list:()=>A.shown(me()),art:x=>A.face(x[0]),on:()=>me()?.a||'',use(x){const p=me();if(p){p.a=x[0];K.save()}}},
   looks:{t:'Looks',list:()=>[...K.LOOKS.filter(l=>!l[2]).map((l,i)=>['l'+i,l[0],null]),...A.looks],art:x=>{const l=lookOf(x),t=K.THEMES[l[1].theme],a=K.ACCENTS.find(c=>c[0]==l[1].accent),light=document.documentElement.dataset.mode=='light';return `<span class="lk" style="background:${K.pageOf(t,light)}"><i style="background:${a[1]}"></i><i style="background:${light?'#fff':t[4]?'rgba(255,255,255,.14)':t[2]}"></i></span>`},
     on:()=>{const s=set(),x=COLL.looks.list().find(x=>Object.entries(lookOf(x)[1]).every(([k,v])=>s[k]==v));return x?x[0]:''},use(x){Object.assign(set(),lookOf(x)[1]);K.saveSet();K.applyLook()}},
   tiles:{t:'Tiles',sub:'For your awards, your letter tile and Word check',list:()=>A.tiles,art:x=>A.smallTile(x,'Q'),key:'tile'},
@@ -120,10 +120,10 @@ function main(p){const s=ST.s,acct=window.ACCT?.me,u=acct?.username;let o=[];
   const foe=Object.entries(s.foes).map(([id,f])=>({...f,p:K.prof(id)})).filter(f=>f.p).sort((a,b)=>b.g-a.g).slice(0,4);
   o.push(head('People you play with','<button type="button" class="link" data-ygo="players">All players</button>')+(foe.length?`<div class="pl">${foe.map(f=>`<button type="button" class="glass pc foe" data-prof="${f.p.id}">${K.pAv(f.p)}<span><b>${esc(f.p.name)}</b><small>${plural(f.g,'game')}</small></span><small>You beat them ${f.w==1?'once':f.w==2?'twice':f.w?f.w+' times':'0 times'}</small></button>`).join('')}</div>`:`<div class="glass empty"><p class="note">Finish a game and everyone in it shows up here.</p></div>`));
   return o}
-function collection(k){const c=COLL[k],l=c.list(),s=ST.s,on=chosen(c),yes=l.filter(x=>has(x,s)||x[0]==on),no=l.filter(x=>!yes.includes(x)),p=me(),cur=l.find(x=>x[0]==on);
+function collection(k){const c=COLL[k],l=c.list(),s=ST.s,on=chosen(c),all=l.filter(x=>has(x,s)||x[0]==on),only=k=='avatars'?all.filter(x=>x[10]):[],yes=all.filter(x=>!only.includes(x)),no=l.filter(x=>!all.includes(x)),p=me(),cur=l.find(x=>x[0]==on),picks=xs=>`<div class="coll pickc">${xs.map(x=>`<button type="button" class="glass" data-use="${x[0]}" aria-pressed="${x[0]==on}"><span class="pic">${c.art(x)}</span><b>${x[1]}</b></button>`).join('')}</div>`;
   return [sub(c.t,`${l.filter(x=>has(x,s)).length} / ${l.length}`),
     `<div class="show ${k}">${k=='avatars'?bigAv(p):cur?c.art(cur):''}<b>${cur?cur[1]:k=='looks'?'Your own mix':k=='avatars'?esc(p.name):''}</b>${c.sub?`<p class="note">${c.sub}</p>`:''}</div>`,
-    head('Yours'),`<div class="coll pickc">${yes.map(x=>`<button type="button" class="glass" data-use="${x[0]}" aria-pressed="${x[0]==on}"><span class="pic">${c.art(x)}</span><b>${x[1]}</b></button>`).join('')}</div>`,
+    only.length?head('Only you have this')+picks(only):'',head('Yours'),picks(yes),
     k=='avatars'?`<button type="button" class="glass big" data-prof="${p.id}" style="margin-top:10px">Use an emoji or your initial</button>`:'',
     no.length?head('Still to earn')+`<div class="coll locked2">${no.map(x=>`<div class="glass"><span class="pic">${c.art(x)}</span><b>${x[1]}</b><small>${x[2][0]}</small></div>`).join('')}</div>`:'']}
 
@@ -197,7 +197,7 @@ $('vPlayers').addEventListener('submit',e=>{e.preventDefault();
   else if(e.target.id=='frF'){const n=$('frN').value.trim().replace(/^@/,'');if(!n)return $('frN').focus();const was=FR?.friends.length||0;
     ask('friends/add',{username:n},r=>{INV='';dropInvite();$('frN')&&($('frN').value='');feel('add');toast(r.friends.length>was?'You are friends now':'Request sent to '+n)})}});
 
-window.YOU={openSounds(){window.RU.show('players');go('sounds')},friends(){refresh();return FR?FR.friends:null},openFriends(){window.RU.show('players');go('friends')},render,reset,back,click,stats,awards,owns,earned,news,sendCard,
+window.YOU={openSounds(){window.RU.show('players');go('sounds')},friends(){refresh();return FR?FR.friends:null},openFriends(){window.RU.show('players');go('friends')},render,reset,back,secret:()=>toast('You have a secret avatar','See',()=>{window.RU.show('players');if(me())go('avatars')}),click,stats,awards,owns,earned,news,sendCard,
   signedIn(){loadFr();frAt=0;if(!openInvite())redraw()},
   signedOut(){FR=null;frAt=0;frErr='';sent='';friend=null;put(FKEY,null);if(page=='friend')page='friends'},
   // account.js has loaded: show who is waiting, and open an invite link.
