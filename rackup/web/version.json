@@ -1,9 +1,9 @@
 {
- "code": 43,
- "name": "3.23",
- "size": 4166021,
- "sha256": "44e175f06c1b35574cc282809528c8f47015875167789aec4e64bd9c33c577a0",
+ "code": 44,
+ "name": "3.24",
+ "size": 4166501,
+ "sha256": "8c91687620b881309093c42e946f39cd49d0b8a4b6283caa1f7e0e7ce47d9731",
  "notes": [
-  "Small changes behind the scenes"
+  "A popup tells you when a new version is out"
  ]
 }
