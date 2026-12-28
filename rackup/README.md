@@ -33,6 +33,8 @@ The rules are common puzzle types, but the names, artwork and puzzles are our ow
 
 Friends need an account. Each phone sends the server a small card (picture, level, play style, stats, awards, wins this month), and only accepted friends can read it. The card never holds games or the names of other players. An invite link is `#friend=username`.
 
+One avatar belongs to the developer. It shows only for an account whose `users.dev` is true, which is set by hand in the database, and the server takes it off anyone else's card.
+
 ## Accounts
 
 Signing in is optional. `web/account.js` is the app's side, and `server/` is the server, which runs as one Vercel function at `/api/` with a Neon Postgres database.
