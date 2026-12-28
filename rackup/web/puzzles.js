@@ -17,7 +17,7 @@ function rng(text){let a=2166136261;for(const c of text)a=Math.imul(a^c.charCode
    Days are day numbers. The weekly crossword counts in weeks, which start on Sunday.
    ADDED says from which day a list has how many entries. New ones come first, then the list goes round. Never change an old line:
    it would move the puzzles of days that people have already played. To add puzzles, put them at the end of the list and add a line. */
-const ADDED={fours:[[0,28],[20815,56]],trails:[[0,28],[20815,56]],cross:[[0,28],[20815,56]],midi:[[20814,28]],big:[[2973,6]]};
+const ADDED={fours:[[0,28],[20815,56],[20843,126]],trails:[[0,28],[20815,56],[20843,130]],cross:[[0,28],[20815,56],[20843,118]],midi:[[20814,28],[20842,64]],big:[[2973,6],[2979,14]]};
 const weekOf=n=>Math.floor((n-3)/7),slot=(g,n)=>g.week?weekOf(n)*7+3:n;// the day a puzzle belongs to
 function handmade(id,n){const l=ADDED[id].filter(a=>a[0]<=n),[from,size]=l.at(-1),first=l.at(-2)?.[1]||0;return PUZHAND[id][(first+n-from)%size]}
 

@@ -12,7 +12,7 @@ const memo=f=>{let v;return ()=>v??=f()};
 /* ---------- the order in which prompts and questions come up ---------- */
 // How long each list was at each update. New ones come up as soon as the older ones run out, and nothing repeats before all have been used.
 // Only add a number, never change one, and publish before the list has run out: anything else moves days people have already seen.
-const UPDATES={dive:[81,215],divet:[25,53],divew:[50,101],guess:[87,175]};
+const UPDATES={dive:[81,245],divet:[25,53],divew:[50,101],guess:[87,175]};
 function dealt(key,all,k,n){const mix=l=>rng(key).mix(l.slice()),z=UPDATES[key];let fresh=mix(all.slice(0,z[0])),used=[],d=n-20814;
   for(let i=1;i<z.length;i++){const days=Math.floor(fresh.length/k);if(d<days)break;d-=days;used=[...used,...fresh.slice(0,days*k)];fresh=[...fresh.slice(days*k),...mix(all.slice(z[i-1],z[i]))]}
   const o=[...fresh,...used];return range(k).map(i=>o[((d*k+i)%o.length+o.length)%o.length])}
@@ -115,12 +115,16 @@ const TIER={1:['Shallow',10,1],1.5:['Too clever',15,2],2:['Going deeper',30,3],3
 const GEMS=new Map(D.gems.split('\n').map(l=>{const [t,gem,clever]=l.split('|');return [t,{gem:names(gem),clever:(clever||'').split(', ').filter(Boolean).map(names)}]}));
 // Lists written as "@animals B" gather everything that starts with that letter from the lists named here.
 const GROUPS={animals:['A dog breed','A bird','A sea creature','An insect','A mammal found in Africa','An animal native to Australia','A reptile','A dinosaur','A fish','A cat breed or wild cat','An animal with horns or antlers','An animal people keep as a pet',"An animal that's active at night",'An extinct animal, not a dinosaur'],
-  food:['A fruit','A vegetable','A kind of cheese','A kind of pasta','A breakfast food','A spice or herb','A soup or stew','A dessert',"A country's traditional or national dish",'A pizza topping'],wear:['A piece of clothing','A hat or something worn on the head','A kind of shoe or footwear']};
-function starting(o,group,c){const m=new Map(),out=[];for(const t of GROUPS[group])for(const x of o.get(t)().it){const all=x.all.filter(a=>a[0].toUpperCase()==c),r=Math.min(4,Math.floor(x.r));if(!all.length)continue;const y=all.map(a=>m.get(norm(a))).find(Boolean);
+  food:['A fruit','A vegetable','A kind of cheese','A kind of pasta','A breakfast food','A spice or herb','A soup or stew','A dessert',"A country's traditional or national dish",'A pizza topping'],wear:['A piece of clothing','A hat or something worn on the head','A kind of shoe or footwear'],
+  house:['Something you find in a kitchen','Something you find in a bathroom','Something you find in a bedroom','Something you find in a living room','Something you find in a garage','A piece of furniture','A tool'],
+  people:['A cartoon character','A Harry Potter character','A Star Wars character','A Lord of the Rings or Hobbit character','A Marvel superhero or villain','A DC superhero or villain','A Simpsons character','A Nintendo character','A Sesame Street or Muppet character','A famous fictional dog, cat or other animal'],
+  jobs:['A job','A kind of doctor or health worker'],games:['A board game','A card game','A video game','A party game or playground game'],plants:['A tree','A flower'],sports:['A sport in the Olympics','A martial art or fighting style','An extreme or unusual sport']};
+const tiers=t=>t.split('; ').flatMap((t,r)=>t.split(', ').map(x=>({...names(x),r:r+1})));
+function starting(o,group,c){const m=new Map(),out=[];const extra=D.more.split('\n').find(l=>l.startsWith(group+' | '));for(const l of [tiers(extra.slice(group.length+3)),...GROUPS[group].map(t=>o.get(t)().it)])for(const x of l){const all=x.all.filter(a=>a[0].toUpperCase()==c),r=Math.min(4,Math.floor(x.r));if(!all.length)continue;const y=all.map(a=>m.get(norm(a))).find(Boolean);
   if(y){y.r=Math.min(y.r,r);all.forEach(a=>{if(!m.has(norm(a))){m.set(norm(a),y);y.all.push(a)}})}else{const z={n:all[0],all,r};out.push(z);all.forEach(a=>m.set(norm(a),z))}}return out}
 const prompts=memo(()=>{const o=new Map(),C=countries,caps=(f)=>()=>C().filter(f).map(c=>({...c.cap,r:c.r}));
   const add=(t,l)=>o.set(t,memo(()=>{const it=l().map(x=>({...x})),m=index(it),G=GEMS.get(t),mark=(x,r)=>{let y=find(m,x.n);if(!y){y=x;it.push(x)}y.r=r;x.all.forEach(a=>{const k=norm(a);if(!m.has(k))m.set(k,y)});return y};if(G){G.clever.forEach(x=>mark(x,1.5));mark(G.gem,5).n=G.gem.n}return {it,m}}));
-  D.lists.split('\n').forEach(l=>{const i=l.indexOf(' | '),b=l.slice(i+3);add(l.slice(0,i),b[0]=='@'?()=>starting(o,...b.slice(1).split(' ')):()=>b.split('; ').flatMap((t,r)=>t.split(', ').map(x=>({...names(x),r:r+1}))))});
+  D.lists.split('\n').forEach(l=>{const i=l.indexOf(' | '),b=l.slice(i+3);add(l.slice(0,i),b[0]=='@'?()=>starting(o,...b.slice(1).split(' ')):()=>tiers(b))});
   for(const c of ['Africa','Asia','Europe','North America','South America','Oceania'])add('A country in '+c,()=>C().filter(x=>x.con==c));
   add('An island country',()=>C().filter(x=>x.fl=='I'));add('A country with no coast',()=>C().filter(x=>x.fl=='L'));
   for(const c of 'SMBC')add('A country that starts with '+c,()=>C().filter(x=>x.all.some(n=>n[0].toUpperCase()==c&&n.length>3)));
