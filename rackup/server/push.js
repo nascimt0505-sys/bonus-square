@@ -46,7 +46,7 @@ export default function push({ q, need, limit, base }) {
   async function daily() {
     const day = new Date().toISOString().slice(0, 10), h = crypto.createHash('sha256').update('sqiggle-daily-' + day).digest('hex');
     await send('daily', 'New puzzles are ready', "Today's puzzles are waiting for you.", 'puzzles', { filters: [{ field: 'tag', key: 'daily', relation: '=', value: '1' }],
-      delayed_option: 'timezone', delivery_time_of_day: '9:00AM', throttle_rate_per_minute: 0, ttl: 43200, collapse_id: 'daily', idempotency_key: `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}` });
+      delayed_option: 'timezone', delivery_time_of_day: '9:00AM', ttl: 43200, collapse_id: 'daily', idempotency_key: `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}` });
   }
   return { tell, save, daily: () => later(daily) };
 }
