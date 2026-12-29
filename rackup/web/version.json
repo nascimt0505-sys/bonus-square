@@ -1,10 +1,10 @@
 {
- "code": 62,
- "name": "3.42",
- "size": 6015860,
- "sha256": "af698b7c49e084babc66a1ba27c0b2bdf4db2f4685ad56021a7afe657557de2e",
+ "code": 63,
+ "name": "3.43",
+ "size": 6019840,
+ "sha256": "455a132057515da8dc1f1269eaacd7b0e850ed5df12cdf49be8e6cad80d7cfc6",
  "notes": [
-  "Card games: play poker against Pip, Robin and Max, or blackjack against the dealer. They are on the Games page",
-  "You start with 1,000 free credits and get more every day and for solving the day's puzzles"
+  "Poker with a full table: choose four, six or nine players, each with their own way of playing",
+  "Play faster, or check or fold before your turn"
  ]
 }

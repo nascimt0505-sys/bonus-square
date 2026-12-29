@@ -31,7 +31,7 @@ The rules are common puzzle types, but the names, artwork and puzzles are our ow
 
 ## Card games
 
-Poker (Texas hold'em against Pip, Robin and Max) and blackjack are on the Games page. `web/deck.js` holds the rules and the computer players and has no page code; run `node tools/check-cards.mjs` after changing it. `web/cards.js` draws the tables and takes turns. The computer players only get their own two cards and the table. Shuffling uses the phone's secure random numbers.
+Poker (Texas hold'em against three, five or eight computer players) and blackjack are on the Games page. `web/deck.js` holds the rules and the computer players and has no page code; run `node tools/check-cards.mjs` after changing it. `web/cards.js` draws the tables and takes turns. The twelve computer players are `BOTS` in `web/deck.js`, each with its own numbers for how it plays; the check prints how many hands they play and how often they go all in. They only get their own two cards and the table. Shuffling uses the phone's secure random numbers.
 
 They are played with free credits, which can't be bought, sold or cashed out; keep it that way. Everyone starts with 1,000, and gets 500 a day, 100 for each of the day's puzzles they solve, and 200 whenever they run out. Credits are the setting `chips` (and `chday`, the last day the daily ones were taken), so they follow an account like other settings. The open tables (`ru-cards`) stay on the phone. A bet leaves the credits when it is made, so closing the app never gives it back. Settings > Games can hide both games.
 

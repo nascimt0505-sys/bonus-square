@@ -1,4 +1,4 @@
-/* The rules of the card games: blackjack, and Texas hold'em against the computer. No page code, so it runs in Node too (tools/check-cards.mjs).
+/* The rules of the card games: blackjack, and Texas hold'em. No page code, so it runs in Node too (tools/check-cards.mjs).
    A card is a number from 0 to 51: the rank is c%13 (0 is a two, 12 an ace) and the suit c/13. Tables are plain objects, so they can be saved. */
 (function(root){
 'use strict';
@@ -70,11 +70,15 @@ function next(T,i,ok){for(let k=1;k<=T.seats.length;k++){const j=(i+k)%T.seats.l
 function pay(T,s,n){n=Math.min(n,s.stack);s.stack-=n;s.bet+=n;s.put+=n;return n}
 const pot=T=>T.seats.reduce((t,s)=>t+s.put,0);
 function table(names,bb,buy,mine){return {v:1,bb,buy,btn:int(names.length),n:0,over:null,turn:-1,seats:names.map((n,i)=>({name:n,stack:i?buy:mine,c:[],bet:0,put:0,fold:true,say:''}))}}
-function deal(T,deck=shuffled()){T.seats.forEach((s,i)=>{if(i&&s.stack<T.bb)s.stack=T.buy;Object.assign(s,{c:[],bet:0,put:0,fold:false,acted:false,say:''})});
-  T.n++;T.deck=deck;T.board=[];T.street=0;T.over=null;T.raises=0;T.btn=(T.btn+1)%T.seats.length;
-  for(let r=0;r<2;r++)for(let k=1;k<=T.seats.length;k++)T.seats[(T.btn+k)%T.seats.length].c.push(deck.pop());
-  const two=T.seats.length==2,sb=two?T.btn:next(T,T.btn,()=>true),bb=next(T,sb,()=>true);
-  pay(T,T.seats[sb],T.bb/2);pay(T,T.seats[bb],T.bb);T.seats[sb].say='Small blind';T.seats[bb].say='Big blind';T.cur=T.bb;T.min=T.bb;pass(T,bb)}
+// n computer players picked at random, none of them in taken
+const bots=(n,taken=[])=>{const l=BOTS.map(b=>b.name).filter(b=>!taken.includes(b)),o=[];while(o.length<n&&l.length)o.push(l.splice(int(l.length),1)[0]);return o};
+// A seat with out set gets no cards. A computer player who is broke gets up, and somebody else sits down.
+function deal(T,deck=shuffled()){T.seats.forEach((s,i)=>{let say='';if((T.net?s.bot:i)&&s.stack<T.bb){s.name=bots(1,T.seats.map(x=>x.name))[0]||s.name;s.stack=T.buy;say='Sits down'}
+    Object.assign(s,{c:[],bet:0,put:0,fold:!!s.out,acted:false,say,w:1})});
+  const here=s=>!s.out;T.n++;T.deck=deck;T.board=[];T.street=0;T.over=null;T.raises=0;T.btn=next(T,T.btn,here);
+  for(let r=0;r<2;r++)for(let k=1;k<=T.seats.length;k++){const s=T.seats[(T.btn+k)%T.seats.length];if(!s.out)s.c.push(deck.pop())}
+  const two=T.seats.filter(here).length==2,sb=two?T.btn:next(T,T.btn,here),bb=next(T,sb,here);
+  pay(T,T.seats[sb],T.bb/2);pay(T,T.seats[bb],T.bb);T.seats[sb].say='Blind '+T.seats[sb].bet.toLocaleString();T.seats[bb].say='Blind '+T.seats[bb].bet.toLocaleString();T.cur=T.bb;T.min=T.bb;pass(T,bb)}
 const waits=T=>s=>!s.fold&&s.stack>0&&(!s.acted||s.bet<T.cur);
 function pass(T,from){if(inHand(T).length<2){T.turn=-1;return}const j=next(T,from,waits(T));
   // Someone who has nobody left to bet against doesn't have to act, once they have matched the bet.
@@ -83,11 +87,13 @@ function pass(T,from){if(inHand(T).length<2){T.turn=-1;return}const j=next(T,fro
 function options(T){const s=T.seats[T.turn],top=s.bet+s.stack,call=Math.min(s.stack,T.cur-s.bet),others=inHand(T).some(o=>o!=s&&o.stack>0);
   return {call,raise:!s.acted&&top>T.cur&&others,from:Math.min(top,T.cur+T.min),to:top}}
 function act(T,k,to){const i=T.turn,s=T.seats[i],o=options(T);
-  if(k=='fold'){s.fold=true;s.say='Folds'}
+  if(k=='fold'){s.fold=true;s.say='Fold'}
   else if(k=='raise'&&o.raise){to=Math.max(o.from,Math.min(o.to,Math.round(to)));const by=to-T.cur,first=T.cur==0;pay(T,s,to-s.bet);
     // An all-in smaller than a full raise has to be matched, but doesn't let people who already acted raise again.
-    if(by>=T.min){T.min=by;T.seats.forEach(x=>{if(x!=s)x.acted=false})}T.cur=to;T.raises++;s.say=s.stack?(first?'Bets ':'Raises to ')+to.toLocaleString():'All in'}
-  else{const n=pay(T,s,o.call);s.say=!n?'Checks':s.stack?'Calls '+n.toLocaleString():'All in'}
+    if(by>=T.min){T.min=by;T.seats.forEach(x=>{if(x!=s)x.acted=false})}T.cur=to;T.raises++;s.say=s.stack?(first?'Bet ':'Raise ')+to.toLocaleString():'All in'}
+  else{const n=pay(T,s,o.call);s.say=!n?'Check':s.stack?'Call '+n.toLocaleString():'All in'}
+  // How many of all starting hands someone would still be here with, which is what the computer players go by.
+  if(!T.street)s.w=Math.min(s.w||1,k=='raise'?T.raises>1?.07:.24:o.call?T.raises>1?.09:T.raises?.26:.5:1);
   s.acted=true;pass(T,i)}
 // Goes on when a round of betting is over: the next cards, or the end of the hand.
 function step(T){if(T.over||T.turn>=0)return;
@@ -105,21 +111,44 @@ function finish(T){const l=inHand(T),shown=l.length>1,won=T.seats.map(()=>0),put
   T.over={won,shown,total,val};T.turn=-1;T.deck=[]}
 
 /* ---------- the computer players ----------
-   They see only their own two cards and the table. Each plays the hand out many times with random cards for everyone else to see how often it would win. */
-const STYLE=[{fuzz:.05,call:0,bluff:.05,push:.03},{fuzz:.13,call:.05,bluff:.03,push:.1},{fuzz:.06,call:-.01,bluff:.05,push:.03},{fuzz:.02,call:0,bluff:.1,push:0}];// a stand-in for you in the checks, then loose, careful, sharp
-function odds(mine,board,rivals,n=260){const used=new Set([...mine,...board]),rest=[];for(let c=0;c<52;c++)if(!used.has(c))rest.push(c);let w=0;
-  for(let t=0;t<n;t++){let k=0;const draw=()=>{const j=k+(Math.random()*(rest.length-k)|0);[rest[k],rest[j]]=[rest[j],rest[k]];return rest[k++]},b=board.slice();while(b.length<5)b.push(draw());
-    const me=best([...mine,...b]);let same=1,lost=false;for(let r=0;r<rivals;r++){const v=best([draw(),draw(),...b]);if(v>me)lost=true;else if(v==me)same++}if(!lost)w+=1/same}return w/n}
-function think(T){const s=T.seats[T.turn],q=STYLE[(T.turn-1)%3+1],o=options(T),rivals=inHand(T).length-1,p=pot(T),r=Math.random;
-  let e=odds(s.c,T.board,rivals)+(r()-.5)*2*q.fuzz;
+   They see only their own two cards and the table. Before the table cards they go by how good their two cards are among all pairs of cards;
+   after that they play the hand out many times against cards the others would likely have come this far with.
+   play and raise: the share of hands they call or raise with at a table of nine. bluff: how often they bet with nothing. calls: how much too easily they call. */
+const BOTS=[['Pip','fern','#5fd6a0',.34,.09,.04,.06,'Likes to see the cards. Comes along with almost anything.'],['Robin','blue','#5ab8ff',.15,.09,.04,-.03,'Careful. Waits for good cards and gives up without them.'],['Max','prof','#a98bff',.21,.17,.17,0,'Bluffs. A big bet from Max can mean nothing at all.'],
+  ['Rusty','rusty','#ff9d5c',.2,.12,.11,0,'Sly. Raises when you least expect it.'],['Bruno','bruno','#c98d5a',.29,.08,.02,.1,'Stubborn. Hardly ever folds, so don\'t bother bluffing.'],['Lily','lily','#9ddc62',.19,.13,.08,0,'Plays a bit of everything, and plays it well.'],
+  ['Waddle','waddle','#7f93c4',.1,.07,.02,-.04,'Folds nearly every hand. If Waddle raises, look out.'],['Peep','peep','#ffdc4d',.23,.07,.03,-.08,'Easily scared. Big bets send Peep away.'],['Widget','widget','#b4c0cf',.18,.14,.07,-.01,'Works out the chances before every move.'],
+  ['Ace','ace','#ffbf86',.28,.22,.14,.02,'Loves to raise, with or without the cards.'],['Truffle','truffle','#ff9dbb',.31,.11,.05,.07,'Here for fun. Calls a lot and hopes for luck.'],['Kit','kit','#ffc65c',.22,.15,.12,-.02,'Quick to grab a pot that nobody seems to want.']]
+  .map(([name,art,col,play,raise,bluff,calls,about])=>({name,art,col,play,raise,bluff,calls,about}));
+const PLAIN={play:.2,raise:.12,bluff:.07,calls:0};
+// Where two cards stand among all 1,326 pairs of cards: 0 is a pair of aces, close to 1 is a seven and a two. Points as in Bill Chen's formula.
+let ranks=null;const spot=(a,b)=>{const x=Math.max(rank(a),rank(b)),y=Math.min(rank(a),rank(b));return x*26+y*2+(suit(a)==suit(b)?1:0)};
+function good(a,b){if(!ranks){const by=new Map(),pts=(x,y,same)=>{const v=[1,1.5,2,2.5,3,3.5,4,4.5,5,6,7,8,10][x],g=x-y-1;if(x==y)return Math.max(5,v*2)+x/100;return v+(same?2:0)-(g<1?0:g<2?1:g<3?2:g<4?4:5)+(g<2&&x<10?1:0)+x/100+y/1000};
+    for(let i=0;i<52;i++)for(let j=0;j<i;j++){const k=spot(i,j),o=by.get(k);if(o)o.n++;else{const x=Math.max(i%13,j%13),y=Math.min(i%13,j%13);by.set(k,{n:1,p:pts(x,y,k&1)})}}
+    let t=0;ranks=[];for(const [k,o] of [...by].sort((p,q)=>q[1].p-p[1].p)){ranks[k]=t/1326;t+=o.n}}
+  return ranks[spot(a,b)]}
+// How often these two cards win. rivals is a number, or for each rival the share of hands they would have come this far with.
+function odds(mine,board,rivals,n=260){const wide=typeof rivals=='number'?Array(rivals).fill(1):rivals,used=new Set([...mine,...board]),rest=[];for(let c=0;c<52;c++)if(!used.has(c))rest.push(c);let w=0;
+  for(let t=0;t<n;t++){let k=0;const draw=()=>{const j=k+(Math.random()*(rest.length-k)|0);[rest[k],rest[j]]=[rest[j],rest[k]];return rest[k++]};
+    const hands=wide.map(x=>{let a=draw(),b=draw();for(let y=0;x<1&&y<9&&good(a,b)>x;y++){k-=2;a=draw();b=draw()}return [a,b]}),b=board.slice();while(b.length<5)b.push(draw());
+    const me=best([...mine,...b]);let same=1,lost=false;for(const h of hands){const v=best([...h,...b]);if(v>me){lost=true;break}if(v==me)same++}if(!lost)w+=1/same}return w/n}
+function think(T){const i=T.turn,s=T.seats[i],q=BOTS.find(b=>b.name==s.name)||PLAIN,o=options(T),r=Math.random,p=pot(T),all=s.bet+s.stack,deep=all/T.bb;
+  const to=x=>{const h=T.bb/2,v=Math.max(o.from,Math.round(x/h)*h);return ['raise',v>all*.75?o.to:v]},quit=o.call?['fold']:['call'],big=o.call>=s.stack*.4;
+  if(!T.street){const g=good(...s.c),n=T.seats.filter(x=>!x.out).length,after=T.seats.filter((x,j)=>j!=i&&!x.fold&&!x.acted).length;
+    // Fewer players, or fewer still to come, make more hands worth playing.
+    const room=1+(9-n)*.13+(after<4?(4-after)*.12:0),limps=T.seats.filter(x=>!x.fold&&x.bet==T.bb).length-1;
+    if(deep<9)return g<(T.raises?.1:.17)*room?o.raise?['raise',o.to]:['call']:!o.call||o.call<=T.bb/2&&!T.raises&&g<.6?['call']:quit;
+    if(!T.raises){if(o.raise&&(g<q.raise*room||after<3&&limps<1&&r()<q.bluff))return r()<.88?to(T.bb*(2.2+r()*1.1+Math.max(0,limps))):['call'];
+      return !o.call||g<q.play*room+(o.call<T.bb?.15:0)?['call']:quit}
+    if(T.raises<2&&!big){if(o.raise&&(g<.025+q.raise*.2||g<.3&&r()<q.bluff*.25))return to(T.cur*(2.6+r()*.7)+Math.max(0,p-T.cur*2)*.4);
+      const dear=o.call/T.bb;return g<(q.play*.62+q.calls*.5)*Math.sqrt(room)*(dear>6?.45:dear>4?.75:1)+(o.call/(p+o.call)<.24?.16:0)?['call']:quit}
+    if(g<.012&&o.raise)return to(T.cur*2.4);return g<(big?.035:.055)+Math.max(0,q.calls)*.25+(o.call/(p+o.call)<.2?.08:0)?['call']:quit}
+  const foes=T.seats.filter((x,j)=>j!=i&&!x.fold),n=foes.length,e=odds(s.c,T.board,foes.map(x=>x.w||1),200)+(r()-.5)*.06,fair=1/(n+1),value=fair+(1-fair)*.24,rich=x=>T.cur+(p+o.call)*x;
+  if(!o.call){if(o.raise&&(e>value&&r()<.72||r()<q.bluff*2/(n+1)))return to(rich(e>.8?[.5,.66,.75][r()*3|0]:[.33,.5,.6][r()*3|0]));return ['call']}
   // Someone who bets big rarely has nothing, so a big bet makes the same cards worth less.
-  if(o.call)e-=Math.min(.14,.1*o.call/Math.max(p-o.call,1))+(T.raises>1?.05:0);
-  const fair=1/(rivals+1),price=o.call/(p+o.call),strong=e>fair+.24+q.push||e>.72,bluff=T.street&&!o.call&&r()<q.bluff*2||T.raises<1&&r()<q.bluff;
-  const size=()=>{const x=T.street||T.raises?T.cur+(p+o.call)*[.5,.66,.8,1][r()*4|0]:T.bb*(2.5+(r()*2|0))+(p-T.bb*1.5),half=T.bb/2;let to=Math.max(o.from,Math.round(x/half)*half);if(to>(s.bet+s.stack)*.7)to=e>.62?o.to:0;return to};
-  if(o.raise&&(strong&&r()<.8||bluff)&&(T.raises<3||e>.7)){const to=size();if(to&&(to<o.to||e>.6))return ['raise',to]}
-  if(!o.call)return ['call'];
-  if(o.call>=s.stack*.5&&e<Math.max(price+.04,.42))return ['fold'];
-  return e+q.call>price+(T.street?.02:0)&&(T.street||e>fair*.82-q.call)?['call']:['fold']}
+  const size=o.call/Math.max(p-o.call,1),x=e-Math.min(.12,.12*size)-(T.raises>1?.07:0)+q.calls,price=o.call/(p+o.call);
+  if(o.raise&&!big&&T.raises<3&&(x>.74&&r()<.6||x>.88||T.raises<2&&r()<q.bluff*.3/n)){const m=to(rich(.6+r()*.25));if(m[1]<o.to||x>.8)return m}
+  if(big)return x>Math.max(price+.05,.5)?['call']:quit;
+  return x>price+.03&&(T.street<3||x>fair*.6)?['call']:quit}
 
-root.DECK={RANKS,HANDS,rank,suit,label,int,shuffled,value,bjDeal,bjCan,bjPlay,bjDealer,bjTip,best,kind,name,pairName,table,deal,options,act,step,think,pot,odds};
+root.DECK={RANKS,HANDS,rank,suit,label,int,shuffled,value,bjDeal,bjCan,bjPlay,bjDealer,bjTip,best,kind,name,pairName,BOTS,bots,good,table,deal,options,act,step,think,pot,odds};
 })(typeof window=='undefined'?globalThis:window);
