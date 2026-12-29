@@ -132,6 +132,9 @@ function odds(mine,board,rivals,n=260){const wide=typeof rivals=='number'?Array(
   for(let t=0;t<n;t++){let k=0;const draw=()=>{const j=k+(Math.random()*(rest.length-k)|0);[rest[k],rest[j]]=[rest[j],rest[k]];return rest[k++]};
     const hands=wide.map(x=>{let a=draw(),b=draw();for(let y=0;x<1&&y<9&&good(a,b)>x;y++){k-=2;a=draw();b=draw()}return [a,b]}),b=board.slice();while(b.length<5)b.push(draw());
     const me=best([...mine,...b]);let same=1,lost=false;for(const h of hands){const v=best([...h,...b]);if(v>me){lost=true;break}if(v==me)same++}if(!lost)w+=1/same}return w/n}
+// How often two cards end up as each kind of hand.
+function ends(mine,board,n=2000){const used=new Set([...mine,...board]),rest=[],o=Array(9).fill(0);for(let c=0;c<52;c++)if(!used.has(c))rest.push(c);const need=5-board.length,runs=need?n:1;
+  for(let t=0;t<runs;t++){for(let k=0;k<need;k++){const j=k+(Math.random()*(rest.length-k)|0);[rest[k],rest[j]]=[rest[j],rest[k]]}o[kind(best([...mine,...board,...rest.slice(0,need)]))]+=1/runs}return o}
 function think(T){const i=T.turn,s=T.seats[i],q=BOTS.find(b=>b.name==s.name)||PLAIN,o=options(T),r=Math.random,p=pot(T),all=s.bet+s.stack,deep=all/T.bb;
   const to=x=>{const h=T.bb/2,v=Math.max(o.from,Math.round(x/h)*h);return ['raise',v>all*.75?o.to:v]},quit=o.call?['fold']:['call'],big=o.call>=s.stack*.4;
   if(!T.street){const g=good(...s.c),n=T.seats.filter(x=>!x.out).length,after=T.seats.filter((x,j)=>j!=i&&!x.fold&&!x.acted).length;
@@ -151,5 +154,5 @@ function think(T){const i=T.turn,s=T.seats[i],q=BOTS.find(b=>b.name==s.name)||PL
   if(big)return x>Math.max(price+.05,.5)?['call']:quit;
   return x>price+.03&&(T.street<3||x>fair*.6)?['call']:quit}
 
-root.DECK={RANKS,HANDS,rank,suit,label,int,shuffled,value,bjDeal,bjCan,bjPlay,bjDealer,bjTip,best,kind,name,pairName,BOTS,bots,good,table,deal,options,act,step,think,pot,odds};
+root.DECK={RANKS,HANDS,rank,suit,label,int,shuffled,value,bjDeal,bjCan,bjPlay,bjDealer,bjTip,best,kind,name,pairName,BOTS,bots,good,table,deal,options,act,step,think,pot,odds,ends};
 })(typeof window=='undefined'?globalThis:window);

@@ -56,7 +56,7 @@ const brings=i=>{const [,bb,buy]=U.STAKES[i],c=U.chips();return c>=buy?buy:!i&&c
 const face=f=>K.avHTML(f.username,K.PAL[(f.card?.c||0)%K.PAL.length],f.card?.e||'','',f.card?.a||'');
 const box=(t,n,id,l)=>`<div class="glass empty"><b>${t}</b><p class="note">${n}</p><button type="button" class="big pri" id="${id}" style="margin-top:14px">${l}</button></div>`;
 const people=(k,fs,on,yes='Invited')=>`<div class="foes">${fs.map(f=>`<button type="button" class="${window.HERE?.cls(f.id)||''}" data-c="${k}${esc(f.username)}" ${window.HERE?.mark(f.id)||''} aria-pressed="${on(f.username)}"${f.poker?'':' disabled'}><span class="hw">${face(f)}</span><span><b>${esc(f.username)}</b><small>${f.poker?(window.HERE?.word('Online · ')||'')+(on(f.username)?yes:'Tap to invite'):'Needs to open the newest Sqiggle first'}</small></span></button>`).join('')}</div>`;
-function lobby(){const a=me(),top=`<h2>Texas hold'em</h2>${U.against()}`,fs=a?.username&&window.YOU?.friends();
+function lobby(){const a=me(),top=U.purse()+U.against(),fs=a?.username&&window.YOU?.friends();
   if(!a)return top+box('Play with friends','You each need a free account, so everyone can find the table.','onSign','Sign in or create an account');
   if(!a.username)return top+box('Pick a username','Friends use it to find you.','onName','Add a username');
   const cards=asks.map(x=>{const n=brings(stakeOf(x.bb));return `<div class="glass pk-a"><b>${esc(names(x.who||[]))} saved you a seat</b><small>Blinds ${num(x.bb/2)} and ${num(x.bb)}${n?`, you bring ${num(n)}`:`. You need ${num(x.buy)} credits`}</small><div class="cd-2 l">${btn('no'+x.id,'Not now')}${btn('join'+x.id,'Join','pri',off(n&&!sending))}</div></div>`}).join('');
@@ -69,14 +69,13 @@ function lobby(){const a=me(),top=`<h2>Texas hold'em</h2>${U.against()}`,fs=a?.u
 function html(){if(!L?.id)return `<div class="pk-0">${lobby()}</div>`;if(!N)return '<p class="note" style="text-align:center">Going to your table…</p>';
   const T=N.T,my=T.seats[N.me],hum=T.seats.filter(s=>s.hum).length,sit=my.away&&(my.fold||T.over);
   T.note=sit?'You are sitting out':!T.n?(hum>1?'Everyone here?<small>Anyone can deal</small>':'Waiting for friends<small>You can start without them</small>'):N.wait?'Waiting for players':'';if(!T.n&&T.seats.length<2)T.note='Waiting for friends';
-  const h=U.felt(T,N.me);delete T.note;const hot=T.turn>=0&&T.seats[T.turn].hum&&N.left!=null;
-  return hot?h.replace('<p class="cd-say"','<i class="pk-bar" id="pkBar"></i><p class="cd-say"'):h}
+  T.bar=T.turn>=0&&T.seats[T.turn].hum&&N.left!=null;const h=U.felt(T,N.me);delete T.note;delete T.bar;return h}
 // How much of the time for this turn is left. It runs by itself between two answers.
 function bar(){const b=$('pkBar');if(b&&N?.left!=null){b.style.animationDuration=N.turn+'ms';b.style.animationDelay=-(N.turn-Math.max(0,at+N.left-now()))+'ms'}}
 function pad(){setTimeout(bar);const wait=off(!sending);
   if(!L?.id){if(!me()?.username||!window.YOU?.friends()?.length)return '';const n=brings(F.stake);return n?btn('open',F.who.length?`Open the table, bring ${num(n)}`:'Pick a friend','big pri',off(F.who.length&&!sending)):U.chips()<U.LEAST?U.broke():btn('open',`You need ${num(U.STAKES[F.stake][2])} credits`,'big pri',' disabled')}
   if(!N)return '';const T=N.T,my=T.seats[N.me],row=b=>`<div class="cd-3">${btn('leave','Leave','glass',wait)}${btn('ask','Invite')}${b}</div>`;
-  if(T.turn==N.me&&!T.over)return sending?`<div class="cd-3">${['Fold','Check','Raise'].map(l=>btn('x',l,'glass',' disabled')).join('')}</div>`:U.turnPad(T);
+  if(T.turn==N.me&&!T.over)return `<div${sending?' class="off" inert':''}>${U.turnPad(T)}</div>`;
   if(!T.n)return row(btn('start','Deal','pri',off(T.seats.length>1&&!sending)));
   if(my.away)return row(btn('back',"I'm back",'pri',wait));
   if(my.stack<T.bb&&(T.over||my.fold)){const n=brings(stakeOf(T.bb));return row(btn('more',n?`Bring ${num(n)}`:'Out of credits','pri',off(n&&!sending)))}

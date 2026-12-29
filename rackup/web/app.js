@@ -2,7 +2,7 @@
    To rename the app, change APP here, the two names in index.html, manifest.webmanifest and android strings.xml. */
 (function(){
 'use strict';
-const APP='Sqiggle',VERSION='3.44';
+const APP='Sqiggle',VERSION='3.45';
 const WEB_URL='https://sqiggle.vercel.app/',OLD_HOST='rack-up-friends.vercel.app',PAST_HOSTS=['scrabbler-app.vercel.app','playsquiggle.vercel.app','sqiggler.vercel.app'];  // used in invites sent from the Android app
 const MIN_PLAYERS=2,MAX_PLAYERS=4;
 const $=id=>document.getElementById(id);
@@ -114,8 +114,10 @@ function applyLook(){const light=isLight(),t=THEMES[set.theme]||THEMES.classic,s
   css('--acc',own&&`hsl(${+set.hue} ${light?'65% 36%':'72% 68%'})`);css('--acc2',own&&`hsl(${+set.hue} ${light?'60% 62%':'80% 84%'})`);css('--accInk',own&&(light?'#fff':'#0d0d10'));
   const one=KB.kside!='mid',w=one?Math.min(0,KB.kw):+KB.kw,far=46+Math.max(0,KB.kw)/2;R.dataset.krows=KB.krows;css('--khs',KB.kh&&KB.kh+'px');css('--lifts',KB.klift&&KB.klift+'px');css('--kl',(KB.kside=='right'?far:w)+'px');css('--kr',(KB.kside=='left'?far:w)+'px');css('--kg',{low:4,mid:7,high:10}[KB.kgap]+'px');css('--kf',{s:15,m:17,l:22}[KB.kfont]+'px');
   document.querySelector('meta[name=theme-color]')?.setAttribute('content',bg);
-  try{localStorage.setItem('ru-look',JSON.stringify({css:R.style.cssText,data:{...R.dataset}}))}catch(_){}// index.html uses this to paint the right look at once
+  try{localStorage.setItem('ru-look',JSON.stringify({css:R.style.cssText,data:{...R.dataset,felt:undefined}}))}catch(_){}// index.html uses this to paint the right look at once
   try{window.Android?.setBars?.(bg,!light);if(st)window.Android?.setPage?.(bg,end)}catch(_){}}
+// The colour behind the phone's own bars, for a page with its own look. Without one, the app's.
+const bars=(c,end)=>{if(!c)return applyLook();document.querySelector('meta[name=theme-color]')?.setAttribute('content',c);try{window.Android?.setBars?.(c,true);window.Android?.setPage?.(c,end)}catch(_){}};
 const motionOK=()=>set.motion!=='reduced'&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
 
 /* ---------- storage ---------- */
@@ -1091,7 +1093,7 @@ const kit={get KB(){return KB},openSettingsAt,meaning,get defsIn(){return !!DF},
   finished(g,had){closeSheets();G=g;mode='turn';show('game');window.YOU?.news(had);celebrate(g)},
   boardAgain(){if(view=='game'&&G?.M&&!G.S.end)renderGame()},home(){closeSheets();G=null;show('home')},setupAgain(){if($('setupS'))renderSetup()},
   homeAgain(){if(view=='home'){render()}},
-  $,fullScreen,esc,sheet,closeTop,toast,oops,feel,face,tidy,okId,store,golink,WEB_URL,OLD_HOST,settingsAgain:()=>renderSettings(true),
+  $,bars,fullScreen,esc,sheet,closeTop,toast,oops,feel,face,tidy,okId,store,golink,WEB_URL,OLD_HOST,settingsAgain:()=>renderSettings(true),
   playing:id=>!!(G&&!G.remote&&G.id==id&&view=='game'&&!G.S.end)||(NET.role=='host'&&NET.rg?.id==id),
   forget(id){DB.games=DB.games.filter(g=>g.id!=id);if(DB.curId==id)DB.curId=null;if(G&&!G.remote&&G.id==id){G=null;if(view=='game'){closeSheets();show('home')}}},
   clear(){if(NET.role=='host')stopNet();DB={v:2,profiles:[],games:[],curId:null};if(G&&!G.remote){G=null;if(view=='game')show('home')}store();sweepPhotos(true)},
