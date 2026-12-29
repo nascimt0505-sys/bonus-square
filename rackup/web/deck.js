@@ -1,4 +1,4 @@
-/* The rules of the card games: blackjack, and Texas hold'em. No page code, so it runs in Node too (tools/check-cards.mjs).
+/* The rules of Texas hold'em. No page code, so it runs in Node too (tools/check-cards.mjs).
    A card is a number from 0 to 51: the rank is c%13 (0 is a two, 12 an ace) and the suit c/13. Tables are plain objects, so they can be saved. */
 (function(root){
 'use strict';
@@ -8,37 +8,6 @@ const rank=c=>c%13,suit=c=>c/13|0,label=c=>ONE[rank(c)]+' of '+SUITS[suit(c)];
 const box=new Uint32Array(256);let at=256;
 function int(n){const top=4294967296-4294967296%n;let v;do{if(at>255){root.crypto.getRandomValues(box);at=0}v=box[at++]}while(v>=top);return v%n}
 function shuffled(packs=1){const d=Array.from({length:52*packs},(_,i)=>i%52);for(let i=d.length-1;i>0;i--){const j=int(i+1);[d[i],d[j]]=[d[j],d[i]]}return d}
-
-/* ---------- blackjack ----------
-   Six packs, shuffled for every round. The dealer stands on every 17, and a blackjack pays 3 to 2. */
-const worth=c=>rank(c)==12?11:Math.min(10,rank(c)+2);
-function value(cards){let t=0,a=0;for(const c of cards){t+=worth(c);if(rank(c)==12)a++}while(t>21&&a){t-=10;a--}return {t,soft:a>0}}
-const natural=(h,B)=>h.c.length==2&&B.hands.length==1&&value(h.c).t==21;
-// B.phase is play while it is your turn, dealer while the dealer draws, and over at the end.
-function bjDeal(bet,deck=shuffled(6)){const B={bet,deck,hands:[{c:[deck.pop()],bet}],d:[deck.pop()],at:0,phase:'play'};B.hands[0].c.push(deck.pop());B.d.push(deck.pop());
-  if(value(B.d).t==21||natural(B.hands[0],B))bjEnd(B);return B}
-const bjCan=(B,k,chips)=>{const h=B.hands[B.at];if(B.phase!='play')return false;if(k=='double')return h.c.length==2&&chips>=h.bet;
-  if(k=='split')return h.c.length==2&&worth(h.c[0])==worth(h.c[1])&&B.hands.length<4&&chips>=h.bet;return true};
-// Returns the extra credits the move costs.
-function bjPlay(B,k){const h=B.hands[B.at];let cost=0;
-  if(k=='hit')h.c.push(B.deck.pop());
-  else if(k=='stand')h.done=1;
-  else if(k=='double'){cost=h.bet;h.bet*=2;h.c.push(B.deck.pop());h.done=h.dbl=1}
-  else if(k=='split'){cost=h.bet;const aces=rank(h.c[0])==12,moved=h.c.pop();h.c.push(B.deck.pop());const n={c:[moved,B.deck.pop()],bet:h.bet};B.hands.splice(B.at+1,0,n);if(aces)h.done=n.done=1}
-  while(B.at<B.hands.length){const x=B.hands[B.at];if(!x.done&&value(x.c).t<21)break;x.done=1;B.at++}
-  if(B.at>=B.hands.length){B.at=B.hands.length-1;if(B.hands.every(x=>value(x.c).t>21))bjEnd(B);else B.phase='dealer'}
-  return cost}
-// One card for the dealer, or the end. Call it until the phase is over.
-function bjDealer(B){if(value(B.d).t<17)B.d.push(B.deck.pop());else bjEnd(B)}
-function bjEnd(B){const d=value(B.d).t,dn=d==21&&B.d.length==2;B.pay=0;
-  B.hands.forEach(h=>{const v=value(h.c).t,n=natural(h,B);h.r=n&&!dn?'bj':v>21||dn&&!n?'lose':d>21||v>d?'win':v==d?'push':'lose';B.pay+={bj:h.bet+Math.floor(h.bet*1.5),win:h.bet*2,push:h.bet,lose:0}[h.r]});
-  B.net=B.pay-B.hands.reduce((t,h)=>t+h.bet,0);B.phase='over';B.deck=[]}
-// The move that does best over time for these rules, by the usual table.
-function bjTip(B,chips){const h=B.hands[B.at],{t,soft}=value(h.c),u=worth(B.d[0]),dbl=bjCan(B,'double',chips),x=worth(h.c[0]);
-  if(bjCan(B,'split',chips)){const s={11:1,10:0,9:u<10&&u!=7,8:1,7:u<8,6:u<7,5:0,4:u==5||u==6,3:u<8,2:u<8}[x];if(s)return 'split'}
-  if(soft){if(dbl&&(t==18&&u>2&&u<7||t==17&&u>2&&u<7||(t==16||t==15)&&u>3&&u<7||(t==14||t==13)&&u>4&&u<7))return 'double';return t>18||t==18&&u<9?'stand':'hit'}
-  if(dbl&&(t==11&&u<11||t==10&&u<10||t==9&&u>2&&u<7))return 'double';
-  return t>16||t>12&&u<7||t==12&&u>3&&u<7?'stand':'hit'}
 
 /* ---------- poker hands ----------
    best() gives any five to seven cards a number; the higher one wins, and equal ones share. */
@@ -154,5 +123,5 @@ function think(T){const i=T.turn,s=T.seats[i],q=BOTS.find(b=>b.name==s.name)||PL
   if(big)return x>Math.max(price+.05,.5)?['call']:quit;
   return x>price+.03&&(T.street<3||x>fair*.6)?['call']:quit}
 
-root.DECK={RANKS,HANDS,rank,suit,label,int,shuffled,value,bjDeal,bjCan,bjPlay,bjDealer,bjTip,best,kind,name,pairName,BOTS,bots,good,table,deal,options,act,step,think,pot,odds,ends};
+root.DECK={RANKS,HANDS,rank,suit,label,int,shuffled,best,kind,name,pairName,BOTS,bots,good,table,deal,options,act,step,think,pot,odds,ends};
 })(typeof window=='undefined'?globalThis:window);

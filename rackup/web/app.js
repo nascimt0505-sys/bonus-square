@@ -2,7 +2,7 @@
    To rename the app, change APP here, the two names in index.html, manifest.webmanifest and android strings.xml. */
 (function(){
 'use strict';
-const APP='Sqiggle',VERSION='3.48';
+const APP='Sqiggle',VERSION='3.49';
 const WEB_URL='https://sqiggle.vercel.app/',OLD_HOST='rack-up-friends.vercel.app',PAST_HOSTS=['scrabbler-app.vercel.app','playsquiggle.vercel.app','sqiggler.vercel.app'];  // used in invites sent from the Android app
 const MIN_PLAYERS=2,MAX_PLAYERS=4;
 const $=id=>document.getElementById(id);
@@ -431,7 +431,7 @@ const PAGEHTML={
       ${srow('Show what words mean','As you spell them, and after each turn',tg('bmean','Show what words mean'))}
       ${pickrow('bhelp','Help button','How often it can show you a whole word',[[0,'Off'],[3,'3 times'],[10,'10 times'],[99,'No limit']])}</div>`,
     ssec('All puzzles'),`<div class="glass set">${srow('Clock while playing','',tg('pzClock','Clock while playing'))}${srow('Share results with friends','They see your scores and times, never your answers',tg('pzShare','Share results with friends'))}</div>`,
-    ssec('Card games'),`<div class="glass set">${srow('Show poker and blackjack','On the Games page, with free credits',tg('cards','Show poker and blackjack'))}</div>`,
+    ssec('Card games'),`<div class="glass set">${srow('Show poker','On the Games page, with free credits',tg('cards','Show poker'))}</div>`,
     ssec('Each puzzle'),`<div class="glass set">${window.PUZ.GAMES.map(g=>fold('g-'+g.id,g.name,'',window.PUZ.shown(g)?'':'Hidden',()=>`<div class="gopts">${window.PUZ.options(g).map(([k,label,note,,list])=>list?`<div class="sr col"><span>${label}${note?`<small>${note}</small>`:''}</span>${seg(k,list)}</div>`:srow(label,note,tg(k,label))).join('')}</div>`)).join('')}</div>`],
   rules:()=>[`<div class="glass set one">${pickrow('timer','Turn timer','Ticks for the last 10 seconds',[[0,'Off'],[60,'1 min'],[120,'2 min'],[180,'3 min'],[300,'5 min']])}
       ${srow('+50 bingo key','Off swaps it for a Clear key',tg('bingo','Bingo key'))}
@@ -556,7 +556,8 @@ async function turnPhone(on){if(on==SIDE)return;SIDE=on;
   try{await R.requestFullscreen();await screen.orientation.lock('landscape');checkWide()}// only some browsers allow this
   catch(_){SIDE=false;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});if(!WIDE)toast('Turn your phone on its side. Rotation lock has to be off.')}}
 // Games that fill the whole screen, without the phone's own bars. Browsers only allow it right after a tap, and iPhones not at all; then the game fills the window.
-function fullScreen(on){const was=R.hasAttribute('data-full');R.toggleAttribute('data-full',on);
+// bare is for the card tables, which bring their own look.
+function fullScreen(on,bare){const was=R.hasAttribute('data-full')||R.hasAttribute('data-bare');R.toggleAttribute('data-full',!!on&&!bare);R.toggleAttribute('data-bare',!!on&&!!bare);
   if(window.Android?.immersive){if(on!=was)window.Android.immersive(on);return}
   if(on){if(!document.fullscreenElement&&matchMedia('(pointer:coarse)').matches)R.requestFullscreen?.({navigationUI:'hide'})?.catch(()=>{})}
   else if(was&&document.fullscreenElement&&!SIDE)document.exitFullscreen().catch(()=>{})}

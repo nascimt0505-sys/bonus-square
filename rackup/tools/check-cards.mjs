@@ -1,4 +1,4 @@
-// Checks the rules in web/deck.js: hand values, blackjack payouts, and thousands of poker hands in which no credit may appear or vanish.
+// Checks the rules in web/deck.js: hand values, and thousands of poker hands in which no credit may appear or vanish.
 import '../web/deck.js';
 import assert from 'node:assert/strict';
 const D=globalThis.DECK,R=Object.fromEntries(D.RANKS.map((r,i)=>[r,i])),c=t=>t.split(' ').map(x=>'shdc'.indexOf(x.at(-1))*13+R[x.slice(0,-1)]);
@@ -10,14 +10,6 @@ assert.equal(nm('Ah Ad Ks Kc 9h 9d 2c'),'two pair, aces and kings');assert(D.bes
 // every five-card hand, counted by kind, against the known numbers
 const n=Array(9).fill(0);for(let a=0;a<52;a++)for(let b=a+1;b<52;b++)for(let d=b+1;d<52;d++)for(let e=d+1;e<52;e++)for(let f=e+1;f<52;f++)n[D.kind(D.best([a,b,d,e,f]))]++;
 assert.deepEqual(n,[1302540,1098240,123552,54912,10200,5108,3744,624,40]);
-/* blackjack: cards come off the end, so list them backwards. The order is you, dealer, you, dealer. */
-const bj=(t,moves=[])=>{const B=D.bjDeal(10,c(t).reverse());let paid=10;for(const m of moves)paid+=D.bjPlay(B,m);while(B.phase=='dealer')D.bjDealer(B);return [B.net,B.pay-paid,B.hands.map(h=>h.r).join()]};
-assert.deepEqual(bj('As 9h Kd 8c'),[15,15,'bj']);assert.deepEqual(bj('As Ah Kd Kc'),[0,0,'push']);assert.deepEqual(bj('9s Ah Kd Kc'),[-10,-10,'lose']);
-assert.deepEqual(bj('9s 10h Kd 8c',['stand']),[10,10,'win']);assert.deepEqual(bj('9s 10h 7d 8c Kd',['hit']),[-10,-10,'lose']);assert.deepEqual(bj('6s 10h 5d 8c Kd',['double']),[20,20,'win']);
-assert.deepEqual(bj('8s 10h 8d 7c 3d 10c 10d',['split','double','stand']),[30,30,'win,win']);
-assert.deepEqual(bj('As 10h Ad 7c Kd 5c',['split']),[0,0,'win,lose']);// 21 after a split is not a blackjack, and aces get one card
-let net=0;const N=100000;for(let i=0;i<N;i++){const B=D.bjDeal(10);while(B.phase=='play')D.bjPlay(B,D.bjTip(B,1e6));while(B.phase=='dealer')D.bjDealer(B);net+=B.net}
-const edge=net/N/10;console.log('blackjack, playing by the tips:',(edge*100).toFixed(2)+'% a round');assert(edge>-.02&&edge<.01);
 /* poker */
 assert.equal(new Set(D.BOTS.map(b=>b.name)).size,12);assert.equal(D.good(...c('As Ah')),0);assert(D.good(...c('Ks Kh'))<.01);assert(D.good(...c('Ah Kh'))<.04);assert(D.good(...c('7h 2d'))>.9);
 // Whole evenings at every size of table: no credit may appear or vanish, and the players have to play like people do.

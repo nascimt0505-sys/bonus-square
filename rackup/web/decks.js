@@ -43,7 +43,8 @@ w:[ // when you win a hand: the colours that come down
   ['quiet','Only big hands',0,''],['party','Confetti',1500,'#ff7a3d,#7fcf9b,#5ab8ff,#ffc93d,#ff5c8a'],['snow','Snow',2500,'#ffffff,#dcecff,#b9d7ff'],['gold','Gold rain',8000,'#ffd35e,#ffe9a8,#e0a92e,#fff6d8']]};
 const TABS=[['b','Backs'],['f','Cards'],['t','Tables'],['w','Wins']];
 const get=(k,id)=>L[k].find(x=>x[0]==id)||L[k][0],got=()=>S().ckn||{},earned=x=>Array.isArray(x[2]),id=(k,x)=>k+'.'+x[0];
-const has=(k,x)=>!x[2]||(earned(x)?x[2][1](got())>=x[2][2]:(S().ckown||[]).includes(id(k,x)));
+// The developer's account has everything (users.dev, see README.md).
+const has=(k,x)=>!x[2]||!!window.ACCT?.me?.dev||(earned(x)?x[2][1](got())>=x[2][2]:(S().ckown||[]).includes(id(k,x)));
 // What is in use. Something that isn't yours (any more) falls back to the free one.
 const now=k=>{const x=get(k,S().ck?.[k]);return has(k,x)?x:L[k][0]};
 const suits=()=>[0,1,2,3].map(i=>[0,1].map(j=>`<path class="f" transform="translate(${8+j*24} ${2+i*20}) scale(.8)" d="${window.CARDS.PIP[(i+j*2)%4]}"/>`).join('')).join('');
@@ -56,7 +57,7 @@ const back=(x=now('b'),more='')=>`<span class="cd back${more}" role="img" aria-l
 function wear(on){const R=document.documentElement,v=vars();for(const k in v)on?R.style.setProperty(k,v[k]):R.style.removeProperty(k);R.toggleAttribute('data-felt',on);K().bars(on?v['--t1']:'',v['--t2'])}
 // After a hand of poker: count a win, say what it unlocked, and celebrate.
 function won(n,kind,big){if(!n)return;const open=()=>['b','f','t','w'].flatMap(k=>L[k].filter(x=>earned(x)&&has(k,x))),was=open(),g=S().ckn={...got()};g.w=(g.w||0)+1;if(kind>(g.k||0))g.k=kind;K().saveSet();
-  const x=open().find(x=>!was.includes(x)),w=now('w')[3];if(x)K().toast(`Unlocked: ${x[1]}`,'Look',()=>shop(TABS.find(([k])=>L[k].includes(x))[0],x));if(w)K().confetti(w.split(','));else if(big)K().confetti(['#ffc93d','#ffffff','#a98bff'])}
+  const x=open().find(x=>!was.includes(x)),w=now('w')[3];window.CARDFX.after(()=>{if(x)K().toast(`Unlocked: ${x[1]}`,'Look',()=>shop(TABS.find(([k])=>L[k].includes(x))[0],x));if(w||big)K().confetti(w?w.split(','):['#ffc93d','#ffffff','#a98bff'])})}
 
 /* ---------- unlocking ---------- */
 const face=(c,cls='')=>`<span class="cd u${c%4} ${cls}"><b>${['A','K','Q','7'][c%4]}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${window.CARDS.PIP[c%4]}"/></svg></span>`;

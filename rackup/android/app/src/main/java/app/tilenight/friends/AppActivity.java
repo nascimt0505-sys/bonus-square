@@ -79,6 +79,7 @@ public class AppActivity extends Activity {
         float d = getResources().getDisplayMetrics().density;
         web.evaluateJavascript("window.onEdges&&window.onEdges(" + c.left / d + "," + c.top / d + "," + c.right / d + "," + c.bottom / d + ")", null);
         l = i.left; t = i.top; r = i.right; bt = i.bottom;
+        if (full && in.isVisible(WindowInsets.Type.statusBars()) && !in.isVisible(WindowInsets.Type.ime())) { v.removeCallbacks(hide); v.postDelayed(hide, 300); }
       } else { l = in.getSystemWindowInsetLeft(); t = in.getSystemWindowInsetTop(); r = in.getSystemWindowInsetRight(); bt = in.getSystemWindowInsetBottom(); }
       v.setPadding(l, t, r, bt);
       return Build.VERSION.SDK_INT >= 30 ? WindowInsets.CONSUMED : in.consumeSystemWindowInsets();
@@ -115,6 +116,31 @@ public class AppActivity extends Activity {
   @Override protected void onResume() {
     super.onResume();
     web.evaluateJavascript("window.onAppResume&&window.onAppResume()", null);
+  }
+
+  @SuppressWarnings("deprecation")
+  private static final int BARE = View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY;
+
+  // Android brings the bars back by itself after a notification, the keyboard, a dialog or another app. While a game
+  // fills the screen they go away again: when the window gets the focus back, and when the insets say that they are there.
+  @SuppressWarnings("deprecation")
+  private void hideBars() {
+    if (!full) return;
+    if (Build.VERSION.SDK_INT >= 30) {
+      WindowInsetsController c = getWindow().getInsetsController();
+      if (c == null) return;
+      c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+      c.hide(WindowInsets.Type.systemBars());
+    } else {
+      View d = getWindow().getDecorView();
+      d.setSystemUiVisibility(d.getSystemUiVisibility() | BARE);
+    }
+  }
+  private final Runnable hide = this::hideBars;
+
+  @Override public void onWindowFocusChanged(boolean has) {
+    super.onWindowFocusChanged(has);
+    if (has && full) { hideBars(); root.removeCallbacks(hide); root.postDelayed(hide, 400); }
   }
 
   private void handleBack() {
@@ -161,22 +187,21 @@ public class AppActivity extends Activity {
     @SuppressWarnings("deprecation")
     @JavascriptInterface public void immersive(boolean on) {
       runOnUiThread(() -> {
-        if (on == full) return;
+        if (on == full) { if (on) hideBars(); return; }
         full = on;
         if (Build.VERSION.SDK_INT >= 30) {
           WindowManager.LayoutParams p = getWindow().getAttributes();
           if (on) cutout = p.layoutInDisplayCutoutMode;
           p.layoutInDisplayCutoutMode = on ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS : cutout;
           getWindow().setAttributes(p);
+        }
+        if (on) hideBars();
+        else if (Build.VERSION.SDK_INT >= 30) {
           WindowInsetsController c = getWindow().getInsetsController();
-          if (c != null) {
-            c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-            if (on) c.hide(WindowInsets.Type.systemBars()); else c.show(WindowInsets.Type.systemBars());
-          }
+          if (c != null) c.show(WindowInsets.Type.systemBars());
         } else {
           View d = getWindow().getDecorView();
-          int f = View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY, now = d.getSystemUiVisibility();
-          d.setSystemUiVisibility(on ? now | f : now & ~f);
+          d.setSystemUiVisibility(d.getSystemUiVisibility() & ~BARE);
         }
         root.requestApplyInsets();
       });

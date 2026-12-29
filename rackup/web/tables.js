@@ -34,22 +34,20 @@ function draw(){if(U.on()&&U.net())U.again()}
 /* ---------- news ---------- */
 function take(V){const old=N,T=V.T,o=old?.id==V.id?old.T:null;if(o&&T.k<o.k)return;
   if(U.held())return setTimeout(()=>{if(N===old)take(V)},60);// drawing under a finger would lose the tap
-  if(!o||o.n!=T.n)U.clear();N=V;at=now();if(L.id!=V.id){L.id=V.id;keep()}
+  N=V;at=now();if(L.id!=V.id){L.id=V.id;keep()}
   const my=T.turn==V.me,same=o&&JSON.stringify([o,old.wait])==JSON.stringify([T,V.wait]);
   if(!my)U.calm();if(same)return bar();
-  if(o){if(o.n!=T.n){auto=0;feel('lay',{n:4})}
-    else if(T.over&&!o.over){const w=T.over.won[V.me];feel(w?w>=T.bb*20?'big':'found':'pass',5);window.DECKS.won(w,T.over.shown?D.kind(T.over.val[V.me]):0,T.over.shown&&D.kind(T.over.val[V.me])>5)}
-    else if(T.board.length>o.board.length)feel('lay',{n:T.board.length-o.board.length});
-    else{const i=T.seats.findIndex((s,i)=>i!=V.me&&s.say&&s.say!=o.seats[i]?.say);if(i>=0)U.sayMove(T,i)}
+  if(o){if(o.n!=T.n)auto=0;
+    else if(T.over&&!o.over){const w=T.over.won[V.me];window.DECKS.won(w,T.over.shown?D.kind(T.over.val[V.me]):0,T.over.shown&&D.kind(T.over.val[V.me])>5)}
     T.seats.forEach(s=>{if(s.hum&&s.name!=T.seats[V.me].name&&!o.seats.some(x=>x.name==s.name))toast(`${s.name} sat down`)});
-    if(my&&o.turn!=V.me&&!auto)feel('turn',0)}
+    }
   if(my&&auto){auto=0;return act(D.options(T).call?'fold':'call')}
   draw()}
 async function send(path,body,done){if(sending)return;sending=true;draw();
   try{const r=await api(path,body);sending=false;done?.(r);if(r.table)take(r.table);draw();next()}
   catch(e){sending=false;if(e.message=='gone_away')return;if(e.message=='gone'&&L.id)return shut(true);const m=why(e.message);if(m)oops(m);draw();next(0)}}
 const move=(what,more,done)=>send('table/play',{id:L.id,do:what,...more},done);
-function act(k,to){feel(k=='fold'?'back':k=='call'&&!D.options(N.T).call?'tick':'place',{});return move(k,{k:N.T.k,to})}
+function act(k,to){feel('tick');return move(k,{k:N.T.k,to})}
 
 /* ---------- drawing ---------- */
 const brings=i=>{const [,bb,buy]=U.STAKES[i],c=U.chips();return c>=buy?buy:!i&&c>=U.LEAST?c:0},stakeOf=bb=>U.STAKES.findIndex(s=>s[1]==bb),names=l=>l.length<2?l.join(''):l.slice(0,-1).join(', ')+' and '+l.at(-1);
@@ -85,7 +83,7 @@ function pad(){setTimeout(bar);const wait=off(!sending);
 /* ---------- taps ---------- */
 function press(k){
   if(k.startsWith('bring'))F.stake=+k.slice(5);else if(k=='fill'){F.fill=!F.fill;return feel(F.fill?'on':'off')}
-  else if(k=='open'){const buy=brings(F.stake);if(!buy||!F.who.length)return;feel('start');return void send('table/new',{stake:F.stake,size:F.size,fill:F.fill,buy,who:F.who},()=>{F.who=[];U.clear()})}
+  else if(k=='open'){const buy=brings(F.stake);if(!buy||!F.who.length)return;feel('start');return void send('table/new',{stake:F.stake,size:F.size,fill:F.fill,buy,who:F.who},()=>{F.who=[]})}
   else if(k.startsWith('join')){const x=asks.find(a=>a.id==k.slice(4)),buy=x&&brings(stakeOf(x.bb));if(!buy)return;feel('start');return void send('table/play',{id:x.id,do:'join',buy},r=>{asks=asks.filter(a=>a!=x);if(!r.table){oops(why('gone'))}})}
   else if(k.startsWith('no')){const id=k.slice(2);asks=asks.filter(a=>a.id!=id);feel('close');api('table/play',{id,do:'no'}).catch(()=>{});K.homeAgain();return}
   else if(k=='ask'&&N)return invite();

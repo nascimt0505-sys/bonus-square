@@ -15,10 +15,10 @@ export default function poker({ q, tx, need, limit, peek, tell }) {
   /* ---------- the table by itself ---------- */
   // When the next thing happens, counted from at.
   function plan(T, at, now) {
-    if (T.over) { T.due = at + (T.over.shown ? 7000 : 4000); return; }
-    if (T.turn < 0) { T.due = at + (D.pot(T) && T.seats.filter(s => !s.fold && s.stack).length < 2 && T.board.length < 5 ? 1300 : 750); return; }
+    if (T.over) { T.due = at + (T.over.shown ? 8000 : 5000); return; }
+    if (T.turn < 0) { T.due = at + (D.pot(T) && T.seats.filter(s => !s.fold && s.stack).length < 2 && T.board.length < 5 ? 2500 : 1300); return; }
     const s = T.seats[T.turn], watch = T.seats.some(x => x.id && !x.fold);
-    T.due = at + (s.id ? here(s, now) && !s.away ? TURN : 5000 : (600 + Math.random() * 500) * (watch ? T.seats.length > 6 ? .75 : 1 : .5));
+    T.due = at + (s.id ? here(s, now) && !s.away ? TURN : 5000 : (1300 + Math.random() * 800) * (watch ? 1 : .6));
   }
   // Gets someone up from the table. What they put in this hand stays in the pot, and the rest is theirs.
   function leave(T, i) {
