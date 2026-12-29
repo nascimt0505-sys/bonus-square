@@ -378,6 +378,9 @@ test('poker tables: friends only, nobody sees another hand, and no credit appear
   const hurry = id => sql.query(`update scrabbler.tables set state=jsonb_set(state,'{due}',to_jsonb(floor(extract(epoch from clock_timestamp())*1000)-1)) where id=$1 and state->>'due' is not null`, [id]);
   assert.equal((await open()).error, 'old_app'); for (const n of names) await post('table', {}, tok[n]);
   assert.equal((await open({ who: ['t_d'] })).error, 'not_friends'); assert.equal((await open({ buy: 501 })).status, 400); assert.equal((await open({ stake: 1, buy: 100 })).status, 400); assert.equal((await post('table', {})).status, 401);
+  // Apps before 3.51 don't know the bigger tables, so they aren't told about them
+  assert.equal((await open({ stake: 4, buy: 100000 })).table.T.bb, 2000); assert.equal((await post('table', {}, b)).asks.length, 0); assert.equal((await post('online', {}, b)).asks.length, 0);
+  assert.equal((await post('table', { big: 1 }, b)).asks[0].buy, 100000); assert.equal((await post('online', { big: 1 }, b)).asks.length, 1); await sql.query('delete from scrabbler.tables'); await sql.query('delete from scrabbler.chips');
   // Computer players fill the table, and give up their chairs to friends who come
   pushed = []; let r = await open(), id = r.table.id; assert.deepEqual(r.owed.map(x => x.n), [-500]); assert.equal(r.table.T.seats.length, 6); assert.equal(r.table.T.seats.filter(s => s.hum).length, 1);
   assert.equal((await open()).error, 'busy'); assert.deepEqual((await post('table', {}, b)).asks.map(x => [x.id, x.bb, x.buy, x.who]), [[id, 10, 500, ['t_a']]]); assert.equal((await post('online', {}, b)).asks.length, 1);

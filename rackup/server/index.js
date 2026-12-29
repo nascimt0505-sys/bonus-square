@@ -389,7 +389,7 @@ async function online(user, body) {
   if (body.away === true) { await q('update users set seen=null where id=$1', [user.id]); return { ok: true }; }
   const set = typeof body.hide === 'boolean' ? body.hide : null;
   const [me] = await q(`update users set hide_online=coalesce($2,hide_online), seen=case when coalesce($2,hide_online) then null else now() end where id=$1 returning hide_online as hide`, [user.id, set]);
-  const asks = await poker.asks(user); // friends waiting at a poker table
+  const asks = await poker.asks(user, body.big); // friends waiting at a poker table
   if (me.hide) return { hide: true, online: [], asks };
   const rows = await q(`select f.id from friends f join users u on u.id=case when f.asker=$1 then f.asked else f.asker end
     where $1 in (f.asker,f.asked) and f.accepted and not u.hide_online and u.seen>now()-interval '150 seconds'`, [user.id]);

@@ -95,12 +95,12 @@ const PK={
   turn(t){tone(78,t,.09,.22,.3);tone(83,t+.09,.1,.34,.4);bump(t,'click',.75);bump(t+.09,'click',1)},
   pop(t,k){for(let i=0;i<=Math.min(4,k);i++){tone(STEP[2+k+i]||95,t+i*.05,.08,.28,.4);bump(t+i*.05,'tick',.4+i*.12)}},
   heart(t,s){osc('sine',72,t,.34*s,.16,{from:120});osc('sine',64,t+.15,.26*s,.18,{from:100});knock(t,190,.2*s,.1);bump(t,'thud',s);bump(t+.15,'low',s)},
-  // a quarter of a second of build-up, then it hits
-  all(t){air(t,.26,300,3200,.12);for(let i=0;i<6;i++)bump(t+i*.038,'tick',.2+i*.13);const h=t+.25;chord([38,50,57,62,69],h,.13,1.1,.6);osc('sine',95,h,.4,.4,{to:42});puff(900,.5,h,.3,.3,{to:200,room:.6});bump(h,'thud',1);bump(h+.07,'thud',1);bump(h+.15,'thud',.75);bump(h+.24,'click',.6);bump(h+.32,'tick',.4);[86,90,93].forEach((n,i)=>tone(n,h+.1+i*.06,.05,.6,.7))},
+  // a short build-up, then one firm bump
+  all(t){air(t,.24,400,1700,.05);for(let i=0;i<6;i++)bump(t+i*.038,'tick',.2+i*.13);const h=t+.25;chord([50,57,62],h,.08,.8,.4);osc('sine',90,h,.2,.22,{to:55});bump(h,'thud',.9);bump(h+.12,'click',.45);},
   // chips coming home, one after the other
   count(t,[n,gap]){for(let i=0;i<n;i++){clink(t+i*gap,.06+i*.002);if(i<14)bump(t+i*gap,'tick',.3+i*.045)}},
-  win(t,k){const up=[62,66,69,74,78].slice(0,2+k);up.forEach((n,i)=>{tone(n,t+i*.06,.1,.25,.2);bump(t+i*.06,'click',.4+i*.12)});const h=t+up.length*.06;chord(k>1?[50,62,69,74,78,81]:[62,69,74],h,k>1?.12:.1,.5+k*.3,.5);bump(h,'thud',.5+k*.17);
-    if(k>1)[86,90,93,98].forEach((n,i)=>{tone(n,h+.12+i*.07,.055,.6,.7);bump(h+.14+i*.07,'tick',.5)});if(k>2){for(let i=0;i<3;i++)bump(h+.5+i*.17,'thud',1-i*.2);chord([62,74,81,86],h+.5,.09,1.2,.7)}},
+  win(t,k){const up=[62,66,69,74,78].slice(0,2+k);up.forEach((n,i)=>{tone(n,t+i*.06,.1,.25,.2);bump(t+i*.06,'click',.4+i*.12)});const h=t+up.length*.06;chord(k>1?[62,69,74,78]:[62,69,74],h,k>1?.09:.08,.5+k*.3,.5);bump(h,'thud',.5+k*.17);
+    if(k>1)[86,90,93,98].forEach((n,i)=>{tone(n,h+.12+i*.07,.055,.6,.7);bump(h+.14+i*.07,'tick',.5)});},
   lose(t){[66,64,59].forEach((n,i)=>tone(n,t+i*.14,.08,.3,.3));bump(t,'low',.9);bump(t+.14,'low',.7);bump(t+.28,'thud',.4)}};
 const R={
   /* touches */

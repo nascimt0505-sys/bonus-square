@@ -4,7 +4,7 @@
    whatever was due by then (tick). With nobody looking, the table simply stands still. */
 import '../web/deck.js';
 
-const D = globalThis.DECK, SIZES = [2, 3, 4, 5, 6, 7, 8, 9], STAKES = [[10, 500], [50, 2500], [200, 10000]], LEAST = 100;
+const D = globalThis.DECK, SIZES = [2, 3, 4, 5, 6, 7, 8, 9], STAKES = [[10, 500], [50, 2500], [200, 10000], [1000, 50000], [2000, 100000], [10000, 500000]], LEAST = 100;
 const TURN = 30000, GONE = 25000, AWAY = 6e5, STALE = 15000;
 
 export default function poker({ q, tx, need, limit, peek, tell }) {
@@ -81,8 +81,9 @@ export default function poker({ q, tx, need, limit, peek, tell }) {
         c: i === me || over?.shown && !s.fold ? s.c : s.fold ? [] : s.c.map(() => null), ...(s.id ? { hum: 1, card: s.card, away: s.away || !here(s, now) ? 1 : 0, out: s.out } : {}), ...(s.gone ? { gone: 1 } : {}) })) } };
   }
   // Tables this person was asked to join, with someone at them.
-  const asks = user => q(`select t.id,(t.state->>'bb')::int as bb,(t.state->>'buy')::int as buy,(select jsonb_agg(s->>'name') from jsonb_array_elements(t.state->'seats') s where s->>'id' is not null) as who
-    from tables t where $1=any(t.asked) and not $1=any(t.people) and t.updated>now()-interval '2 hours' order by t.updated desc limit 5`, [user.id]);
+  // Apps before 3.51 only know tables with blinds up to 200, so they don't hear about the bigger ones.
+  const asks = (user, big) => q(`select t.id,(t.state->>'bb')::int as bb,(t.state->>'buy')::int as buy,(select jsonb_agg(s->>'name') from jsonb_array_elements(t.state->'seats') s where s->>'id' is not null) as who
+    from tables t where $1=any(t.asked) and not $1=any(t.people) and t.updated>now()-interval '2 hours' and ($2 or (t.state->>'bb')::int<=200) order by t.updated desc limit 5`, [user.id, !!big]);
   // Opens a table for a change. fn gets the table and says whether anything changed.
   const change = (id, fn) => tx(async t => {
     const [row] = await t('select id,people,asked,state from tables where id=$1 for update', [id]); need(row, 'gone', 404);
@@ -96,7 +97,7 @@ export default function poker({ q, tx, need, limit, peek, tell }) {
     if (!body.id) {
       await q('update users set poker=true where id=$1 and not poker', [user.id]);
       const [mine] = await q('select id from tables where $1=any(people)', [user.id]);
-      return { owed: money, mine: mine?.id || null, asks: await asks(user) };
+      return { owed: money, mine: mine?.id || null, asks: await asks(user, body.big) };
     }
     let [row] = await q('select id,state from tables where id=$1 and $2=any(people)', [uuid(body.id), user.id]); need(row, 'gone', 404);
     const now = Date.now(), me = row.state.seats[seatOf(row.state, user)];

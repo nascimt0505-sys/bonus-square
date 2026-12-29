@@ -23,7 +23,7 @@ function next(ms){clearTimeout(timer);if(!me()||!showing())return;const T=N?.T,l
   // Right after the next thing is due, or often enough to see what a friend does.
   timer=setTimeout(refresh,ms??(!N?8000:N.wait||N.left==null?2200:T.turn==N.me?4000:T.turn>=0&&T.seats[T.turn].hum?Math.min(l+150,1000):Math.max(300,Math.min(l+90,1500))))}
 async function refresh(){if(busy||sending)return next(300);if(!me())return;if(!L)load();busy=true;let ms;
-  try{const r=await api('table',L.id?{id:L.id}:{});if(L.id){if(r.table&&!sending)take(r.table)}else lists(r)}
+  try{const r=await api('table',L.id?{id:L.id}:{big:1});if(L.id){if(r.table&&!sending)take(r.table)}else lists(r)}
   catch(e){if(e.message=='gone')shut(true);else ms=4000}
   finally{busy=false;looked=true;if(L?.ack.length&&!L.id)setTimeout(refresh,50);else next(ms)}}
 function lists(r){const was=JSON.stringify([L.id,asks]);if(r.mine&&!L.id){L.id=r.mine;keep()}asks=r.asks||[];if(JSON.stringify([L.id,asks])!=was||!looked){looked=true;draw();if(L.id)next(0)}}
@@ -62,7 +62,7 @@ function lobby(){const a=me(),top=U.purse()+U.against(),fs=a?.username&&window.Y
   if(!fs.length)return top+cards+box('Add a friend first','Send them your invite link. Once they accept, you can play here.','onFriends','Add a friend');
   F.who=F.who.filter(u=>fs.some(f=>f.username==u));const n=brings(F.stake);
   return `${top}${cards}${people('ask',fs,u=>F.who.includes(u),'Coming along')}
-    <div class="pk-o"><span>Bring</span>${seg('bring',U.STAKES.map((s,i)=>[i,num(s[2])]),F.stake)}</div>
+    <div class="sec"><span class="mono">You bring</span></div><div class="bring" role="group" aria-label="You bring">${U.STAKES.map((s,i)=>`<button type="button" data-c="bring${i}" aria-pressed="${i==F.stake}">${num(s[2])}</button>`).join('')}</div>
     <div class="pk-o"><span>Computer players in empty seats</span><button type="button" class="tg" role="switch" data-c="fill" aria-checked="${F.fill}" aria-label="Computer players in empty seats"></button></div>`}
 function html(){if(!L?.id)return `<div class="pk-0">${lobby()}</div>`;if(!N)return '<p class="note" style="text-align:center">Going to your table…</p>';
   const T=N.T,my=T.seats[N.me],hum=T.seats.filter(s=>s.hum).length,sit=my.away&&(my.fold||T.over);
@@ -111,9 +111,9 @@ window.TABLES={html,pad,press,act,open,get T(){return L?.id&&N?N.T:null},get me(
   // What the once-a-minute sign of life brings back (presence.js)
   heard(l){if(!Array.isArray(l)||!L||!window.RU.set.cards)return;const was=asks.map(a=>a.id).join();asks=l;const x=l.find(a=>!told.has(a.id));l.forEach(a=>told.add(a.id));
     if(asks.map(a=>a.id).join()!=was){K.homeAgain();if(!L.id)draw()}if(x&&!L.id&&!(U.on()&&U.net()))toast(`${names(x.who||[])} wants to play poker`,'See',open)},
-  signedIn(){load();looked=false;api('table').then(lists).catch(()=>{});draw()},
+  signedIn(){load();looked=false;api('table',{big:1}).then(lists).catch(()=>{});draw()},
   signedOut(){N=null;L=null;asks=[];auto=0;keep();clearTimeout(timer);draw()}};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible'&&showing())refresh()});
 const resume=window.onAppResume;window.onAppResume=()=>{resume?.();if(showing())refresh()};
-load();if(me())api('table').then(r=>{lists(r);K.homeAgain()}).catch(()=>{});
+load();if(me())api('table',{big:1}).then(r=>{lists(r);K.homeAgain()}).catch(()=>{});
 })();
