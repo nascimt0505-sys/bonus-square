@@ -29,6 +29,12 @@ Rare Find and Close Call follow the rules of Krillion and Plain (points, timers,
 
 The rules are common puzzle types, but the names, artwork and puzzles are our own. Never copy a newspaper's puzzles, names or look.
 
+## Card games
+
+Poker (Texas hold'em against Pip, Robin and Max) and blackjack are on the Games page. `web/deck.js` holds the rules and the computer players and has no page code; run `node tools/check-cards.mjs` after changing it. `web/cards.js` draws the tables and takes turns. The computer players only get their own two cards and the table. Shuffling uses the phone's secure random numbers.
+
+They are played with free credits, which can't be bought, sold or cashed out; keep it that way. Everyone starts with 1,000, and gets 500 a day, 100 for each of the day's puzzles they solve, and 200 whenever they run out. Credits are the setting `chips` (and `chday`, the last day the daily ones were taken), so they follow an account like other settings. The open tables (`ru-cards`) stay on the phone. A bet leaves the credits when it is made, so closing the app never gives it back. Settings > Games can hide both games.
+
 ## The You page
 
 `web/engine.js` holds the board game's rules, scoring and move finder (no page code, so it runs in Node too), and `web/board.js` draws the board and takes turns. A game played in the app is an ordinary saved game with an extra part, `g.B`. The bonus square layout is our own. Games against the computer are kept but left out of stats. `web/levels.js` grades every word in `words.js` with 2 bits (0 rare, 1 known, 2 everyday, 3 never played by the computer); it has to be made again if `words.js` changes.

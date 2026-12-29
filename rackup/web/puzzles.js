@@ -418,18 +418,19 @@ function load(){lvl=levelOf(cur);pz=cur.make(day,lvl);st=stateOf(cur,day)||cur.s
 // If another level of this puzzle is half finished, maybe from another phone, that is the one to open.
 function goOn(){if(!cur.levels||stateOf(cur,day))return;const l=range(cur.levels.length).find(l=>{const s=stateOf(cur,day,l);return s&&!s.done});if(l!==undefined)P.lv[cur.id]=l}
 // Opened from Home, a puzzle goes back there.
-function open(id,home,level){const g=GAMES.find(x=>x.id==id);if(!g)return;const go=()=>{if(home){reset();atHome=true}cur=g;if(level===undefined)goOn();load();window.RU.show('puzzles')};
+function open(id,home,level){const g=GAMES.find(x=>x.id==id);if(!g)return;const go=()=>{window.CARDS.quit();if(home){reset();atHome=true}cur=g;if(level===undefined)goOn();load();window.RU.show('puzzles')};
   const ready=()=>g.prepare?g.prepare(bad=>bad?nope('Could not load the word list'):go()):go();
   if(!g.words||WORDS)return ready();say('Loading the word list…');K().loadWords(w=>{if(w){LIST=w;WORDS=new Set(w);$('snack').hidden=true;ready()}else nope('Could not load the word list')})}
 function keep(){const t=now();if(!st.done||!st.ms)st.ms=(st.ms||0)+Math.min(t-seen,6e4);seen=t;grade();const k=keyOf(cur,slot(cur,day),lvl);P.s[k]=st;prints.delete(k);save();window.ACCT?.touch(fresh?1500:15000)}
 // The score friends see, as one number. See compare.js.
 function grade(){const r=st.done?window.VS?.score(cur.id,pz,st):null;if(r!=null)st.r=r}
 // wait is how long the last move still needs to be seen, in ms, before the ending starts.
-function finish(how,wait=0){st.done=how;st.on=today();fresh=true;keep();const c=cur.c,g=cur;
+let won=0;// credits for the puzzle that was just solved
+function finish(how,wait=0){won=how==1&&day==today()?window.CARDS.earn():0;st.done=how;st.on=today();fresh=true;keep();const c=cur.c,g=cur;
   setTimeout(()=>{if(cur==g)K().feel(how==1?'solved':'lose')},wait);if(how==1)setTimeout(()=>{if(cur==g)K().confetti([c,'#ffffff','#ffc93d'])},wait+340)}
 function press(k){if(!cur)return;if(st.done&&!(cur.more&&st.done==1)&&k!='list')return;anim='';if(cur.press(k,pz,st)===false)return;keep();render();anim=''}
 function result(){const e=cur.end(pz,st),l=gamesOn(day),i=l.indexOf(cur),next=[...l.slice(i+1),...l.slice(0,i)].find(g=>!best(g,day)?.done);
-  return `<div class="glass pz-end${fresh?' in':''}" role="status"><b>${e.t}</b><p class="note">${e.n}</p>${e.def?`<button type="button" class="link" data-pz="def" data-w="${e.def}">What does it mean?</button>`:''}<div class="acts">${`<button type="button" class="glass" data-pz="share">Share</button>`}${next?`<button type="button" class="pri" data-pz="go" data-id="${next.id}">Next: ${next.name}</button>`:`<button type="button" class="pri" data-pz="hub">All puzzles</button>`}</div><div id="pzVs">${window.VS?.under()||''}</div></div>`}
+  return `<div class="glass pz-end${fresh?' in':''}" role="status"><b>${e.t}</b><p class="note">${e.n}</p>${fresh&&won?`<p class="note">+${won} credits for the card games</p>`:''}${e.def?`<button type="button" class="link" data-pz="def" data-w="${e.def}">What does it mean?</button>`:''}<div class="acts">${`<button type="button" class="glass" data-pz="share">Share</button>`}${next?`<button type="button" class="pri" data-pz="go" data-id="${next.id}">Next: ${next.name}</button>`:`<button type="button" class="pri" data-pz="hub">All puzzles</button>`}</div><div id="pzVs">${window.VS?.under()||''}</div></div>`}
 async function share(){const t=`Sqiggle ${cur.name}, ${dateOf(slot(cur,day))}: ${cur.end(pz,st).share}`;
   if(window.Android?.share)return window.Android.share(t);
   if(navigator.share)try{return await navigator.share({text:t})}catch(e){if(e.name=='AbortError')return}
@@ -445,6 +446,7 @@ function hub(){const d=doneCount(day),s=streak(),t=today();
     `<div class="tools ways">${way('cpu','Computer','<rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9.500 13v.01M14.500 13v.01M9.500 16h5"/>')}${way('net','Friend online','<circle cx="9" cy="9" r="3.200"/><path d="M3.500 19c0-3.200 2.400-5 5.500-5s5.500 1.800 5.500 5M16 6.500a5 5 0 0 1 0 5M18.700 4.500a8.500 8.500 0 0 1 0 9"/>')}${way('pass','Pass the phone','<rect x="8" y="3" width="8" height="14" rx="2"/><path d="M4 16c1 3 4 5 8 5s7-2 8-5M20 16l.5 3M20 16l-3 .8"/>')}</div>`,
     `<div class="sec"><span class="mono">For the table</span></div>`,
     `<div class="tools ways">${[['data-tool="words"','book','Word check'],['data-tool="pick"','pick',"Who's first"],['id="joinBtn"','link','Join a game']].map(([a,i,l])=>`<button type="button" class="tool" ${a}>${K().ico(i)}<span>${l}</span></button>`).join('')}</div>`,
+    ...(window.RU.set.cards?[`<div class="sec"><span class="mono">Card games</span></div>`,window.CARDS.hub()]:[]),
     `<div class="sec pz-h"><span><span class="mono">${day==t?"Today's puzzles":day==t-1?"Yesterday's puzzles":'Puzzles, '+dateOf(day)}</span><small>${d} of ${dailyOn(day).length} done${s?` · ${s}-day streak`:''}</small></span><span class="pz-d"><button type="button" class="ib" data-pz="day" data-d="-1" aria-label="Earlier day"${day<=t-BACK?' disabled':''}>${svg(BACKI)}</button><button type="button" class="ib" data-pz="day" data-d="1" aria-label="Later day"${day>=t?' disabled':''}>${svg('<path d="M9 5l7 7-7 7"/>')}</button></span></div>`,
     `<div id="vsCard">${window.VS?.card(day)||''}</div>`,
     `<div class="glass pz-g">${gamesOn(day).map(g=>{const b=best(g,day);return `<button type="button" class="pz-c" data-pz="go" data-id="${g.id}" style="--pc:${g.c}"><span class="pz-i">${svg(g.icon)}</span><span class="pz-n"><b>${g.name}</b><small>${g.sub}</small></span><span class="pz-s${b?.done==1?' ok':''}">${b?.done==1?svg(TICK)+'Done':b?.done?'Finished':b?'Continue':'Play'}</span></button>`}).join('')}</div>`,
@@ -455,13 +457,13 @@ setInterval(()=>{if(cur&&!st.done&&!$('vPuzzles').hidden&&$('pzT'))$('pzT').text
 function playHTML(){const lv=cur.levels?`<div class="seg pz-l">${cur.levels.map((n,i)=>`<button type="button" data-pz="lv" data-l="${i}" aria-pressed="${i==lvl}">${n}${stateOf(cur,day,i)?.done==1?' ✓':''}</button>`).join('')}</div>`:'';
   return `<div class="gtop pz-t"><button type="button" class="ib" data-pz="back" aria-label="Back to games">${svg(BACKI)}</button><div class="ttl">${cur.name}<small>${pz.title||dateOf(day)}<span id="pzT">${tick()}</span></small></div><button type="button" class="ib" data-pz="help" aria-label="How to play">?</button></div>
     <div class="pz-w g-${cur.id}${st.done?' over-now':''}${opt('pzMark')=='strong'?' strong':''}${opt('pzDom')=='dark'?' dark-dom':''}" style="--pc:${cur.c}">${lv}<div class="pz-b">${cur.html(pz,st)}</div><div class="pz-p">${st.done?result():''}${!st.done||(cur.more&&st.done==1)?cur.pad(pz,st):''}</div></div>`}
-function render(enter){if(dragging)return;const el=$('vPuzzles'),act=document.activeElement?.closest?.('#vPuzzles [data-k]')?.dataset.k;
+function render(enter){if(dragging)return;const el=$('vPuzzles');if(window.CARDS.on){document.documentElement.dataset.screen='puzzle';K().fullScreen(false);return window.CARDS.render(el,enter)}const act=document.activeElement?.closest?.('#vPuzzles [data-k]')?.dataset.k;
   if(today()!=dayNow){if(day==dayNow&&!cur)day=today();dayNow=today()}
   document.documentElement.dataset.screen=cur?'puzzle':'main';K().fullScreen(!!cur?.full);
   if(cur){el.innerHTML=playHTML();if(enter)scrollTo?.(0,0)}else{const h=hub().map(K().stag),part=(c,a,b)=>`<div class="${c} stagger${enter?'':' still'}">${h.slice(a,b).join('')}</div>`;el.innerHTML=`<div class="w2 hub">${part('w2-t',0,1)+part('w2-a',1,3)+part('w2-b',3,5)+part('w2-t',5)}</div>`}
   cur?.shown?.();fresh=false;if(act)el.querySelector(`[data-k="${act}"]`)?.focus({preventScroll:true})}
-function reset(){cur=null;atHome=false;day=today()}
-function back(){if(!cur)return false;K().feel('close');window.ACCT?.touch(1500);if(atHome){reset();window.RU.show('home');return true}K().face(-1);cur=null;render(true);return true}
+function reset(){window.CARDS.quit();cur=null;atHome=false;day=today()}
+function back(){if(window.CARDS.back())return true;if(!cur)return false;K().feel('close');window.ACCT?.touch(1500);if(atHome){reset();window.RU.show('home');return true}K().face(-1);cur=null;render(true);return true}
 function help(){const w=K().sheet(`<div class="rules pz-help${opt('pzMark')=='strong'?' strong':''}">${cur.help}</div><div class="pz-sets">${btn('games','Game settings')}${btn('keys','Keyboard')}</div>`,{title:cur.name}),id=cur.id;
   w.addEventListener('click',e=>{const k=e.target.closest('.pz-sets [data-k]')?.dataset.k;if(k)K().openSettingsAt(k,k=='games'?'g-'+id:'')})}
 document.addEventListener('click',e=>{const q=e.target.closest?.('[data-clue]');if(q&&cur?.pick&&!st.done){cur.pick(+q.dataset.clue);K().closeSheets();return render()}

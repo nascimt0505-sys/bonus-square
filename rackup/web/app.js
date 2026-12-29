@@ -2,7 +2,7 @@
    To rename the app, change APP here, the two names in index.html, manifest.webmanifest and android strings.xml. */
 (function(){
 'use strict';
-const APP='Sqiggle',VERSION='3.41';
+const APP='Sqiggle',VERSION='3.42';
 const WEB_URL='https://sqiggle.vercel.app/',OLD_HOST='rack-up-friends.vercel.app',PAST_HOSTS=['scrabbler-app.vercel.app','playsquiggle.vercel.app','sqiggler.vercel.app'];  // used in invites sent from the Android app
 const MIN_PLAYERS=2,MAX_PLAYERS=4;
 const $=id=>document.getElementById(id);
@@ -87,7 +87,7 @@ const myTheme=k=>k==set.theme||LOOKS.some(l=>l[1].theme==k&&myLook(l))||!LOOKS.s
 
 /* ---------- settings ---------- */
 const SKEY='ru-set',DBKEY='ru-v1';
-const DEF={dv:2,mode:'dark',theme:'dusk',accent:'sage',hue:200,font:'modern',numw:'light',corner:'round',card:'line',size:'m',confetti:true,board:true,crown:true,alerts:true,bingo:true,racks:true,glow:true,motion:'full',lay:'tiles',kp:'m',hand:'right',ko:'phone',timer:0,sound:true,vol:'mid',pitch:'mid',echo:'mid',sn_touch:'same',sn_keys:'same',sn_tiles:'same',sn_score:'same',sn_puzzle:'same',sn_clock:'same',sn_end:'same',sn_hello:'same',intro:true,buzz:true,force:'mid',wake:true,zoomin:true,sq:'soft',tile:'maple',conf:'mix',crownk:'gold',pack:'wood',g1:225,g2:320,grich:'mid',gflip:false,fill:'mid',edge:'auto',space:'mid',keys:'tile',bar:'auto',bhelp:99,barr:false,bmean:true,hcard:'soft',hgame:'own',hword:'own',hpz:'bright',hname:false,hcorner:'auto',...window.PUZ.defaults};
+const DEF={dv:2,mode:'dark',theme:'dusk',accent:'sage',hue:200,font:'modern',numw:'light',corner:'round',card:'line',size:'m',confetti:true,board:true,crown:true,alerts:true,bingo:true,racks:true,glow:true,motion:'full',lay:'tiles',kp:'m',hand:'right',ko:'phone',timer:0,sound:true,vol:'mid',pitch:'mid',echo:'mid',sn_touch:'same',sn_keys:'same',sn_tiles:'same',sn_score:'same',sn_puzzle:'same',sn_clock:'same',sn_end:'same',sn_hello:'same',intro:true,buzz:true,force:'mid',wake:true,zoomin:true,sq:'soft',tile:'maple',conf:'mix',crownk:'gold',pack:'wood',g1:225,g2:320,grich:'mid',gflip:false,fill:'mid',edge:'auto',space:'mid',keys:'tile',bar:'auto',bhelp:99,barr:false,bmean:true,hcard:'soft',hgame:'own',hword:'own',hpz:'bright',hname:false,hcorner:'auto',cards:true,chips:1000,chday:0,...window.PUZ.defaults};
 // Dusk became the default in 2.1. Settings from before that have no dv: if they still had the old default look, they move to Dusk once.
 const newLook=o=>{if(o.taps===false)o.sn_touch??='off',o.sn_keys??='off';delete o.taps;// one switch for all touches, until 3.16
   if(!o.dv){o.dv=2;const [d]=LOOKS,c=LOOKS.find(l=>l[0]=='Classic');if(Object.keys(c[1]).every(k=>(o[k]??c[1][k])==c[1][k]))Object.assign(o,d[1]);else o.corner??='soft',o.theme??='classic'}return o};
@@ -429,6 +429,7 @@ const PAGEHTML={
       ${srow('Show what words mean','As you spell them, and after each turn',tg('bmean','Show what words mean'))}
       ${pickrow('bhelp','Help button','How often it can show you a whole word',[[0,'Off'],[3,'3 times'],[10,'10 times'],[99,'No limit']])}</div>`,
     ssec('All puzzles'),`<div class="glass set">${srow('Clock while playing','',tg('pzClock','Clock while playing'))}${srow('Share results with friends','They see your scores and times, never your answers',tg('pzShare','Share results with friends'))}</div>`,
+    ssec('Card games'),`<div class="glass set">${srow('Show poker and blackjack','On the Games page, with free credits',tg('cards','Show poker and blackjack'))}</div>`,
     ssec('Each puzzle'),`<div class="glass set">${window.PUZ.GAMES.map(g=>fold('g-'+g.id,g.name,'',window.PUZ.shown(g)?'':'Hidden',()=>`<div class="gopts">${window.PUZ.options(g).map(([k,label,note,,list])=>list?`<div class="sr col"><span>${label}${note?`<small>${note}</small>`:''}</span>${seg(k,list)}</div>`:srow(label,note,tg(k,label))).join('')}</div>`)).join('')}</div>`],
   rules:()=>[`<div class="glass set one">${pickrow('timer','Turn timer','Ticks for the last 10 seconds',[[0,'Off'],[60,'1 min'],[120,'2 min'],[180,'3 min'],[300,'5 min']])}
       ${srow('+50 bingo key','Off swaps it for a Clear key',tg('bingo','Bingo key'))}
@@ -496,7 +497,7 @@ $('vSettings').addEventListener('click',e=>{if(e.target.id=='sVer'){eggN=now()-e
   else if(b.id=='sMix'){const l=myPacks();GROUPS.forEach(([g])=>set['sn_'+g]=l[Math.random()*l.length|0][0]);feel('score',{s:24})}
   else if(b.id=='sSame'){GROUPS.forEach(([g])=>set['sn_'+g]='same');feel('score',{s:24})}
   else if(b.id=='sKeys'){const old=KB;KB={...KBDEF};toast('Keyboard put back','Undo',()=>{KB=old;saveKB();applyLook();render()})}
-  else if(b.id=='sReset'){const old=set,oldKB=KB;set={...DEF};KB={...KBDEF};toast('Settings reset','Undo',()=>{set=old;KB=oldKB;saveSet();saveKB();applyLook();render()})}
+  else if(b.id=='sReset'){const old=set,oldKB=KB;set={...DEF,...window.CARDS.fresh()};KB={...KBDEF};toast('Settings reset','Undo',()=>{set=old;KB=oldKB;saveSet();saveKB();applyLook();render()})}
   else return;
   saveSet();saveKB();applyLook();renderSettings(true)});
 $('vSettings').addEventListener('input',e=>{const s=e.target.dataset.kb;if(s){KB[s]=+e.target.value;$('o-'+s).textContent=slideVal(s);return applyLook()}const h=e.target.dataset.hue;if(h){if((set[h]/15|0)!=(e.target.value/15|0))feel('tick');set[h]=+e.target.value;return applyLook()}if(e.target.id!='hue')return;if((set.hue/15|0)!=(e.target.value/15|0))feel('tick');set.accent='custom';set.hue=+e.target.value;e.target.classList.add('on');applyLook()});
@@ -930,7 +931,7 @@ function openRules(){sheet(`<div class="rules"><p class="lead">Make words on the
   <h3>Scoring</h3><ul><li>Add the tile numbers. Blanks are 0 but can be any letter.</li><li><span class="sq dl">DL</span> doubles a letter, <span class="sq tl">TL</span> triples it. <span class="sq dw">DW</span> doubles the word, <span class="sq tw">TW</span> triples it.</li><li>Bonus squares count only on the turn a tile lands on them.</li><li><b>Bingo:</b> use all 7 tiles for an extra 50. Tap +50.</li></ul>
   <h3>Challenges and the end</h3><ul><li>Challenge a word before the next turn, using Check word. If it's not valid, the player scores 0 (fix it in History).</li><li>The game ends when the bag is empty and someone plays their last tile, or when everyone passes twice. Tap ⋯ then End game and the app does the rack maths.</li></ul>
   <h3>Tile values</h3><div>${[['1','A E I L N O R S T U'],['2','D G'],['3','B C M P'],['4','F H V W Y'],['5','K'],['8','J X'],['10','Q Z'],['0','Blank (2 in the bag)']].map(([a,b])=>`<div class="vrow"><b>${a}</b><span>${b}</span></div>`).join('')}</div></div>`,{title:'How to play and score'})}
-function openAbout(){sheet(`<div class="about"><p><b>${APP} ${VERSION}</b>. A score keeper and board game for Scrabble nights with friends, with daily puzzles.</p>
+function openAbout(){sheet(`<div class="about"><p><b>${APP} ${VERSION}</b>. A score keeper and board game for Scrabble nights with friends, with daily puzzles and card games.</p>
   <p><b>Privacy.</b> No ads and no tracking. You don't need an account, and without one your games and players stay on your phone.</p>
   <p>If you <b>sign in</b>, your games, player names, puzzle progress and settings are saved online so your other phones can have them, along with your username and email address. Your password is stored scrambled, so nobody can read it. If you use Google or Discord, your name and account number there are saved instead. They are stored with Neon, and the site runs on Vercel. Other Sqigglers can't see them, apart from your username: anyone signed in can find it by searching, so friends can add you. Whoever runs Sqiggle could see all of it. If you <b>add a friend</b>, the two of you can see each other's username, picture, level, play style, stats and awards, but not your games or the people you play with. You also see how each other did on the daily puzzles: the score, the time and whether it was solved, never the answers. You can switch that off under Games in Settings. Someone you ask sees your username, picture and level. Friends also see when you have Sqiggle open, unless you turn <b>Online status</b> off in Settings. If you <b>play a friend online</b>, that game is kept online too, and everyone in it sees its board, words and scores, and each other's username, picture and level, but never each other's tiles. <b>Delete account</b> in Settings removes all of it at once.</p>
   <p>If you turn on <b>notifications</b>, they are sent through OneSignal, which gets an id for your phone, its model, language and time zone, the version of the app, and the words of each notification, such as a friend's username and the word they played. It isn't told your name or email address. Nothing goes to OneSignal unless you turn them on.</p>
