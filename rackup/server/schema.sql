@@ -142,3 +142,25 @@ create table if not exists puzzles (
 );
 create index if not exists puzzles_rev on puzzles (user_id, rev);
 create index if not exists puzzles_day on puzzles (user_id, day);
+-- Poker tables for friends (3.44). The deck and everyone's cards are in state, which never leaves the server whole.
+create table if not exists tables (
+  id uuid primary key default gen_random_uuid(),
+  people uuid[] not null,          -- who sits there
+  asked uuid[] not null default '{}', -- who may join
+  state jsonb not null,            -- see server/poker.js and web/deck.js
+  created timestamptz not null default now(),
+  updated timestamptz not null default now()
+);
+create index if not exists tables_people on tables using gin (people);
+create index if not exists tables_asked on tables using gin (asked);
+-- Credits on their way to or from someone's app: what they brought to a table, and what they left with.
+create table if not exists chips (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references users on delete cascade,
+  n bigint not null,
+  phone text,                      -- the sign-in that counts it
+  at timestamptz not null default now()
+);
+create index if not exists chips_user on chips (user_id);
+-- True once this person's app has said that it knows poker with friends.
+alter table users add column if not exists poker boolean not null default false;

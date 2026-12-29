@@ -59,7 +59,7 @@ async function flip(k,v=!on(k)){if(cant())return;S[k]=v;S.asked=true;keep();feel
 
 /* ---------- opening one ---------- */
 function open(what){const [k,id]=String(what).split(':');K.closeSheets();
-  if(k=='match'&&/^[\w-]{36}$/.test(id))window.ONLINE.openLater(id);else if(k=='friends')window.YOU.openFriends();else if(k=='puzzles')window.RU.show('puzzles');
+  if(k=='match'&&/^[\w-]{36}$/.test(id))window.ONLINE.openLater(id);else if(k=='poker'&&/^[\w-]{36}$/.test(id))window.TABLES.open();else if(k=='friends')window.YOU.openFriends();else if(k=='puzzles')window.RU.show('puzzles');
   else if(k=='play'&&/^[\w.]{3,20}$/.test(id)){window.RU.show('home');window.NUDGE.play(id)}else if(k=='update'&&canUpdate){window.RU.show('home');K.openUpdate()}}
 function look(){const n=A?.pushOpened?.();if(n)return open(n);
   const m=/^#open=([\w:.-]{1,60})$/.exec(location.hash);if(m){history.replaceState?.(null,'',location.pathname+location.search);open(m[1])}}

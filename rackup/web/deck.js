@@ -101,8 +101,9 @@ function step(T){if(T.over||T.turn>=0)return;
   T.street++;T.seats.forEach(s=>{s.bet=0;s.acted=false;if(!s.fold&&s.stack)s.say=''});T.cur=0;T.min=T.bb;T.raises=0;
   for(let i=0;i<(T.street==1?3:1);i++)T.board.push(T.deck.pop());pass(T,T.btn)}
 // Shares out what everyone put in. Someone who is all in can only win as much from each player as they put in themselves.
+// Only someone who left the table can have folded with the highest bet, and what they put in stays.
 function finish(T){const l=inHand(T),shown=l.length>1,won=T.seats.map(()=>0),puts=T.seats.map(s=>s.put).sort((a,b)=>b-a);let back=0;
-  const top=T.seats.find(s=>s.put==puts[0]);if(puts[0]>puts[1]){back=puts[0]-puts[1];top.put-=back;top.stack+=back}
+  const top=T.seats.find(s=>s.put==puts[0]&&!s.fold);if(top&&puts[0]>puts[1]){back=puts[0]-puts[1];top.put-=back;top.stack+=back}
   const total=pot(T),val=T.seats.map(s=>s.fold||!shown?0:best([...s.c,...T.board]));
   let from=0;for(const cap of [...new Set(l.map(s=>s.put))].sort((a,b)=>a-b)){const last=cap==Math.max(...l.map(s=>s.put)),part=T.seats.reduce((t,s)=>t+Math.max(0,Math.min(s.put,last?Infinity:cap)-from),0);
     const can=T.seats.map((s,i)=>i).filter(i=>!T.seats[i].fold&&T.seats[i].put>=cap),b=Math.max(...can.map(i=>val[i])),w=can.filter(i=>val[i]==b).sort((x,y)=>(x-T.btn-1+9*T.seats.length)%T.seats.length-(y-T.btn-1+9*T.seats.length)%T.seats.length);

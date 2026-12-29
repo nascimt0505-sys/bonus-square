@@ -5,6 +5,7 @@ import pg from 'pg';
 import nodemailer from 'nodemailer';
 import { attachDatabasePool } from '@vercel/functions';
 import onlineGames from './matches.js';
+import cardTables from './poker.js';
 import notifications from './push.js';
 
 const env = process.env;
@@ -297,13 +298,13 @@ const peek = c => c && { c: c.c, e: c.e, a: c.a, t: c.t, xp: c.xp };
 async function friendList(user, body) {
   await limit('fr:' + user.id, 600, 3600);
   if (body.card) await saveCard(user, body.card);
-  const rows = await q(`select f.id,f.accepted,f.asker=$1 as mine,u.username,u.card,u.many,
+  const rows = await q(`select f.id,f.accepted,f.asker=$1 as mine,u.username,u.card,u.many,u.poker,
       (select extract(epoch from n.at)*1000 from nudges n where n.from_id=u.id and n.to_id=$1 and n.game is null and n.at>now()-interval '3 days'
         and not exists (select 1 from matches m where m.created>n.at and u.id in (m.p0,m.p1,m.p2,m.p3) and $1 in (m.p0,m.p1,m.p2,m.p3))) as nudge
     from friends f join users u on u.id=case when f.asker=$1 then f.asked else f.asker end
     where $1 in (f.asker,f.asked) and u.username is not null order by lower(u.username)`, [user.id]);
   // The full card is for friends only. Someone who asks shows their picture and level. Someone who was asked shows nothing yet.
-  return { friends: rows.filter(r => r.accepted).map(r => ({ id: r.id, username: r.username, card: r.card, many: r.many, ...(r.nudge ? { nudge: Math.round(r.nudge) } : {}) })),
+  return { friends: rows.filter(r => r.accepted).map(r => ({ id: r.id, username: r.username, card: r.card, many: r.many, poker: r.poker, ...(r.nudge ? { nudge: Math.round(r.nudge) } : {}) })),
     asks: rows.filter(r => !r.accepted && !r.mine).map(r => ({ id: r.id, username: r.username, card: peek(r.card) })),
     sent: rows.filter(r => !r.accepted && r.mine).map(r => ({ id: r.id, username: r.username })) };
 }
@@ -388,13 +389,15 @@ async function online(user, body) {
   if (body.away === true) { await q('update users set seen=null where id=$1', [user.id]); return { ok: true }; }
   const set = typeof body.hide === 'boolean' ? body.hide : null;
   const [me] = await q(`update users set hide_online=coalesce($2,hide_online), seen=case when coalesce($2,hide_online) then null else now() end where id=$1 returning hide_online as hide`, [user.id, set]);
-  if (me.hide) return { hide: true, online: [] };
+  const asks = await poker.asks(user); // friends waiting at a poker table
+  if (me.hide) return { hide: true, online: [], asks };
   const rows = await q(`select f.id from friends f join users u on u.id=case when f.asker=$1 then f.asked else f.asker end
     where $1 in (f.asker,f.asked) and f.accepted and not u.hide_online and u.seen>now()-interval '150 seconds'`, [user.id]);
-  return { hide: false, online: rows.map(r => r.id) };
+  return { hide: false, online: rows.map(r => r.id), asks };
 }
 
 const games = onlineGames({ q, tx, need, limit, peek, tell: push.tell });
+const poker = cardTables({ q, tx, need, limit, peek, tell: push.tell });
 
 async function deleteAccount(user) {
   const [u] = await q('delete from users where id=$1 returning email', [user.id]);
@@ -414,7 +417,7 @@ async function route(req) {
   if (path.join('/') === 'status') { const on = p => !!(env.DATABASE_URL && p.id() && p.secret()); return { password: !!env.DATABASE_URL, email: !!(env.DATABASE_URL && canMail()), google: on(PROVIDERS.google), discord: on(PROVIDERS.discord) }; }
   need(env.DATABASE_URL, 'not_ready', 503);
   // Runs once a day (see build.sh) to clear out expired sign-ins and codes, and to announce the day's puzzles.
-  if (at === 'GET alive') { await sweep(); await games.sweep(); await trimPuzzles(); push.daily(); return { ok: true }; }
+  if (at === 'GET alive') { await sweep(); await games.sweep(); await poker.sweep(); await trimPuzzles(); push.daily(); return { ok: true }; }
   if (at === 'POST auth/signup') return signUp(req, await readBody(req));
   if (at === 'POST auth/password') return signIn(req, await readBody(req));
   if (at === 'POST auth/email') return emailStart(req, await readBody(req));
@@ -433,6 +436,9 @@ async function route(req) {
   if (at === 'POST match') { const u = await whoIs(req); return games.list(u, await readBody(req)); }
   if (at === 'POST match/new') { const u = await whoIs(req); return games.create(u, await readBody(req)); }
   if (at === 'POST match/play') { const u = await whoIs(req); return games.play(u, await readBody(req)); }
+  if (at === 'POST table') { const u = await whoIs(req); return poker.list(u, await readBody(req)); }
+  if (at === 'POST table/new') { const u = await whoIs(req); return poker.create(u, await readBody(req)); }
+  if (at === 'POST table/play') { const u = await whoIs(req); return poker.play(u, await readBody(req)); }
   if (at === 'POST nudge') { const u = await whoIs(req); return nudge(u, await readBody(req)); }
   if (at === 'POST push') { const u = await whoIs(req); return push.save(u, await readBody(req)); }
   if (at === 'POST card') { const u = await whoIs(req); await limit('card:' + u.id, 600, 3600); await saveCard(u, (await readBody(req)).card); return { ok: true }; }

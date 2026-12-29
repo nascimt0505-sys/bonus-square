@@ -2,7 +2,7 @@
    To rename the app, change APP here, the two names in index.html, manifest.webmanifest and android strings.xml. */
 (function(){
 'use strict';
-const APP='Sqiggle',VERSION='3.43';
+const APP='Sqiggle',VERSION='3.44';
 const WEB_URL='https://sqiggle.vercel.app/',OLD_HOST='rack-up-friends.vercel.app',PAST_HOSTS=['scrabbler-app.vercel.app','playsquiggle.vercel.app','sqiggler.vercel.app'];  // used in invites sent from the Android app
 const MIN_PLAYERS=2,MAX_PLAYERS=4;
 const $=id=>document.getElementById(id);
@@ -268,7 +268,7 @@ function renderHome(){
   if(!cur&&!guest)add(`<button type="button" class="h-game" data-new><span class="h-top"><b>New game</b><span class="h-add">${ico('plus')}</span></span><span class="note">Keep score for your board, or play right here.</span></button>`);
   const onl=window.ONLINE?.home();if(onl)add(onl);
   const asks=window.YOU?.asks();if(asks)add(asks);
-  const nudged=window.NUDGE?.home();if(nudged)add(nudged);
+  const nudged=window.NUDGE?.home();if(nudged)add(nudged);const seat=window.TABLES?.home();if(seat)add(seat);
   block('h-b');
   if(z.list.length){add(`<div class="sec h-sec"><span>Today’s puzzles</span><button type="button" class="link" data-tabgo="puzzles">${z.left?z.left+' left':'All done'}</button></div>`);
     add(`<div class="h-pz">${z.list.map(g=>`<button type="button" data-puz="${g.id}" class="${g.done?'done':''}" style="--pc:${g.c}" aria-label="${g.name}${g.done?', done':''}">${g.icon}<span>${g.name}</span>${g.done?ico('tick'):''}</button>`).join('')}</div>`)}

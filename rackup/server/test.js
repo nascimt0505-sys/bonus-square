@@ -369,3 +369,56 @@ test('nudges: friends only, not too soon, not too often, and gone once you play'
   assert.equal((await post('friends', {}, b)).friends[0].nudge, undefined);
   await post('push', { sub: S2, turn: true, friend: true, nudge: false }, b); await old(); assert.equal((await post('nudge', { id }, a)).ok, true); assert.deepEqual(await next(), []);
 });
+test('poker tables: friends only, nobody sees another hand, and no credit appears or vanishes', async () => {
+  const mk = async n => (await post('auth/signup', { email: n + '@x.co', username: n, password: 'hunter22x' })).token;
+  const names = ['t_a', 't_b', 't_c', 't_d'], tok = {}; for (const n of names) tok[n] = await mk(n); const [a, b, c, d] = names.map(n => tok[n]);
+  for (const n of ['t_b', 't_c']) { await post('friends/add', { username: n }, a); await post('friends/add', { username: 't_a' }, tok[n]); }
+  const open = (o, t = a) => post('table/new', { stake: 0, size: 6, fill: true, buy: 500, who: ['t_b', 't_c'], ...o }, t), go = (id, o, t) => post('table/play', { id, ...o }, t);
+  const state = async id => (await sql.query('select state from scrabbler.tables where id=$1', [id])).rows[0]?.state, put = (id, s) => sql.query('update scrabbler.tables set state=$2 where id=$1', [id, JSON.stringify(s)]);
+  const hurry = id => sql.query(`update scrabbler.tables set state=jsonb_set(state,'{due}',to_jsonb(floor(extract(epoch from clock_timestamp())*1000)-1)) where id=$1 and state->>'due' is not null`, [id]);
+  assert.equal((await open()).error, 'old_app'); for (const n of names) await post('table', {}, tok[n]);
+  assert.equal((await open({ who: ['t_d'] })).error, 'not_friends'); assert.equal((await open({ buy: 501 })).status, 400); assert.equal((await open({ stake: 1, buy: 100 })).status, 400); assert.equal((await post('table', {})).status, 401);
+  // Computer players fill the table, and give up their chairs to friends who come
+  pushed = []; let r = await open(), id = r.table.id; assert.deepEqual(r.owed.map(x => x.n), [-500]); assert.equal(r.table.T.seats.length, 6); assert.equal(r.table.T.seats.filter(s => s.hum).length, 1);
+  assert.equal((await open()).error, 'busy'); assert.deepEqual((await post('table', {}, b)).asks.map(x => [x.id, x.bb, x.buy, x.who]), [[id, 10, 500, ['t_a']]]); assert.equal((await post('online', {}, b)).asks.length, 1);
+  assert.equal((await post('table', { id }, b)).error, 'gone'); assert.equal((await go(id, { do: 'join', buy: 500 }, d)).error, 'gone'); assert.equal((await go(id, { do: 'fold', k: 0 }, b)).error, 'gone');
+  // The same line of credits comes until this phone says it has it, and never to another phone of theirs
+  const a2 = (await post('auth/password', { login: 't_a', password: 'hunter22x' })).token; assert.deepEqual((await post('table', {}, a2)).owed, []); let l = await post('table', {}, a); assert.deepEqual([l.mine, l.owed.length], [id, 1]);
+  assert.equal((await post('table', { got: l.owed.map(x => x.id) }, a)).owed.length, 0);
+  r = await go(id, { do: 'start' }, a); assert.equal(r.table.T.n, 1);
+  r = await go(id, { do: 'join', buy: 500 }, b); assert.equal(r.table.T.seats.length, 6); assert.ok(r.table.T.seats[r.table.me].fold); assert.equal((await post('table', {}, b)).asks.length, 0);
+  // Several people play at once. purse is what each has outside the table.
+  const purse = { t_a: -500, t_b: 0, t_c: 0 }, got = {}, cash = (n, r) => { const now = (r.owed || []).filter(x => !(got[n] ||= new Set()).has(x.id)); now.forEach(x => { got[n].add(x.id); purse[n] += x.n; }); };
+  cash('t_b', r); r = await go(id, { do: 'join', buy: 100 }, c); cash('t_c', r);
+  let hands = 0, shown = 0;
+  const watch = async (n, v, real) => { const T = v.T, me = v.me; assert.equal(T.seats[me].name, n); assert.ok(!('deck' in T)); assert.ok(!/-4[0-9a-f]{3}-/.test(JSON.stringify(T))); // no ids of people
+    T.seats.forEach((s, i) => { if (i !== me && s.c.some(x => x !== null)) { assert.ok(T.over?.shown && !s.fold); shown++; } }); };
+  const round = async (id, who, moves) => { for (let k = 0; k < moves; k++) { await hurry(id); const vs = await Promise.all(who.map(n => post('table', { id }, tok[n]))); 
+    for (const [i, v] of vs.entries()) { if (!v.table) continue; cash(who[i], v); await watch(who[i], v.table); hands = Math.max(hands, v.table.T.n); const T = v.table.T;
+      if (T.over && T.seats[v.table.me].stack < T.bb) cash(who[i], await go(id, { do: 'more', buy: T.buy }, tok[who[i]]));
+      if (T.turn === v.table.me) { const o = { do: ['call', 'call', 'fold', 'raise'][k % 4], k: T.k, to: T.cur + T.min * 2 }; const x = await Promise.all([go(id, o, tok[who[i]]), go(id, o, tok[who[i]])]); for (const y of x) { assert.ok(y.table || ['moved', 'bad_request'].includes(y.error), y.error); cash(who[i], y); } assert.ok(x.filter(y => y.table).length < 2); } } } };
+  await round(id, ['t_a', 't_b', 't_c'], 220); assert.ok(hands > 4, hands + ' hands'); assert.ok(shown > 0);
+  // Out of turn, and with a stale count
+  let T = (await post('table', { id }, a)).table.T; const s0 = await state(id); if (s0.turn >= 0 && s0.seats[s0.turn].id) { const n = s0.seats[s0.turn].name; assert.equal((await go(id, { do: 'fold', k: s0.k }, tok[names.slice(0, 3).find(x => x !== n)])).error, 'moved'); assert.equal((await go(id, { do: 'fold', k: s0.k - 1 }, tok[n])).error, 'moved'); }
+  // Leaving pays out what is left on the table; the last one to go closes it
+  for (const n of ['t_a', 't_b', 't_c']) { const s = (await state(id)).seats.find(s => s.name === n), was = purse[n]; r = await go(id, { do: 'leave' }, tok[n]); assert.equal(r.table, null); cash(n, r); assert.equal(purse[n] - was, s.stack); }
+  assert.equal(await state(id), undefined); assert.equal((await post('table', { id }, a)).error, 'gone');
+  // Without computer players: people's credits only move between them, whatever they do
+  for (const n of names) purse[n] = 0; r = await open({ fill: false, size: 3 }); id = r.table.id; cash('t_a', r); assert.equal(r.table.T.seats.length, 1); assert.equal((await go(id, { do: 'start' }, a)).error, 'alone');
+  cash('t_b', await go(id, { do: 'join', buy: 500 }, b)); cash('t_c', await go(id, { do: 'join', buy: 500 }, c)); await go(id, { do: 'start' }, b);
+  const total = async () => { const s = await state(id); return names.reduce((t, n) => t + (purse[n] || 0), 0) + s.seats.reduce((t, x) => t + x.stack + (s.over ? 0 : x.put), 0); };
+  for (let k = 0; k < 12; k++) { await round(id, ['t_a', 't_b', 't_c'], 12); assert.equal(await total(), 0); }
+  // Someone walks out in the middle of a hand: their bet stays in the pot
+  for (let k = 0; k < 60; k++) { const s = await state(id); if (!s.over && s.seats.every(x => x.put > 0 && !x.fold)) break; await round(id, ['t_a', 't_b', 't_c'], 1); }
+  cash('t_a', await go(id, { do: 'leave' }, a)); await hurry(id); await round(id, ['t_b', 't_c'], 40); assert.equal(await total(), 0);
+  // A person who does nothing twice sits out, and the table stands still when nobody looks
+  let s = await state(id); for (const x of s.seats) x.stack = Math.max(x.stack, 100); await put(id, s);
+  for (let k = 0; k < 30; k++) { await hurry(id); await post('table', { id }, b); await post('table', { id }, c); } s = await state(id); assert.ok(s.seats.some(x => x.away)); assert.equal(s.wait, 1); assert.equal(s.due, null);
+  for (const t of [b, c]) await go(id, { do: 'back' }, t); assert.ok((await state(id)).due); await hurry(id); const n0 = (await post('table', { id }, b)).table.T.n; assert.equal(n0, s.n + 1);
+  // Nobody asked for minutes: whoever's turn it is still has their time
+  s = await state(id); s.due -= 6e5; s.seats.forEach(x => x.seen -= 1e5); await put(id, s); r = await post('table', { id }, b); assert.equal(r.table.T.turn, s.turn); assert.equal(r.table.T.over, null); assert.ok(r.table.left > 1000);
+  // Tables nobody comes back to are paid out
+  await sql.query(`update scrabbler.tables set updated=now()-interval '2 days'`); assert.equal((await fetch(origin + '/api/alive')).status, 200); assert.equal(await state(id), undefined); assert.ok((await post('table', {}, b)).owed.some(x => x.n > 0));
+  // No thanks
+  r = await open({ who: ['t_b'] }); id = r.table.id; assert.equal((await go(id, { do: 'no' }, b)).asks.length, 0); await go(id, { do: 'invite', who: ['t_b'] }, a); assert.equal((await post('table', {}, b)).asks.length, 1); await go(id, { do: 'leave' }, a); assert.equal((await post('table', {}, b)).asks.length, 0);
+});

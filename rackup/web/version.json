@@ -1,10 +1,10 @@
 {
- "code": 63,
- "name": "3.43",
- "size": 6019840,
- "sha256": "455a132057515da8dc1f1269eaacd7b0e850ed5df12cdf49be8e6cad80d7cfc6",
+ "code": 64,
+ "name": "3.44",
+ "size": 6026634,
+ "sha256": "c1a9c0f7c11cf96b2df1a3fa71a0a4669006c01c83c984f2850ce1197af40674",
  "notes": [
-  "Poker with a full table: choose four, six or nine players, each with their own way of playing",
-  "Play faster, or check or fold before your turn"
+  "Play poker online with your friends: open a table, invite them, and fill the empty seats with computer players",
+  "Find it on the Games page, under Poker"
  ]
 }
