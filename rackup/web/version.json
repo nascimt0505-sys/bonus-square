@@ -1,10 +1,10 @@
 {
- "code": 61,
- "name": "3.41",
- "size": 5999861,
- "sha256": "c820601b61ef0cd7ad1b6ed85fa08fef8a419f7c68f35d85f40d46f90f62d953",
+ "code": 62,
+ "name": "3.42",
+ "size": 6015860,
+ "sha256": "af698b7c49e084babc66a1ba27c0b2bdf4db2f4685ad56021a7afe657557de2e",
  "notes": [
-  "Stuck in Petals? The new Help button picks a word you haven't found and shows you one letter at a time",
-  "Use Help as often as you like, words you find with it still count"
+  "Card games: play poker against Pip, Robin and Max, or blackjack against the dealer. They are on the Games page",
+  "You start with 1,000 free credits and get more every day and for solving the day's puzzles"
  ]
 }
