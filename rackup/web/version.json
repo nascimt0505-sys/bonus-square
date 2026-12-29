@@ -1,10 +1,10 @@
 {
- "code": 66,
- "name": "3.46",
- "size": 6034207,
- "sha256": "7fcdd7313a5caa132c583f5ee0a81aac003ffc321dd929ee8f7ec62318479e37",
+ "code": 67,
+ "name": "3.47",
+ "size": 6035235,
+ "sha256": "c05e9860fce490a92a95e8a510401a7312618602d176b1da9d77152a7166c0bf",
  "notes": [
-  "Unlock card backs, cards, tables and win effects with your credits, or by winning at poker",
-  "Blackjack has the new look too, and both games look right in light mode"
+  "In poker, swipe your cards up to fold",
+  "Let go early and they come back"
  ]
 }
