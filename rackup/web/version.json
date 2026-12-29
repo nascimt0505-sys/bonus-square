@@ -1,10 +1,10 @@
 {
- "code": 69,
- "name": "3.49",
- "size": 6043841,
- "sha256": "dff57ced6499e1a6e0453343f58942e61dd21b25bb760e46da9d30b6033f73ff",
+ "code": 70,
+ "name": "3.50",
+ "size": 6043709,
+ "sha256": "7d8825fe8863b81c3074d131fd6486b2abda37de187a696bfe7f9a793ec16ce5",
  "notes": [
-  "Poker comes alive: flying cards and chips, big all-ins and wins, and vibrations to match",
-  "Poker is a bit slower and fills the whole screen. Blackjack is gone"
+  "Word Trails: the lines never cross each other any more",
+  "The words are the same, so puzzles you started keep their progress"
  ]
 }
