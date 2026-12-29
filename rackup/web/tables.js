@@ -64,7 +64,7 @@ function lobby(){const a=me(),top=U.purse()+U.against(),fs=a?.username&&window.Y
   if(!fs.length)return top+cards+box('Add a friend first','Send them your invite link. Once they accept, you can play here.','onFriends','Add a friend');
   F.who=F.who.filter(u=>fs.some(f=>f.username==u));const n=brings(F.stake);
   return `${top}${cards}${people('ask',fs,u=>F.who.includes(u),'Coming along')}
-    <div class="pk-o"><span>Seats</span>${seg('size',U.SIZES.map(n=>[n,n]),F.size)}</div><div class="pk-o"><span>Bring</span>${seg('bring',U.STAKES.map((s,i)=>[i,num(s[2])]),F.stake)}</div>
+    <div class="pk-o"><span>Bring</span>${seg('bring',U.STAKES.map((s,i)=>[i,num(s[2])]),F.stake)}</div>
     <div class="pk-o"><span>Computer players in empty seats</span><button type="button" class="tg" role="switch" data-c="fill" aria-checked="${F.fill}" aria-label="Computer players in empty seats"></button></div>`}
 function html(){if(!L?.id)return `<div class="pk-0">${lobby()}</div>`;if(!N)return '<p class="note" style="text-align:center">Going to your table…</p>';
   const T=N.T,my=T.seats[N.me],hum=T.seats.filter(s=>s.hum).length,sit=my.away&&(my.fold||T.over);
@@ -74,22 +74,22 @@ function html(){if(!L?.id)return `<div class="pk-0">${lobby()}</div>`;if(!N)retu
 function bar(){const b=$('pkBar');if(b&&N?.left!=null){b.style.animationDuration=N.turn+'ms';b.style.animationDelay=-(N.turn-Math.max(0,at+N.left-now()))+'ms'}}
 function pad(){setTimeout(bar);const wait=off(!sending);
   if(!L?.id){if(!me()?.username||!window.YOU?.friends()?.length)return '';const n=brings(F.stake);return n?btn('open',F.who.length?`Open the table, bring ${num(n)}`:'Pick a friend','big pri',off(F.who.length&&!sending)):U.chips()<U.LEAST?U.broke():btn('open',`You need ${num(U.STAKES[F.stake][2])} credits`,'big pri',' disabled')}
-  if(!N)return '';const T=N.T,my=T.seats[N.me],row=b=>`<div class="cd-3">${btn('leave','Leave','glass',wait)}${btn('ask','Invite')}${b}</div>`;
+  if(!N)return '';const T=N.T,my=T.seats[N.me],two=(a,b)=>`<div class="cd-2 l">${a}${b}</div>`;
   if(T.turn==N.me&&!T.over)return `<div${sending?' class="off" inert':''}>${U.turnPad(T)}</div>`;
-  if(!T.n)return row(btn('start','Deal','pri',off(T.seats.length>1&&!sending)));
-  if(my.away)return row(btn('back',"I'm back",'pri',wait));
-  if(my.stack<T.bb&&(T.over||my.fold)){const n=brings(stakeOf(T.bb));return row(btn('more',n?`Bring ${num(n)}`:'Out of credits','pri',off(n&&!sending)))}
-  if(T.over||my.fold)return row(btn('x',N.wait?'Waiting':'Next hand','glass',' disabled'));
-  return row(btn('auto','Check or fold','glass',` aria-pressed="${!!auto}"${off(my.stack)}`))}
+  if(!T.n)return two(btn('ask','Invite'),btn('start','Deal','pri',off(T.seats.length>1&&!sending)));
+  if(my.away)return two(btn('leave','Leave','glass',wait),btn('back',"I'm back",'pri',wait));
+  if(my.stack<T.bb&&(T.over||my.fold)){const n=brings(stakeOf(T.bb));return two(btn('leave','Leave','glass',wait),btn('more',n?`Bring ${num(n)}`:'Out of credits','pri',off(n&&!sending)))}
+  if(T.over||my.fold)return U.wide('x',T.over?N.wait?'Waiting for players':'Next hand':'Folded',false);
+  return U.dimPad(T,N.me)}
 
 /* ---------- taps ---------- */
 function press(k){
-  if(k.startsWith('size'))F.size=+k.slice(4);else if(k.startsWith('bring'))F.stake=+k.slice(5);else if(k=='fill'){F.fill=!F.fill;return feel(F.fill?'on':'off')}
+  if(k.startsWith('bring'))F.stake=+k.slice(5);else if(k=='fill'){F.fill=!F.fill;return feel(F.fill?'on':'off')}
   else if(k=='open'){const buy=brings(F.stake);if(!buy||!F.who.length)return;feel('start');return void send('table/new',{stake:F.stake,size:F.size,fill:F.fill,buy,who:F.who},()=>{F.who=[];U.clear()})}
   else if(k.startsWith('join')){const x=asks.find(a=>a.id==k.slice(4)),buy=x&&brings(stakeOf(x.bb));if(!buy)return;feel('start');return void send('table/play',{id:x.id,do:'join',buy},r=>{asks=asks.filter(a=>a!=x);if(!r.table){oops(why('gone'))}})}
   else if(k.startsWith('no')){const id=k.slice(2);asks=asks.filter(a=>a.id!=id);feel('close');api('table/play',{id,do:'no'}).catch(()=>{});K.homeAgain();return}
   else if(k=='ask'&&N)return invite();
-  else if(k.startsWith('ask')){const u=k.slice(3),i=F.who.indexOf(u);if(i>=0)F.who.splice(i,1);else if(F.who.length<8)F.who.push(u)}
+  else if(k.startsWith('ask')){const u=k.slice(3),i=F.who.indexOf(u);if(i>=0)F.who.splice(i,1);else if(F.who.length<F.size-1)F.who.push(u);else toast('A table has six seats')}
   else if(!N)return;
   else if(k.startsWith('who')){const s=N.T.seats[+k.slice(3)];if(!s.hum&&!s.gone)U.who(s);return}
   else if(k=='auto'){auto=auto?0:1;return feel(auto?'on':'off')}
@@ -105,7 +105,7 @@ function invite(){const at=N.T.seats.filter(s=>s.hum).map(s=>s.name),fs=(window.
 /* ---------- the rest of the app ---------- */
 function open(){U.switchTo('net');window.CARDS.open('pk')}
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-table]');if(!b)return;if(b.dataset.table=='open'){feel('open');open()}else press('no'+b.dataset.table)});
-window.TABLES={html,pad,press,act,open,get T(){return L?.id&&N?N.T:null},get me(){return N?.me??-1},
+window.TABLES={html,pad,press,act,open,get T(){return L?.id&&N?N.T:null},get me(){return N?.me??-1},get auto(){return auto},
   // The page was opened, or left.
   look(){if(!L)load();if(!me())return;busy=false;looked=false;window.YOU?.fresh();refresh()},quiet(){clearTimeout(timer);auto=0},
   friends(){if(!L?.id)draw()},// the list of friends is new

@@ -1,10 +1,10 @@
 {
- "code": 67,
- "name": "3.47",
- "size": 6035235,
- "sha256": "c05e9860fce490a92a95e8a510401a7312618602d176b1da9d77152a7166c0bf",
+ "code": 68,
+ "name": "3.48",
+ "size": 6037007,
+ "sha256": "9bb7a9b26b5a3a791f07af13063ce94b193118fe1d2781a7765d1faa93e55d71",
  "notes": [
-  "In poker, swipe your cards up to fold",
-  "Let go early and they come back"
+  "Every poker table now has 6 players",
+  "See what everyone does over their face, and which cards won the hand"
  ]
 }
