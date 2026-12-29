@@ -1,10 +1,10 @@
 {
- "code": 65,
- "name": "3.45",
- "size": 6029014,
- "sha256": "274b394ba78bf4843fabe043ede333b53db7390b01758989ff3d96d9553e577e",
+ "code": 66,
+ "name": "3.46",
+ "size": 6034207,
+ "sha256": "7fcdd7313a5caa132c583f5ee0a81aac003ffc321dd929ee8f7ec62318479e37",
  "notes": [
-  "Poker has a new look, with dark cards and a calmer table",
-  "Tap the box next to your cards to see your chance of winning"
+  "Unlock card backs, cards, tables and win effects with your credits, or by winning at poker",
+  "Blackjack has the new look too, and both games look right in light mode"
  ]
 }

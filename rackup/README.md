@@ -37,6 +37,8 @@ Poker with friends is `web/tables.js` and `server/poker.js`. The server runs the
 
 They are played with free credits, which can't be bought, sold or cashed out; keep it that way. Everyone starts with 1,000, and gets 500 a day, 100 for each of the day's puzzles they solve, and 200 whenever they run out. Credits are the setting `chips` (and `chday`, the last day the daily ones were taken), so they follow an account like other settings. The open tables (`ru-cards`) stay on the phone. A bet leaves the credits when it is made, so closing the app never gives it back. Settings > Games can hide both games.
 
+Credits are spent on looks: card backs, card faces, tables and what happens when you win a hand. They are all in `web/decks.js`, with a price or what earns them, and the page that unlocks them. What someone unlocked, what is in use and how many hands they won are the settings `ckown`, `ck` and `ckn`. Add new looks at the end of a list and never rename an id. While a card game is open, `<html data-felt>` gives the page the colours of the table, over the app's own theme.
+
 ## The You page
 
 `web/engine.js` holds the board game's rules, scoring and move finder (no page code, so it runs in Node too), and `web/board.js` draws the board and takes turns. A game played in the app is an ordinary saved game with an extra part, `g.B`. The bonus square layout is our own. Games against the computer are kept but left out of stats. `web/levels.js` grades every word in `words.js` with 2 bits (0 rare, 1 known, 2 everyday, 3 never played by the computer); it has to be made again if `words.js` changes.

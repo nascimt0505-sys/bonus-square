@@ -38,7 +38,7 @@ function take(V){const old=N,T=V.T,o=old?.id==V.id?old.T:null;if(o&&T.k<o.k)retu
   const my=T.turn==V.me,same=o&&JSON.stringify([o,old.wait])==JSON.stringify([T,V.wait]);
   if(!my)U.calm();if(same)return bar();
   if(o){if(o.n!=T.n){auto=0;feel('lay',{n:4})}
-    else if(T.over&&!o.over){const w=T.over.won[V.me];feel(w?w>=T.bb*20?'big':'found':'pass',5);if(w&&T.over.shown&&D.kind(T.over.val[V.me])>5)K.confetti(['#ffc93d','#ffffff','#a98bff'])}
+    else if(T.over&&!o.over){const w=T.over.won[V.me];feel(w?w>=T.bb*20?'big':'found':'pass',5);window.DECKS.won(w,T.over.shown?D.kind(T.over.val[V.me]):0,T.over.shown&&D.kind(T.over.val[V.me])>5)}
     else if(T.board.length>o.board.length)feel('lay',{n:T.board.length-o.board.length});
     else{const i=T.seats.findIndex((s,i)=>i!=V.me&&s.say&&s.say!=o.seats[i]?.say);if(i>=0)U.sayMove(T,i)}
     T.seats.forEach(s=>{if(s.hum&&s.name!=T.seats[V.me].name&&!o.seats.some(x=>x.name==s.name))toast(`${s.name} sat down`)});
