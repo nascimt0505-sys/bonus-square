@@ -67,12 +67,15 @@ function played(n){const g=S().ckn={...got()};g.n=(g.n||0)+1;if(n){g.x=(g.x||0)+
 function won(n,kind){if(!n)return;const open=()=>['b','f','t','w'].flatMap(k=>L[k].filter(x=>earned(x)&&has(k,x))),was=open(),g=S().ckn={...got()};g.w=(g.w||0)+1;if(kind>(g.k||0))g.k=kind;K().saveSet();
   const x=open().find(x=>!was.includes(x)),w=now('w')[3];if(x||w)window.CARDFX.after(()=>{if(x)K().toast(`Unlocked: ${x[1]}`,'Look',()=>shop(TABS.find(([k])=>L[k].includes(x))[0],x));if(w)K().confetti(w.split(','))})}
 
+// Something with a price that isn't unlocked yet, as a present. Nothing when everything is.
+function gift(){const l=['b','f','t','w'].flatMap(k=>L[k].filter(x=>x[2]&&!earned(x)&&!has(k,x)).map(x=>[k,x]));if(!l.length)return null;const [k,x]=l[window.DECK.int(l.length)];S().ckown=[...(S().ckown||[]),id(k,x)];K().saveSet();return Object.assign([...x],{tab:k})}
+
 /* ---------- unlocking ---------- */
 const face=(c,cls='')=>`<span class="cd u${c%4} ${cls}"><b>${['A','K','Q','7'][c%4]}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${window.CARDS.PIP[c%4]}"/></svg></span>`;
 // A small piece of the table, as it will look.
 function sample(){const f=window.CARDFX.num,s=(n,a,c,v)=>`<span class="of-p"><span class="of-f">${K().avHTML(n,c,'','',a)}</span><b>${n}</b><span>${f(v)}</span></span>`,b=window.DECK.BOTS;
   return `<div class="dk-v dk-y cards${cls()}" style="${css()}"><div class="of-ps">${b.slice(0,3).map((x,i)=>s(x.name,x.art,x.col,[2400,5150,1900][i])).join('')}</div><div class="cd-l">${face(1)}${face(0)}${face(2)}</div></div>`}
-function shop(tab='l',pick){const U=window.CARDS.ui,w=K().sheet('',{title:'Customize',cls:'dk'});let sel=pick||tab!='l'&&now(tab);
+function shop(tab='l',pick){pick=pick&&L[tab].find(x=>x[0]==pick[0]);const U=window.CARDS.ui,w=K().sheet('',{title:'Customize',cls:'dk'});let sel=pick||tab!='l'&&now(tab);
   const art=x=>tab=='b'?back(x):tab=='f'?face(1):tab=='t'?'<i class="dk-t"></i>':`<i class="dk-w">${x[3]?x[3].split(',').slice(0,4).map(c=>`<u style="background:${c}"></u>`).join(''):'<u></u>'}</i>`;
   const need=x=>{const [,f,n]=x[2];return n>1?`${Math.min(f(got()),n)} of ${n}`:'Win it'};
   const tabs=()=>`<div class="seg dk-s" role="group">${TABS.map(([k,l])=>`<button type="button" data-dk="${k}" aria-pressed="${k==tab}">${l}</button>`).join('')}</div>`;
@@ -91,5 +94,5 @@ function shop(tab='l',pick){const U=window.CARDS.ui,w=K().sheet('',{title:'Custo
     else{if(!has(tab,sel)){if(earned(sel)||U.chips()<sel[2])return;S().ckown=[...(S().ckown||[]),id(tab,sel)];U.add(-sel[2]);K().feel('earn')}else K().feel('on');
       S().ck={...S().ck,[tab]:sel[0]};K().saveSet();if(tab=='w'&&sel[3])K().confetti(sel[3].split(','));if(window.CARDS.on)wear(true);U.again()}
     draw()})}
-window.DECKS={L,lay,cls,back,css,wear,won,played,shop,now,has};
+window.DECKS={L,lay,cls,back,css,wear,won,played,gift,shop,now,has};
 })();

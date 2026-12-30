@@ -1,10 +1,10 @@
 {
- "code": 73,
- "name": "3.53",
- "size": 6043893,
- "sha256": "64a8ff6edc5bc24aca94cc4196503c95639f4db9534875c02836c6a8bce34d93",
+ "code": 74,
+ "name": "3.54",
+ "size": 6050450,
+ "sha256": "6db15433fab59c368be0e7a516443faf2a9d073107a91cdedaeceeb8d3bdb7bc",
  "notes": [
-  "Poker: bring any amount to a table, and add more between hands",
-  "See your poker stats and your last hands"
+  "New: Reels and a prize wheel on the Games page, with your free credits",
+  "One free wheel spin every hour"
  ]
 }

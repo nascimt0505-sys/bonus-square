@@ -206,7 +206,7 @@ function menu(){const T=cur(),i=STAKES.findIndex(s=>s[1]==T.bb),row=(k,l,n='')=>
 function press(k){FX.tap();if(k=='menu')return menu();if(k=='back')return back();if(k=='wallet')return wallet();if(k=='shop')return X2().shop();if(k=='claim')return claim();if(k=='stats')return stats();
   if(k=='help'){const h=HELP[on];K().sheet(`<div class="rules">${typeof h=='string'?h:h()}</div>`,{title:GAMES[on].name});return}
   pkPress(k);save();again()}
-document.addEventListener('click',e=>{const h=e.target.closest?.('#vPuzzles [data-cards]');if(h)return h.dataset.cards=='wallet'?wallet():open(h.dataset.cards);
+document.addEventListener('click',e=>{const h=e.target.closest?.('#vPuzzles [data-cards]');if(h){const k=h.dataset.cards;return k=='wallet'?wallet():k=='pk'?open(k):window.SPINS.open(k)};
   if(!on)return;const b=e.target.closest?.('#vPuzzles [data-c]');if(b&&!b.disabled)press(b.dataset.c)});
 document.addEventListener('input',e=>{if(e.target.id!='pkR'||!mine())return;const T=cur(),o=D.options(T),v=round(+e.target.value),was=Math.round(at(o)*24);if(v==raising)return;raising=v;const x=at(o),r=e.target.parentNode;
   if(v>=o.to)K().feel('pkTop');else if(Math.round(x*24)!=was)K().feel('pkSlide',x);$('pkN').textContent=short(v);$('pkGo').setAttribute('aria-label',goLabel(T));r.style.setProperty('--at',x)});
@@ -219,7 +219,7 @@ function quit(){on='';FX.clear();X2().wear(false);clearTimeout(tm);X()?.quiet()}
 function back(){if(!on)return false;K().feel('close');K().face(-1);quit();window.PUZ.render(true);return true}
 // The two tiles on the Games page
 function hub(){if(!S().cards)return '';const gift=canDaily()||canRefill(),tile=(k,i,l,cls='')=>`<button type="button" class="tool${cls}" data-cards="${k}">${svg(i)}<span>${l}</span></button>`;
-  return `<div class="tools ways two">${tile('pk',GAMES.pk.icon,'Poker')}${tile('wallet',COIN,gift?`Get ${canDaily()?DAILY:REFILL} free`:num(chips()),gift?' gift':'')}</div>`}
+  return `<div class="tools ways four">${tile('pk',GAMES.pk.icon,'Poker')}${tile('reels','<rect x="3.500" y="5" width="17" height="14" rx="3"/><path d="M9.200 5v14M14.800 5v14"/>','Reels')}${tile('wheel','<circle cx="12" cy="12" r="8.500"/><path d="M12 3.500v17M3.500 12h17M6 6l12 12M18 6L6 18"/>',window.SPINS.ready()?'Free spin':'Wheel',window.SPINS.ready()?' gift':'')}${tile('wallet',COIN,gift?`Get ${canDaily()?DAILY:REFILL} free`:short(chips(),true),gift?' gift':'')}</div>`}
 window.CARDS={get on(){return !!on},open,render,back,quit,hub,earn,PIP,fresh:()=>({chips:chips(),chday:S().chday,ck:S().ck,ckown:S().ckown,ckn:S().ckn}),get table(){return M},
   // For tables.js, which draws the tables with friends with the same pieces.
   ui:{table:cur,buyIn,told,FEW,speed(v){if(v!=null){M.fast=v;save()}return M.fast||0},STAKES,LEAST,wide,dimPad,chips,add,num,btn,off,seg,against,purse,felt,turnPad,broke,sure,left,again,bot,who,net,held:()=>sw||held&&Date.now()-held<1500,on:()=>on=='pk',
