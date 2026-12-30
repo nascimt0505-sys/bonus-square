@@ -33,6 +33,8 @@ The rules are common puzzle types, but the names, artwork and puzzles are our ow
 
 Poker (Texas hold'em against five computer players) is on the Games page. `web/deck.js` holds the rules and the computer players and has no page code; run `node tools/check-cards.mjs` after changing it. `web/cards.js` draws the tables and takes turns, and `web/cardfx.js` compares each drawing with the one before and adds the movement, sound and vibration. On purpose, only cards turning over and numbers counting move. What the table shows is picked under Customize > Layout (`LAY` in `web/decks.js`, saved in the setting `ckl`). The twelve computer players are `BOTS` in `web/deck.js`, each with its own numbers for how it plays; the check prints how many hands they play and how often they go all in. They only get their own two cards and the table. Shuffling uses the phone's secure random numbers.
 
+The blinds of a cash table follow what the first player brings (`blinds` in `web/deck.js`, also used by the server): about 50 to 100 big blinds. Apps send `big: 2` to say that they know any blinds; older ones only hear about tables they can show.
+
 Tournaments are a poker table with `tour` set (`tour`, `TOUR` and `PAYS` in `web/deck.js`): six players, 1,500 chips each, blinds up every six hands, 65% of the buy-ins for first place and 35% for second. Chips there are not credits. Only against the computer so far.
 
 Reels and the prize wheel are in `web/spins.js` and use the same free credits. Results are decided and saved before anything moves. The chances are in `SYM` and `WHEEL`; if you change them, change what `?` says too (reels give back 96% including the free spins). Credits can never be bought or cashed out, and nothing here may cost real money.

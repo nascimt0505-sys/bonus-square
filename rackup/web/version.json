@@ -1,10 +1,10 @@
 {
- "code": 75,
- "name": "3.55",
- "size": 6052050,
- "sha256": "fd3bade50d6c07f306dae7eb14f23433acf61f9589f9fad9f1fbb08cfe4ae19c",
+ "code": 76,
+ "name": "3.56",
+ "size": 6052226,
+ "sha256": "6cb9c94aff47b626b5484bbaa2b8980507ca528ec0b4c14e7d00ea5f4c6daf69",
  "notes": [
-  "New: poker tournaments. Six players, rising blinds, two prizes",
-  "Pick Tournament on the poker page"
+  "Poker blinds now follow your buy-in",
+  "Bring more and the stakes go up by themselves"
  ]
 }

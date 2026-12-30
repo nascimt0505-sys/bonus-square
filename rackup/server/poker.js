@@ -83,9 +83,9 @@ export default function poker({ q, tx, need, limit, peek, tell }) {
         c: i === me || over?.shown && !s.fold ? s.c : s.fold ? [] : s.c.map(() => null), ...(s.id ? { hum: 1, card: s.card, away: s.away || !here(s, now) ? 1 : 0, out: s.out } : {}), ...(s.gone ? { gone: 1 } : {}) })) } };
   }
   // Tables this person was asked to join, with someone at them.
-  // Apps before 3.51 only know tables with blinds up to 200, so they don't hear about the bigger ones.
+  // Apps before 3.51 only know tables with blinds up to 200, and those before 3.56 (big = 1) only the six in STAKES, so they don't hear about others.
   const asks = (user, big) => q(`select t.id,(t.state->>'bb')::int as bb,(t.state->>'buy')::int as buy,(select jsonb_agg(s->>'name') from jsonb_array_elements(t.state->'seats') s where s->>'id' is not null) as who
-    from tables t where $1=any(t.asked) and not $1=any(t.people) and t.updated>now()-interval '2 hours' and ($2 or (t.state->>'bb')::int<=200) order by t.updated desc limit 5`, [user.id, !!big]);
+    from tables t where $1=any(t.asked) and not $1=any(t.people) and t.updated>now()-interval '2 hours' and ($2>1 or (t.state->>'bb')::int=any($3) and ($2>0 or (t.state->>'bb')::int<=200)) order by t.updated desc limit 5`, [user.id, Number(big) || 0, STAKES.map(s => s[0])]);
   // Opens a table for a change. fn gets the table and says whether anything changed.
   const change = (id, fn) => tx(async t => {
     const [row] = await t('select id,people,asked,state from tables where id=$1 for update', [id]); need(row, 'gone', 404);
@@ -139,7 +139,7 @@ export default function poker({ q, tx, need, limit, peek, tell }) {
   const free = async (t, user) => { await t(LOCK, [user.id]); need(!(await t('select 1 from tables where $1=any(people)', [user.id])).length, 'busy', 409); };
   async function create(user, body) {
     await limit('table-new:' + user.id, 40, 3600);
-    need(STAKES[body.stake] && SIZES.includes(body.size) && typeof body.fill === 'boolean'); const bb = STAKES[body.stake][0], buy = body.buy; need(fair(bb, buy)); // the computer players bring about as much
+    need((body.auto || STAKES[body.stake]) && SIZES.includes(body.size) && typeof body.fill === 'boolean'); const buy = body.buy, bb = body.auto ? D.blinds(Number(buy) || 0) : STAKES[body.stake][0]; need(fair(bb, buy) && buy >= 100); // the computer players bring about as much
     const r = await tx(async t => {
       await free(t, user); const to = await friends(t, user, body.who), now = Date.now();
       const T = { ...D.table([], bb, buy, 0), net: 1, btn: 0, size: body.size, fill: body.fill, board: [], k: 0, due: null, wait: 1, outs: [] };

@@ -41,6 +41,8 @@ const pot=T=>T.seats.reduce((t,s)=>t+s.put,0);
 function table(names,bb,buy,mine){return {v:1,bb,buy,btn:int(names.length),n:0,over:null,turn:-1,seats:names.map((n,i)=>({name:n,stack:i?buy:mine,c:[],bet:0,put:0,fold:true,say:''}))}}
 // n computer players picked at random, none of them in taken
 const bots=(n,taken=[])=>{const l=BOTS.map(b=>b.name).filter(b=>!taken.includes(b)),o=[];while(o.length<n&&l.length)o.push(l.splice(int(l.length),1)[0]);return o};
+// The big blind for what someone brings: 50 to 100 of them make up the amount, and half of one is always a whole number.
+const STEPS=[2,4,6,...[1,10,100,1e3,1e4,1e5,1e6].flatMap(x=>[10*x,20*x,30*x,50*x])],blinds=buy=>STEPS.reduce((a,x)=>x*50<=buy?x:a,STEPS[0]);
 /* A tournament is a table with tour set: everyone starts with the same chips, the blinds go up every few hands, and whoever has nothing left is out.
    place says where someone finished. The chips are not credits: only the places are worth something, see PAYS. */
 const TOUR={chips:1500,hands:6,blinds:[20,30,50,80,120,200,300,500,800,1200,2000,3000]},PAYS=[.65,.35];
@@ -132,5 +134,5 @@ function think(T){const i=T.turn,s=T.seats[i],q=BOTS.find(b=>b.name==s.name)||PL
   if(big)return x>Math.max(price+.05,.5)?['call']:quit;
   return x>price+.03&&(T.street<3||x>fair*.6)?['call']:quit}
 
-root.DECK={RANKS,HANDS,rank,suit,label,int,shuffled,best,kind,name,pairName,BOTS,bots,good,table,tour,TOUR,PAYS,prize,level,deal,options,act,step,think,pot,odds,ends};
+root.DECK={RANKS,HANDS,rank,suit,label,int,shuffled,best,kind,name,pairName,BOTS,bots,good,table,blinds,tour,TOUR,PAYS,prize,level,deal,options,act,step,think,pot,odds,ends};
 })(typeof window=='undefined'?globalThis:window);

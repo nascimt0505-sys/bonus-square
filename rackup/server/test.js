@@ -384,6 +384,11 @@ test('poker tables: friends only, nobody sees another hand, and no credit appear
   // Any amount from ten big blinds up, and friends at one table may bring different amounts
   { const v = (await open({ stake: 1, buy: 3333 })).table; assert.equal(v.T.seats[v.me].stack, 3333); assert.equal(v.T.buy, 3333); assert.equal((await go(v.id, { do: 'join', buy: 499 }, b)).status, 400); assert.equal((await go(v.id, { do: 'join', buy: 1e9 }, b)).status, 400);
     const w = (await go(v.id, { do: 'join', buy: 777 }, b)).table; assert.equal(w.T.seats[w.me].stack, 777); await sql.query('delete from scrabbler.tables'); await sql.query('delete from scrabbler.chips'); }
+  // The blinds follow the amount, and only apps that know them hear about such a table
+  assert.equal((await open({ stake: undefined, auto: 1, buy: 99 })).status, 400); assert.equal((await open({ stake: undefined, auto: 1, buy: 'x' })).status, 400);
+  for (const [buy, bb] of [[100, 2], [500, 10], [2500, 50], [1700, 30], [2000000, 30000], [500000, 10000]]) {
+    assert.equal((await open({ stake: undefined, auto: 1, buy })).table.T.bb, bb); const old = [10, 50, 200, 1000, 2000, 10000].includes(bb) ? 1 : 0;
+    assert.equal((await post('table', { big: 1 }, b)).asks.length, old); assert.equal((await post('table', { big: 2 }, b)).asks.length, 1); await sql.query('delete from scrabbler.tables'); await sql.query('delete from scrabbler.chips'); }
   // Computer players fill the table, and give up their chairs to friends who come
   pushed = []; let r = await open(), id = r.table.id; assert.deepEqual(r.owed.map(x => x.n), [-500]); assert.equal(r.table.T.seats.length, 6); assert.equal(r.table.T.seats.filter(s => s.hum).length, 1);
   assert.equal((await open()).error, 'busy'); assert.deepEqual((await post('table', {}, b)).asks.map(x => [x.id, x.bb, x.buy, x.who]), [[id, 10, 500, ['t_a']]]); assert.equal((await post('online', {}, b)).asks.length, 1);

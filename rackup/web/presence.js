@@ -12,7 +12,7 @@ const is=id=>!hide&&on.has(id);
 // Marks what is already on the page, so nothing is drawn again or jumps.
 const paint=()=>{document.querySelectorAll('[data-here]').forEach(e=>e.classList.toggle('here',is(e.dataset.here)));const n=document.getElementById('hereOff');if(n)n.hidden=!hide;
   document.querySelectorAll('[data-hereset]').forEach(b=>b.setAttribute('aria-checked',!hide))};
-async function send(body){const who=me(),n=++turn,r=await window.ACCT.api('online',{big:1,...body});if(me()!==who||n!=turn)return;hide=!!r.hide;on=new Set(r.online);last=now();keep();paint();window.TABLES?.heard(r.asks)}
+async function send(body){const who=me(),n=++turn,r=await window.ACCT.api('online',{big:2,...body});if(me()!==who||n!=turn)return;hide=!!r.hide;on=new Set(r.online);last=now();keep();paint();window.TABLES?.heard(r.asks)}
 async function ping(){clearTimeout(timer);if(!me()||document.visibilityState=='hidden')return;
   if(on.size&&now()-last>OLD){on.clear();paint()}
   try{await send()}catch(_){if(now()-last>OLD){on.clear();paint()}}

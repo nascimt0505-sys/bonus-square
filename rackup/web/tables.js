@@ -8,7 +8,7 @@ const K=window.RU.kit,U=window.CARDS.ui,D=window.DECK,{$,esc,toast,oops,feel}=K,
 const WHY={old_app:'One of them needs to open the newest Sqiggle once first.',not_friends:'You need to be friends first.',busy:'You already sit at a table. Leave that one first.',full:'That table is full.',alone:'You need at least one other player.',gone:'That table is closed.',moved:'',offline:'You are offline. Try again in a moment.',signed_out:'You were signed out. Sign in to keep playing.',too_many:'Too many tries. Wait a little and try again.'};
 const why=e=>WHY[e]??'That did not go through. Try again in a moment.';
 const me=()=>window.ACCT?.me;
-let N=null,at=0,asks=[],told=new Set(),busy=false,sending=false,timer=0,auto=0,looked=false,F={who:[],stake:0,size:6,fill:true};
+let N=null,at=0,asks=[],told=new Set(),busy=false,sending=false,timer=0,auto=0,looked=false,F={who:[],size:6,fill:true};
 // of: whose. id: the table you sit at. seen: lines of credits already counted. ack: those the server hasn't heard about.
 let L=null;
 function load(){let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(_){}const a=me();L=a?s&&s.of==a.id?s:{of:a.id,id:'',seen:[],ack:[]}:null}
@@ -23,7 +23,7 @@ function next(ms){clearTimeout(timer);if(!me()||!showing())return;const T=N?.T,l
   // Right after the next thing is due, or often enough to see what a friend does.
   timer=setTimeout(refresh,ms??(!N?8000:N.wait||N.left==null?2200:T.turn==N.me?4000:T.turn>=0&&T.seats[T.turn].hum?Math.min(l+150,1000):Math.max(300,Math.min(l+90,1500))))}
 async function refresh(){if(busy||sending)return next(300);if(!me())return;if(!L)load();busy=true;let ms;
-  try{const r=await api('table',L.id?{id:L.id}:{big:1});if(L.id){if(r.table&&!sending)take(r.table)}else lists(r)}
+  try{const r=await api('table',L.id?{id:L.id}:{big:2});if(L.id){if(r.table&&!sending)take(r.table)}else lists(r)}
   catch(e){if(e.message=='gone')shut(true);else ms=4000}
   finally{busy=false;looked=true;if(L?.ack.length&&!L.id)setTimeout(refresh,50);else next(ms)}}
 function lists(r){const was=JSON.stringify([L.id,asks]);if(r.mine&&!L.id){L.id=r.mine;keep()}asks=r.asks||[];if(JSON.stringify([L.id,asks])!=was||!looked){looked=true;draw();if(L.id)next(0)}}
@@ -50,19 +50,18 @@ const move=(what,more,done)=>send('table/play',{id:L.id,do:what,...more},done);
 function act(k,to){feel('tick');return move(k,{k:N.T.k,to})}
 
 /* ---------- drawing ---------- */
-const brings=i=>U.chips()>=U.STAKES[i][1]*U.FEW,stakeOf=bb=>U.STAKES.findIndex(s=>s[1]==bb),names=l=>l.length<2?l.join(''):l.slice(0,-1).join(', ')+' and '+l.at(-1);
+const brings=bb=>U.chips()>=bb*U.FEW,names=l=>l.length<2?l.join(''):l.slice(0,-1).join(', ')+' and '+l.at(-1);
 const face=f=>K.avHTML(f.username,K.PAL[(f.card?.c||0)%K.PAL.length],f.card?.e||'','',f.card?.a||'');
 const box=(t,n,id,l)=>`<div class="glass empty"><b>${t}</b><p class="note">${n}</p><button type="button" class="big pri" id="${id}" style="margin-top:14px">${l}</button></div>`;
 const people=(k,fs,on,yes='Invited')=>`<div class="foes">${fs.map(f=>`<button type="button" class="${window.HERE?.cls(f.id)||''}" data-c="${k}${esc(f.username)}" ${window.HERE?.mark(f.id)||''} aria-pressed="${on(f.username)}"${f.poker?'':' disabled'}><span class="hw">${face(f)}</span><span><b>${esc(f.username)}</b><small>${f.poker?(window.HERE?.word('Online · ')||'')+(on(f.username)?yes:'Tap to invite'):'Needs to open the newest Sqiggle first'}</small></span></button>`).join('')}</div>`;
 function lobby(){const a=me(),top=U.purse()+U.against(),fs=a?.username&&window.YOU?.friends();
   if(!a)return top+box('Play with friends','You each need a free account, so everyone can find the table.','onSign','Sign in or create an account');
   if(!a.username)return top+box('Pick a username','Friends use it to find you.','onName','Add a username');
-  const cards=asks.map(x=>{const n=brings(stakeOf(x.bb));return `<div class="glass pk-a"><b>${esc(names(x.who||[]))} saved you a seat</b><small>Blinds ${num(x.bb/2)} and ${num(x.bb)}${n?'':`. You need ${num(x.bb*U.FEW)} credits`}</small><div class="cd-2 l">${btn('no'+x.id,'Not now')}${btn('join'+x.id,'Join','pri',off(n&&!sending))}</div></div>`}).join('');
+  const cards=asks.map(x=>{const n=brings(x.bb);return `<div class="glass pk-a"><b>${esc(names(x.who||[]))} saved you a seat</b><small>Blinds ${num(x.bb/2)} and ${num(x.bb)}${n?'':`. You need ${num(x.bb*U.FEW)} credits`}</small><div class="cd-2 l">${btn('no'+x.id,'Not now')}${btn('join'+x.id,'Join','pri',off(n&&!sending))}</div></div>`}).join('');
   if(!fs)return top+cards+'<p class="note" style="text-align:center;padding:24px 0">Loading your friends…</p>';
   if(!fs.length)return top+cards+box('Add a friend first','Send them your invite link. Once they accept, you can play here.','onFriends','Add a friend');
-  F.who=F.who.filter(u=>fs.some(f=>f.username==u));const n=brings(F.stake);
+  F.who=F.who.filter(u=>fs.some(f=>f.username==u));
   return `${top}${cards}${people('ask',fs,u=>F.who.includes(u),'Coming along')}
-    <div class="sec"><span class="mono">Table</span><span class="mono">Blinds ${num(U.STAKES[F.stake][1]/2)} and ${num(U.STAKES[F.stake][1])}</span></div><div class="bring" role="group" aria-label="Table">${U.STAKES.map((s,i)=>`<button type="button" data-c="bring${i}" aria-pressed="${i==F.stake}">${s[0]}</button>`).join('')}</div>
     <div class="pk-o"><span>Computer players in empty seats</span><button type="button" class="tg" role="switch" data-c="fill" aria-checked="${F.fill}" aria-label="Computer players in empty seats"></button></div>`}
 function html(){if(!L?.id)return `<div class="pk-0">${lobby()}</div>`;if(!N)return '<p class="note" style="text-align:center">Going to your table…</p>';
   const T=N.T,my=T.seats[N.me],hum=T.seats.filter(s=>s.hum).length,sit=my.away&&(my.fold||T.over);
@@ -71,20 +70,20 @@ function html(){if(!L?.id)return `<div class="pk-0">${lobby()}</div>`;if(!N)retu
 // How much of the time for this turn is left. It runs by itself between two answers.
 function bar(){const b=$('pkBar');if(b&&N?.left!=null){b.style.animationDuration=N.turn+'ms';b.style.animationDelay=-(N.turn-Math.max(0,at+N.left-now()))+'ms'}}
 function pad(){setTimeout(bar);const wait=off(!sending);
-  if(!L?.id){if(!me()?.username||!window.YOU?.friends()?.length)return '';const n=brings(F.stake);return n?btn('open',F.who.length?'Choose your buy-in':'Pick a friend','big pri',off(F.who.length&&!sending)):U.chips()<U.LEAST?U.broke():btn('open',`You need ${num(U.STAKES[F.stake][1]*U.FEW)} credits`,'big pri',' disabled')}
+  if(!L?.id){if(!me()?.username||!window.YOU?.friends()?.length)return '';return U.chips()>=U.LEAST?btn('open',F.who.length?'Choose your buy-in':'Pick a friend','big pri',off(F.who.length&&!sending)):U.broke()}
   if(!N)return '';const T=N.T,my=T.seats[N.me],two=(a,b)=>`<div class="cd-2 l">${a}${b}</div>`;
   if(T.turn==N.me&&!T.over)return `<div${sending?' class="off" inert':''}>${U.turnPad(T)}</div>`;
   if(!T.n)return two(btn('ask','Invite'),btn('start','Deal','pri',off(T.seats.length>1&&!sending)));
   if(my.away)return two(btn('leave','Leave','glass',wait),btn('back',"I'm back",'pri',wait));
-  if(my.stack<T.bb&&(T.over||my.fold)){const n=brings(stakeOf(T.bb));return two(btn('leave','Leave','glass',wait),btn('more',n?'Bring more':'Out of credits','pri',off(n&&!sending)))}
+  if(my.stack<T.bb&&(T.over||my.fold)){const n=brings(T.bb);return two(btn('leave','Leave','glass',wait),btn('more',n?'Bring more':'Out of credits','pri',off(n&&!sending)))}
   if(T.over||my.fold)return U.wide('x',T.over?N.wait?'Waiting for players':'Next hand':'Folded',false);
   return U.dimPad(T,N.me)}
 
 /* ---------- taps ---------- */
 function press(k){
-  if(k.startsWith('bring'))F.stake=+k.slice(5);else if(k=='fill'){F.fill=!F.fill;return feel(F.fill?'on':'off')}
-  else if(k=='open'){if(!F.who.length)return;const {stake,size,fill}=F,who=[...F.who];return U.buyIn(stake,buy=>{feel('start');send('table/new',{stake,size,fill,buy,who},()=>{F.who=[]})},'Open the table')}
-  else if(k.startsWith('join')){const x=asks.find(a=>a.id==k.slice(4));if(!x)return;return U.buyIn(stakeOf(x.bb),buy=>{feel('start');send('table/play',{id:x.id,do:'join',buy},r=>{asks=asks.filter(a=>a.id!=x.id);if(!r.table){oops(why('gone'))}})},'Join',x.buy)}
+  if(k=='fill'){F.fill=!F.fill;return feel(F.fill?'on':'off')}
+  else if(k=='open'){if(!F.who.length)return;const {size,fill}=F,who=[...F.who];return U.buyIn(U.bring(),buy=>{feel('start');send('table/new',{auto:1,size,fill,buy,who},()=>{F.who=[]})},'Open the table')}
+  else if(k.startsWith('join')){const x=asks.find(a=>a.id==k.slice(4));if(!x)return;return U.buyIn(x.buy,buy=>{feel('start');send('table/play',{id:x.id,do:'join',buy},r=>{asks=asks.filter(a=>a.id!=x.id);if(!r.table){oops(why('gone'))}})},'Join',x.bb)}
   else if(k.startsWith('no')){const id=k.slice(2);asks=asks.filter(a=>a.id!=id);feel('close');api('table/play',{id,do:'no'}).catch(()=>{});K.homeAgain();return}
   else if(k=='ask'&&N)return invite();
   else if(k.startsWith('ask')){const u=k.slice(3),i=F.who.indexOf(u);if(i>=0)F.who.splice(i,1);else if(F.who.length<F.size-1)F.who.push(u);else toast('A table has six seats')}
@@ -92,7 +91,7 @@ function press(k){
   else if(k.startsWith('who')){const s=N.T.seats[+k.slice(3)];if(!s.hum&&!s.gone)U.who(s);return}
   else if(k=='auto'){auto=auto?0:1;return feel(auto?'on':'off')}
   else if(k=='start'||k=='back')return void move(k);
-  else if(k=='more')return U.buyIn(stakeOf(N.T.bb),buy=>{if(N)move('more',{buy})},'Bring more',N.T.buy);
+  else if(k=='more')return U.buyIn(N.T.buy,buy=>{if(N)move('more',{buy})},'Bring more',N.T.bb);
   else if(k=='leave'){const my=N.T.seats[N.me],go=()=>{const n=my.stack;move('leave',{},()=>{shut();U.left(n)})};return U.sure(my,go,!N.T.over&&!my.fold&&my.put>0)}
   else return;
   feel('tick')}
@@ -111,9 +110,9 @@ window.TABLES={html,pad,press,act,open,get T(){return L?.id&&N?N.T:null},get me(
   // What the once-a-minute sign of life brings back (presence.js)
   heard(l){if(!Array.isArray(l)||!L||!window.RU.set.cards)return;const was=asks.map(a=>a.id).join();asks=l;const x=l.find(a=>!told.has(a.id));l.forEach(a=>told.add(a.id));
     if(asks.map(a=>a.id).join()!=was){K.homeAgain();if(!L.id)draw()}if(x&&!L.id&&!(U.on()&&U.net()))toast(`${names(x.who||[])} wants to play poker`,'See',open)},
-  signedIn(){load();looked=false;api('table',{big:1}).then(lists).catch(()=>{});draw()},
+  signedIn(){load();looked=false;api('table',{big:2}).then(lists).catch(()=>{});draw()},
   signedOut(){N=null;L=null;asks=[];auto=0;keep();clearTimeout(timer);draw()}};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible'&&showing())refresh()});
 const resume=window.onAppResume;window.onAppResume=()=>{resume?.();if(showing())refresh()};
-load();if(me())api('table',{big:1}).then(r=>{lists(r);K.homeAgain()}).catch(()=>{});
+load();if(me())api('table',{big:2}).then(r=>{lists(r);K.homeAgain()}).catch(()=>{});
 })();
