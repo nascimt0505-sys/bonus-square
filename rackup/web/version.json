@@ -1,10 +1,10 @@
 {
- "code": 74,
- "name": "3.54",
- "size": 6050450,
- "sha256": "6db15433fab59c368be0e7a516443faf2a9d073107a91cdedaeceeb8d3bdb7bc",
+ "code": 75,
+ "name": "3.55",
+ "size": 6052050,
+ "sha256": "fd3bade50d6c07f306dae7eb14f23433acf61f9589f9fad9f1fbb08cfe4ae19c",
  "notes": [
-  "New: Reels and a prize wheel on the Games page, with your free credits",
-  "One free wheel spin every hour"
+  "New: poker tournaments. Six players, rising blinds, two prizes",
+  "Pick Tournament on the poker page"
  ]
 }

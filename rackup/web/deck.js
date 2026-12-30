@@ -41,8 +41,17 @@ const pot=T=>T.seats.reduce((t,s)=>t+s.put,0);
 function table(names,bb,buy,mine){return {v:1,bb,buy,btn:int(names.length),n:0,over:null,turn:-1,seats:names.map((n,i)=>({name:n,stack:i?buy:mine,c:[],bet:0,put:0,fold:true,say:''}))}}
 // n computer players picked at random, none of them in taken
 const bots=(n,taken=[])=>{const l=BOTS.map(b=>b.name).filter(b=>!taken.includes(b)),o=[];while(o.length<n&&l.length)o.push(l.splice(int(l.length),1)[0]);return o};
+/* A tournament is a table with tour set: everyone starts with the same chips, the blinds go up every few hands, and whoever has nothing left is out.
+   place says where someone finished. The chips are not credits: only the places are worth something, see PAYS. */
+const TOUR={chips:1500,hands:6,blinds:[20,30,50,80,120,200,300,500,800,1200,2000,3000]},PAYS=[.65,.35];
+const level=n=>TOUR.blinds[Math.min(TOUR.blinds.length-1,Math.floor(n/TOUR.hands))];
+function tour(names,fee){const T=table(names,TOUR.blinds[0],TOUR.chips,TOUR.chips);T.tour={fee};return T}
+const prize=(T,place)=>Math.round(T.tour.fee*T.seats.length*(PAYS[place-1]||0));
+// After a hand: who is out. Of two who go out together, the one who had more left to lose finishes higher.
+function fall(T){const l=T.seats.filter(s=>!s.stack&&!s.place).sort((a,b)=>b.put-a.put),up=T.seats.filter(s=>s.stack);l.forEach((s,i)=>s.place=up.length+1+i);if(up.length==1)up[0].place=1}
 // A seat with out set gets no cards. A computer player who is broke gets up, and somebody else sits down.
-function deal(T,deck=shuffled()){T.seats.forEach((s,i)=>{let say='';if((T.net?s.bot:i)&&s.stack<T.bb){s.name=bots(1,T.seats.map(x=>x.name))[0]||s.name;s.stack=T.buy;say='Sits down'}
+function deal(T,deck=shuffled()){if(T.tour){T.bb=level(T.n);T.seats.forEach(s=>s.out=s.stack?0:1)}
+  T.seats.forEach((s,i)=>{let say='';if(!T.tour&&(T.net?s.bot:i)&&s.stack<T.bb){s.name=bots(1,T.seats.map(x=>x.name))[0]||s.name;s.stack=T.buy;say='Sits down'}
     Object.assign(s,{c:[],bet:0,put:0,fold:!!s.out,acted:false,say,w:1})});
   const here=s=>!s.out;T.n++;T.deck=deck;T.board=[];T.street=0;T.over=null;T.raises=0;T.btn=next(T,T.btn,here);
   for(let r=0;r<2;r++)for(let k=1;k<=T.seats.length;k++){const s=T.seats[(T.btn+k)%T.seats.length];if(!s.out)s.c.push(deck.pop())}
@@ -78,7 +87,7 @@ function finish(T){const l=inHand(T),shown=l.length>1,won=T.seats.map(()=>0),put
     const can=T.seats.map((s,i)=>i).filter(i=>!T.seats[i].fold&&T.seats[i].put>=cap),b=Math.max(...can.map(i=>val[i])),w=can.filter(i=>val[i]==b).sort((x,y)=>(x-T.btn-1+9*T.seats.length)%T.seats.length-(y-T.btn-1+9*T.seats.length)%T.seats.length);
     w.forEach((i,k)=>won[i]+=Math.floor(part/w.length)+(k<part%w.length?1:0));from=cap}
   won.forEach((n,i)=>{const s=T.seats[i];s.stack+=n;s.bet=0;s.say=n?'Wins '+n.toLocaleString():s.fold?s.say:shown?HANDS[kind(val[i])]:''});
-  T.over={won,shown,total,val};T.turn=-1;T.deck=[]}
+  T.over={won,shown,total,val};T.turn=-1;T.deck=[];if(T.tour)fall(T)}
 
 /* ---------- the computer players ----------
    They see only their own two cards and the table. Before the table cards they go by how good their two cards are among all pairs of cards;
@@ -123,5 +132,5 @@ function think(T){const i=T.turn,s=T.seats[i],q=BOTS.find(b=>b.name==s.name)||PL
   if(big)return x>Math.max(price+.05,.5)?['call']:quit;
   return x>price+.03&&(T.street<3||x>fair*.6)?['call']:quit}
 
-root.DECK={RANKS,HANDS,rank,suit,label,int,shuffled,best,kind,name,pairName,BOTS,bots,good,table,deal,options,act,step,think,pot,odds,ends};
+root.DECK={RANKS,HANDS,rank,suit,label,int,shuffled,best,kind,name,pairName,BOTS,bots,good,table,tour,TOUR,PAYS,prize,level,deal,options,act,step,think,pot,odds,ends};
 })(typeof window=='undefined'?globalThis:window);

@@ -27,6 +27,10 @@ for(const n of [2,4,6,9]){const by={};let hands=0,shows=0,allin=0,potSum=0,flops
   console.log(`poker, ${n} players: plays ${pc(all[1]/all[0])}, raises ${pc(all[2]/all[0])}, table cards ${pc(flops/hands)}, shown ${pc(shows/hands)}, a bot all in ${pc(allin/hands)}, pot ${(potSum/hands/10).toFixed(1)} blinds, ${Date.now()-t0} ms`);
   if(n==9)console.log(Object.entries(by).map(([k,b])=>`${k} ${pc(b[1]/b[0])}/${pc(b[2]/b[0])} ${(b[3]/b[0]/10).toFixed(2)}`).join(', '));
   assert(allin/hands<.2)}
+// tournaments: the chips stay the same, someone always wins, and every place is taken once
+{const won={},N=150;let hands=0,most=0;assert.equal(D.PAYS.reduce((a,b)=>a+b),1);for(let h=0;h<N;h++){const T=D.tour(D.bots(6),500);while(!T.seats.some(s=>s.place==1)){D.deal(T);assert(T.n<400);assert(T.seats.every(s=>!s.place||!s.c.length));while(!T.over)T.turn<0?D.step(T):D.act(T,...D.think(T));assert.equal(T.seats.reduce((t,s)=>t+s.stack,0),9000)}
+  assert.deepEqual(T.seats.map(s=>s.place).sort(),[1,2,3,4,5,6]);assert.equal([1,2,3].reduce((t,p)=>t+D.prize(T,p),0),3000);hands+=T.n;most=Math.max(most,T.n);const w=T.seats.find(s=>s.place==1).name;won[w]=(won[w]||0)+1}
+  console.log('tournaments:',Math.round(hands/N),'hands on average,',most,'at most, won by',JSON.stringify(won))}
 // a seat with nobody in it gets no cards and is passed over
 for(let h=0;h<200;h++){const T=D.table(['A','B','C','E','F'],10,500,500);T.net=1;T.seats[1].out=T.seats[3].out=1;T.btn=h%5;D.deal(T);assert(!T.seats[1].c.length&&!T.seats[3].c.length&&T.seats[0].c.length==2);
   while(!T.over){assert(T.turn!=1&&T.turn!=3);T.turn<0?D.step(T):D.act(T,...D.think(T))}assert.deepEqual([T.seats[1].stack,T.seats[3].stack],[500,500])}
