@@ -38,7 +38,7 @@ function take(V){const old=N,T=V.T,o=old?.id==V.id?old.T:null;if(o&&T.k<o.k)retu
   const my=T.turn==V.me,same=o&&JSON.stringify([o,old.wait])==JSON.stringify([T,V.wait]);
   if(!my)U.calm();if(same)return bar();
   if(o){if(o.n!=T.n)auto=0;
-    else if(T.over&&!o.over){const w=T.over.won[V.me];window.DECKS.won(w,T.over.shown?D.kind(T.over.val[V.me]):0,T.over.shown&&D.kind(T.over.val[V.me])>5)}
+    else if(T.over&&!o.over){const w=T.over.won[V.me];window.DECKS.won(w,T.over.shown?D.kind(T.over.val[V.me]):0)}
     T.seats.forEach(s=>{if(s.hum&&s.name!=T.seats[V.me].name&&!o.seats.some(x=>x.name==s.name))toast(`${s.name} sat down`)});
     }
   if(my&&auto){auto=0;return act(D.options(T).call?'fold':'call')}

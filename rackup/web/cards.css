@@ -18,7 +18,7 @@
 [data-felt] body{background:#17161c}[data-felt] body::before{content:"";display:block!important;position:fixed;inset:0;z-index:-1;transform:none;filter:none;opacity:1!important;animation:none;width:auto;height:auto;background:var(--tb)}[data-felt] .tg[aria-checked=true]{background:var(--win)}
 [data-felt] #vPuzzles .gtop{background:none;border:0;-webkit-backdrop-filter:none;backdrop-filter:none}[data-felt] .gtop .ib{background:none;border:0;box-shadow:none}[data-felt] .gtop .ttl{font-weight:500;color:var(--mute);font-size:14px}[data-felt] .cd-w.cd-w{font-weight:500}
 [data-felt] #vPuzzles :is(.glass,.pri,.seg){border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}[data-felt] .cards .pz-p button:not(.link){font-weight:500;border-radius:20px}
-.cards .cd-l{gap:1px}.cards .cd{align-items:flex-start;justify-content:space-between;gap:0;padding:calc(var(--cw)*.13) calc(var(--cw)*.18) calc(var(--cw)*.17);height:calc(var(--cw)*1.38);border:0;border-radius:calc(var(--cw)*.22);background:linear-gradient(var(--f1),var(--f2));color:var(--k0);box-shadow:inset 0 0 0 1px rgba(255,255,255,.055)}
+.cards .cd-l{gap:1px}.cards .cd{align-items:flex-start;justify-content:space-between;gap:0;padding:calc(var(--cw)*.13) calc(var(--cw)*.18) calc(var(--cw)*.17);height:calc(var(--cw)*1.38);border:0;border-radius:calc(var(--cw)*var(--cr,.22));background:linear-gradient(var(--f1),var(--f2));color:var(--k0);box-shadow:inset 0 0 0 1px rgba(255,255,255,.055)}
 .cards .cd b{font-size:calc(var(--cw)*.42);font-weight:400;letter-spacing:-.06em}.cards .cd svg{width:calc(var(--cw)*.27);height:calc(var(--cw)*.27)}
 .cards .cd.back{padding:0;align-items:center;justify-content:center}.cards .cd.back svg{width:100%;height:100%;padding:5%;fill:none;stroke:var(--bk);stroke-width:.9}.cd.back .b{stroke-width:3;stroke-linecap:round}
 .cards .cd.u1{color:var(--k1)}.cards .cd.u2{color:var(--k2)}.cards .cd.u3{color:var(--k3)}.of-my .cd{--f1:var(--o1);--f2:var(--o2)}.cards .cd.back{overflow:hidden;background:linear-gradient(var(--b1),var(--b2))}.cd.back .f{fill:var(--bk);stroke:none}.cd.back .m{stroke-width:1.6}.g-pk .of-my .cd+.cd{margin-left:calc(var(--cw)*-.24);box-shadow:-8px 0 18px -6px rgba(0,0,0,.4),inset 0 0 0 1px rgba(255,255,255,.055)}
@@ -32,37 +32,42 @@
 .of em{display:inline-block;min-width:23px;padding:0 7px;border-radius:12px;background:rgba(255,255,255,.09);color:var(--yel);font:500 12px/22px inherit;font-style:normal;font-size:12px;line-height:22px;text-align:center}.of em.w,.of-me em.w{color:var(--win)}
 .of .fold .av,.of .fold>b,.of .fold>span:nth-of-type(2){opacity:.3}.of .fold .pk-d{opacity:.6}.of .fold .of-t .cd-l{opacity:.45}.of .won>span:nth-of-type(2){color:var(--win)}
 .of-my.fold .cd-l:not(.gh){opacity:.3}.g-pk .of-my.fold .cd-l:not(.gh) .cd{background:none;box-shadow:inset 0 0 0 1.500px rgba(255,255,255,.3)}.of-my.lost .cd-l{opacity:.4}.cards .cd.no{opacity:.32}
-.of-w{position:absolute;inset:0;display:grid;place-items:center;font-size:14px;font-style:normal;font-weight:500;color:#fff;text-shadow:0 1px 5px rgba(0,0,0,.7);white-space:nowrap;animation:ofW 1.3s var(--d,0s) both}@keyframes ofW{0%{opacity:0;scale:.8}15%,75%{opacity:1;scale:1}100%{opacity:0}}
+.of-w{position:absolute;inset:0;display:grid;place-items:center;font-size:14px;font-style:normal;font-weight:500;color:#fff;text-shadow:0 1px 5px rgba(0,0,0,.7);white-space:nowrap;animation:ofW 1.3s var(--d,0s) both}@keyframes ofW{0%,100%{opacity:0}15%,75%{opacity:1}}
 .of-f.fl .av{animation:ofD 1.3s var(--d,0s)}@keyframes ofD{15%,75%{opacity:.22}}
-.of-p.at::before{content:"";position:absolute;top:-12px;left:50%;margin-left:-5px;border:5px solid transparent;border-top:6px solid #fff;border-bottom:0;border-radius:2px;animation:ofT .7s ease-in-out infinite alternate}@keyframes ofT{to{translate:0 -3px}}
+.of-p.at::before{content:"";position:absolute;top:-12px;left:50%;margin-left:-5px;border:5px solid transparent;border-top:6px solid #fff;border-bottom:0;border-radius:2px}
 .of-t .ico{width:17px;height:17px;color:var(--faint);opacity:.75}.of-t .cd-l{--cw:22px;gap:2px}.cards .of-t .cd{padding:2px 3px 3px;border-radius:6px;align-items:center}.cards .of-t .cd b{font-size:13px;font-weight:500}.cards .of-t .cd svg{width:9px;height:9px}
 .of-h{display:inline-block;padding:0 12px;border-radius:14px;background:#f0f4fc;color:#17161c;font-size:14px;line-height:28px}.of-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .of-b{height:23px;margin:0 0 7px 6px}.of-b em{display:inline-block;min-width:23px;padding:0 7px;border-radius:12px;background:rgba(255,255,255,.09);color:var(--yel);font-size:12px;line-height:23px;font-style:normal;font-weight:500;text-align:center;font-variant-numeric:tabular-nums}
-.of-a.of-a.w{grid-template-columns:1fr}.of-a.dim button.glass{background:none!important;box-shadow:inset 0 0 0 1.500px rgba(255,255,255,.09)!important;color:var(--mute);opacity:1!important}.of-my:not(.at) .of-me{background:none;box-shadow:inset 0 0 0 1.500px rgba(255,255,255,.09)}
+.of-a.of-a.w{grid-template-columns:1fr}.of-a.dim button.glass{background:none!important;color:var(--faint);opacity:1!important}.of-my:not(.at) .of-me{background:none;box-shadow:none}
 .of-n2{display:grid;gap:8px;margin-top:14px}.of-n2 button{display:flex;justify-content:space-between;align-items:center;min-height:54px;padding:0 18px;border-radius:18px;text-align:left}.of-n2 small{color:var(--mute);font-size:14px}
 .pk-d{position:absolute;right:-3px;bottom:0;display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#fff;color:#000;font-size:10px;font-style:normal;font-weight:700}
-.of-m{--cw:min((var(--w) - 4px)/5,max(60px,(var(--h) - 400px)*.27));display:grid;justify-content:center;gap:10px}
+.of-m{--cw:calc(min((var(--w) - 4px)/5,max(60px,(var(--h) - 400px)*.27))*var(--k,1));display:grid;justify-content:center;gap:10px}
 .of-l{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;min-height:42px;padding:0 4px}.of-pot{font-size:21px;font-weight:400;line-height:1.25;font-variant-numeric:tabular-nums}
 .g-pk .of-l .cd-say{display:block;min-height:0;text-align:left;font-size:15px;font-weight:500;line-height:1.35}.of-l .cd-say small{display:block;font-size:13px;font-weight:500}
 .of-a{position:relative;display:grid;grid-template-columns:1fr 1fr 54px;gap:8px}
 /* Folding is a swipe on your cards. The button is for screen readers and keyboards, and shows when it has the focus. */
 .cards .of-a .of-x{position:absolute;left:0;top:0;width:90px;height:100%;opacity:0;pointer-events:none;background:#3a3a42;color:#fff;border:0;z-index:2}.cards .of-a .of-x:focus-visible{opacity:1}
 .of-my{position:relative}.of-my .cd-l{position:relative;z-index:3;transition:translate .16s ease-out,opacity .16s}.of-my .cd-l .cd{transition:rotate .16s ease-out}.of-my .cd-l.sw,.of-my .cd-l.sw .cd{transition:none}.of-my.can .cd-l{touch-action:none;-webkit-user-select:none;user-select:none;cursor:grab}.of-my .cd-l.gh{position:absolute;z-index:0;opacity:.13;pointer-events:none}.of-my .gh .cd{animation:none}.cards .of-a button.glass{padding:0 4px;font-size:15px;white-space:nowrap}.of-a .ico{width:20px;height:20px}.off{opacity:.5}
-.of-my{--cw:min(var(--w)*.325,max(74px,(var(--h) - 400px)*.27));display:flex;gap:14px;justify-content:center}
+.of-my{--cw:calc(min(var(--w)*.325,max(74px,(var(--h) - 400px)*.27))*var(--k,1));display:flex;gap:14px;justify-content:center}
 .of-me.of-me{position:relative;flex:1;max-width:210px;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;padding:8px 4px;border:0;border-radius:calc(var(--cw)*.2);background:linear-gradient(var(--m1),var(--m2));color:var(--ink);box-shadow:inset 0 0 0 1px rgba(255,255,255,.055);font-weight:500}.of-me small{color:var(--mute);font-size:13px;font-weight:500}.of-me b{font-size:20px;font-weight:400;font-variant-numeric:tabular-nums}
 .of-my.won .of-me b{color:var(--win)}
 .of-me b.mid{color:#ff9d5c}.of-me b.lo{color:#ff6f61}.of-me b.hi{color:var(--win)}.of-me small+b:not(:first-child){font-size:clamp(20px,calc(var(--cw)*.24),30px);line-height:1.15}
-.of-d{position:absolute;right:7px;top:50%;width:4px;height:4px;margin-top:-5px;border-radius:50%;background:#fff;box-shadow:0 9px 0 rgba(255,255,255,.3)}.of-d.b{background:rgba(255,255,255,.3);box-shadow:0 9px 0 #fff}
 .of-r{display:grid;grid-template-columns:84px 1fr 46px;gap:12px;align-items:center;margin-bottom:12px}.of-r span{display:flex;align-items:center;gap:5px;padding-left:6px;font-size:16px;font-variant-numeric:tabular-nums}.of-r b{font-weight:500}.of-r .ico{width:18px;height:18px}.cards .pz-p .of-r button.pri{min-height:46px;height:46px;border-radius:50%;padding:0;background:#f0f4fc;color:#17161c;display:grid;place-items:center}
 .of-r input{-webkit-appearance:none;appearance:none;width:100%;height:46px;margin:0;background:linear-gradient(90deg,#f0f4fc calc(var(--at,0)*100%),rgba(255,255,255,.17) 0) center/100% 4px no-repeat}.of-r input::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border:0;border-radius:50%;background:#f0f4fc;box-shadow:0 2px 10px rgba(0,0,0,.4)}.of-r input::-moz-range-thumb{width:26px;height:26px;border:0;border-radius:50%;background:#f0f4fc}
 .of-a.r{grid-template-columns:1fr 1fr 1fr 54px}
 /* before a table is open */
-.pk-0{display:grid;gap:12px;max-width:528px;margin:0 auto}.g-pk .pz-b:has(.pk-0){justify-content:flex-start}.of-n{display:flex;align-items:center;gap:10px;margin:10px 0 14px}.of-n b{display:block;font-size:clamp(32px,10.500vw,48px);font-weight:300;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}.of-n .ico{width:18px;height:18px}.of-n button{white-space:nowrap;margin-left:auto;align-self:center;display:flex;align-items:center;gap:7px;min-height:42px;padding:0 14px 0 11px;border-radius:21px;font-weight:500;font-size:14px}.of-n span{display:block;margin-bottom:5px;color:var(--mute);font-size:14px;font-weight:500}
+.pk-0{display:grid;gap:12px;max-width:528px;margin:0 auto}.g-pk .pz-b:has(.pk-0){justify-content:flex-start}.of-n{display:flex;align-items:center;gap:10px;margin:10px 0 14px}.of-n>div{flex:1;min-width:0}.of-n [data-c=wallet]{padding:0;width:42px;justify-content:center}.of-n b{display:block;font-size:clamp(32px,10.500vw,48px);font-weight:300;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}.of-n .ico{width:18px;height:18px}.of-n button{white-space:nowrap;align-self:center;display:flex;align-items:center;gap:7px;min-height:42px;padding:0 14px 0 11px;border-radius:21px;font-weight:500;font-size:14px}.of-n span{display:block;margin-bottom:5px;color:var(--mute);font-size:14px;font-weight:500}
 .pk-o{display:flex;align-items:center;justify-content:space-between;font-weight:500}.pk-o .seg{gap:2px;padding:3px;border-radius:var(--r2);background:var(--glass2);flex-wrap:nowrap}.pk-o .seg button{min-height:40px;min-width:54px;border:0;background:none;color:var(--mute);font-weight:500;border-radius:17px}.pk-o .seg button[aria-pressed=true]{background:#3a3a42;color:#fff}
 .pk-w{display:grid;justify-items:center;gap:12px;text-align:center;font-weight:600;font-size:17px}.pk-w .av{width:84px;height:84px}.pk-w p{margin:0}
 .cards .pz-p button[aria-pressed=true]{color:var(--yel)}
 .pk-l{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:10px}.pk-l li{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:600;margin:0}.pk-l .cd-l{--cw:30px;gap:3px}
 .cw{text-align:center}.cw-n{display:block;font-size:46px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}.cw .big{margin:14px 0}.cw ul{list-style:none;padding:0;margin:0 0 14px;display:grid;gap:6px}
+/* what was picked under Customize > Layout */
+.ls-s{--k:.84}.lc-q{--cr:.09}.cards .cd.slot{background:rgba(255,255,255,.035);box-shadow:none}
+.lp-face .of-p>b{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.lp-name.lp-name .of-p .of-f{height:22px;margin:0}.lp-name .of-p .av{visibility:hidden;width:22px!important;height:22px!important}.lp-name .of-p>b{font-size:14px;color:var(--ink)}.lp-name .of-p .pk-d{right:50%;margin-right:-9px;bottom:2px}.lp-name .of-p .of-w{font-size:13px}.lp-name .of-p .of-f.fl .pk-d{opacity:0}
+.dk-y.dk-y.dk-y{padding:16px 14px;--w:300px;display:flex;flex-direction:column;gap:12px}.dk-y .cd-l{gap:1px}.dk-y>.cd-l{--cw:calc(58px*var(--k,1));margin-top:4px;min-height:80px;align-items:center}.dk-y .of-p>span:nth-of-type(2){color:#fff}.dk-y>div>span{position:static}
+.dk-o{display:grid;gap:8px;margin:14px 0}.dk .pk-o .seg button{min-width:62px;padding:0 10px}
 /* less room: smaller faces, and the raise panel takes the place of the others' faces */
 @media(max-height:760px){.of{gap:4px}.of-f{height:38px;--cw:26px}.of-f .av{width:35px;height:35px}.of-p>span:nth-of-type(2){font-size:14px}.of-t{height:31px}.two.up .of-ps .of-f{display:none}.of.up .of-l{min-height:26px}.tbl{gap:9px}.of-me .of-f{height:40px;margin:0}}
 @media(max-height:760px) and (min-height:521px){.two .of-ps{row-gap:0}.two.up .of-t{display:none}}
@@ -75,7 +80,7 @@
 @keyframes pkBar{to{transform:translateX(-100%)}}#pkBar{animation:none 30s linear both}#pkBar::before{animation-name:pkBar}
 /* unlocking looks */
 .dk-v.dk-v{display:block;position:relative;padding:22px 0 34px;border-radius:24px;background:var(--tb);--cw:62px!important}.dk-v .cd-l{gap:4px}.dk-v>span{position:absolute;left:0;right:0;bottom:9px;text-align:center;font-size:13px;font-weight:500;color:rgba(255,255,255,.72);font-variant-numeric:tabular-nums}
-.dk-s.dk-s{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:12px 0}.dk-s button{min-height:42px;padding:0}
+.dk-s.dk-s{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:12px 0}.dk-s button{min-height:42px;padding:0}
 .dk-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:4px;margin-bottom:14px;--cw:46px!important}.dk-g button{display:grid;justify-items:center;gap:1px;padding:9px 2px 8px;border:1.500px solid transparent;border-radius:18px;background:none;color:var(--ink);line-height:1.25}.dk-g button[aria-pressed=true]{border-color:var(--ink)}
 .dk-g>button>b{margin-top:6px;font-size:12.500px;font-weight:600}.dk-g small{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
 .dk-t,.dk-w{width:46px;height:63px;border-radius:12px;background:var(--tb);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}.dk-w{display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:6px;background:#1d1f28}.dk-w u{width:9px;height:12px;border-radius:2px;background:#5a5d69}.dk-w u:nth-child(2n){rotate:35deg}.dk-w u:nth-child(3n){rotate:-25deg}
@@ -83,30 +88,20 @@
 @media(orientation:landscape) and (max-height:520px){.dk-v.dk-v{display:none}}
 @media(max-width:380px){.g-pk .cd-3 button{font-size:14px;white-space:nowrap}}
 /* ---------- movement (cardfx.js) ----------
-   A card with .mv has its back on it and comes in turning over. --a and --b are when, --f how fast. Only "backwards", so a swipe can still move the card afterwards. */
-#cfx{position:fixed;inset:0;z-index:70;overflow:hidden;pointer-events:none;contain:strict}#cfx>i{position:absolute;left:0;top:0;font-style:normal;will-change:transform}
+   A card with .mv has its back on it and turns over. --a is when, --f how fast. Only "backwards", so a swipe can still move the card afterwards. */
 .cards .cd.mv{transform-style:preserve-3d;animation-fill-mode:backwards}.cards .cd.mv>.back{position:absolute;inset:0;width:auto;height:auto;transform:rotateY(180deg) translateZ(1px);backface-visibility:hidden;-webkit-backface-visibility:hidden}
-.cards .cd.deal{animation:fxFly calc(380ms*var(--f)) var(--a) cubic-bezier(.2,.75,.2,1) backwards,fxFlip calc(460ms*var(--f)) var(--b) cubic-bezier(.4,0,.2,1) backwards}
-@keyframes fxFly{from{translate:0 -34vh;rotate:-9deg;scale:.6;visibility:hidden}1%{visibility:visible}}
-@keyframes fxFlip{from{transform:perspective(900px) rotateY(180deg)}50%{transform:perspective(900px) translateY(-8px) scale(1.03) rotateY(90deg)}to{transform:perspective(900px)}}
-.cards .cd.slam{z-index:2;animation:fxFlip calc(480ms*var(--f)) var(--a) cubic-bezier(.4,0,.2,1) backwards}
-.cards .cd.slow{z-index:2;animation:fxSlow calc(1300ms*var(--f)) var(--a) backwards}
-@keyframes fxSlow{from{transform:perspective(900px) rotateY(180deg);animation-timing-function:ease-out}40%{transform:perspective(900px) translateY(-10px) scale(1.07) rotateY(168deg);animation-timing-function:cubic-bezier(.5,0,.3,1)}80%{transform:perspective(900px) translateY(-10px) scale(1.07) rotateY(0);animation-timing-function:ease-in-out}to{transform:perspective(900px)}}
-.cards .cd.turn{animation:fxTurn calc(440ms*var(--f)) var(--a) cubic-bezier(.4,0,.2,1) backwards}
-@keyframes fxTurn{from{transform:perspective(400px) rotateY(180deg)}50%{transform:perspective(400px) scale(1.2) rotateY(90deg)}to{transform:perspective(400px)}}
-.cards .cd.hop{animation:fxHop calc(620ms*var(--f)) var(--a) cubic-bezier(.3,0,.3,1) backwards}@keyframes fxHop{from{box-shadow:inset 0 0 0 1px rgba(255,255,255,.055)}45%{translate:0 -5px}}
-.of-h.pop{animation:fxPop calc(320ms*var(--f)) var(--a) ease-out backwards}@keyframes fxPop{from{opacity:0;translate:0 5px}}
+@keyframes fxFlip{from{transform:perspective(900px) rotateY(180deg)}to{transform:perspective(900px)}}
+.cards .cd.slam{z-index:2;animation:fxFlip calc(420ms*var(--f)) var(--a) cubic-bezier(.4,0,.2,1) backwards}
+.cards .cd.slow{z-index:2;animation:fxFlip calc(700ms*var(--f)) calc(var(--a) + 420ms*var(--f)) cubic-bezier(.5,0,.2,1) backwards}
+.cards .cd.turn{animation:fxFlip calc(400ms*var(--f)) var(--a) cubic-bezier(.4,0,.2,1) backwards}
+.cards .cd.hop{animation:fxHop calc(300ms*var(--f)) var(--a) ease-out backwards}@keyframes fxHop{from{box-shadow:inset 0 0 0 1px rgba(255,255,255,.055)}}
+.of-h.pop{animation:fxPop calc(320ms*var(--f)) var(--a) ease-out backwards}@keyframes fxPop{from{opacity:0}}
 /* whose turn it is, and who won */
 .of-my.at .of-me{box-shadow:inset 0 0 0 1.500px color-mix(in srgb,var(--yel) 75%,transparent)}
 .of-my.won .of-me{box-shadow:inset 0 0 0 1.500px var(--win)}
 /* the bet you are choosing gets warmer as it grows */
 .of-r #pkN{color:color-mix(in srgb,#ff8f6b calc(var(--at,0)*100%),#fff)}
 .of-a button{transition:scale .12s}.of-a button:active{scale:.97}
-/* what flies over the table */
-.fx-c{width:14px;height:14px;border-radius:50%;background:var(--yel);box-shadow:inset 0 0 0 2.500px var(--yel),inset 0 0 0 3.500px rgba(0,0,0,.35),0 2px 6px rgba(0,0,0,.35)}
-.fx-r{border:1.500px solid;border-radius:50%}#cfx>.fx-f{width:100%;height:100%;background:radial-gradient(circle at 50% 45%,transparent 35%,rgba(0,0,0,.55))}
-.fx-w{display:grid;justify-items:center;gap:2px;padding:13px 30px 14px;border-radius:26px;background:#f0f4fc;color:#17161c;text-align:center;white-space:nowrap;line-height:1.2;box-shadow:0 14px 44px rgba(0,0,0,.5)}.fx-w b{font-size:25px;font-weight:600;letter-spacing:-.02em}.fx-w small{font-size:14px;font-weight:500;opacity:.6}
-.fx-w.win{padding:0;background:none;box-shadow:none;color:var(--win)}.fx-w.win b{font-size:34px;font-weight:400;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 .ways.two{grid-template-columns:1fr 1fr}
 /* The whole screen, without the phone's bars. The page is exactly as high as what is left under a camera hole, so a table never scrolls.
    The cards stay clear of the bottom edge, where a swipe would bring the bars back. */

@@ -21,17 +21,19 @@ const atTable=()=>(M.pk?M.pk.seats[0].stack+(M.pk.over?0:M.pk.seats[0].put):0),c
 function claim(){if(canDaily()){S().chday=today();add(DAILY);K().feel('earn');K().toast(`+${DAILY} credits`)}else if(canRefill()){add(REFILL);K().feel('add');K().toast(`+${REFILL} credits`)}again()}
 // For a puzzle of today that was just solved. Returns how many credits it gave.
 function earn(){if(!S().cards)return 0;add(PUZZLE);return PUZZLE}
+const MORE=1e6,dev=()=>!!window.ACCT?.me?.dev;// the developer's account can add as many as it likes
 function wallet(){const w=K().sheet('',{title:'Credits'}),draw=()=>{w.querySelector('.body').innerHTML=`<div class="cw"><b class="cw-n">${num(chips())}</b>${M.pk?`<p class="note">and ${num(M.pk.seats[0].stack)} at the poker table</p>`:''}
     <button type="button" class="big pri" data-cw${canDaily()||canRefill()?'':' disabled'}>${canDaily()?`Get today's ${DAILY}`:canRefill()?`Get ${REFILL} to keep playing`:'More tomorrow'}</button><button type="button" class="big glass" data-cs>Unlock cards and tables</button>
+    ${dev()?`<button type="button" class="big glass" data-cm>Add ${num(MORE)} credits</button>`:''}
     <ul><li><b>${DAILY}</b> free credits every day</li><li><b>${PUZZLE}</b> for each of today's puzzles you solve</li><li><b>${REFILL}</b> whenever you run out</li></ul>
     <p class="note">Credits are just for fun. They can't be bought, sold or swapped for anything.</p></div>`};draw();
-  w.addEventListener('click',e=>{if(e.target.closest('[data-cs]')){K().closeTop();return X2().shop()}if(e.target.closest('[data-cw]')){claim();draw()}})}
+  w.addEventListener('click',e=>{if(e.target.closest('[data-cm]')&&dev()){add(MORE);K().feel('earn');again();return draw()}if(e.target.closest('[data-cs]')){K().closeTop();return X2().shop('b')}if(e.target.closest('[data-cw]')){claim();draw()}})}
 
 /* ---------- drawing ---------- */
 const PIP=['M12 2.500C8.500 6.500 4 9.300 4 13.400a4.100 4.100 0 0 0 7 3c-.2 2.200-1 3.900-2.400 5.100h6.800c-1.400-1.200-2.200-2.900-2.400-5.100a4.100 4.100 0 0 0 7-3c0-4.100-4.500-6.900-8-10.900z','M12 21C6 16 3 12.600 3 8.900a4.900 4.900 0 0 1 9-2.700 4.900 4.900 0 0 1 9 2.700C21 12.600 18 16 12 21z','M12 2l7.500 10L12 22 4.500 12z','M12 2.500a4.300 4.300 0 0 1 3.600 6.650 4.300 4.300 0 1 1-2.500 7.100c.2 2.350.9 4.050 2.300 5.250H8.600c1.400-1.200 2.100-2.900 2.300-5.250a4.300 4.300 0 1 1-2.500-7.100A4.300 4.300 0 0 1 12 2.500z'];
 const suitSVG=s=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${PIP[s]}"/></svg>`;
 // at names the place on the table, so a card only moves in the first time it is seen there. A card that comes in turning over has its back on it.
-function card(c,at,cls=''){if(c==null)return X2().back();const m=FX.card(at)||(cls=='hit'?FX.once('hit'+at,'hop',500+(at[0]=='m'?5+ +at[1]:+at[1])*80,700):'');
+function card(c,at,cls=''){if(c==null)return X2().back();const m=FX.card(at)||(cls=='hit'?FX.once('hit'+at,'hop',500,300):'');
   return `<span class="cd u${D.suit(c)} ${cls}${m}" role="img" aria-label="${D.label(c)}"><b>${D.RANKS[D.rank(c)]}</b>${suitSVG(D.suit(c))}${m.startsWith(' mv')?X2().back():''}</span>`}
 const btn=(k,l,cls='glass',more='')=>`<button type="button" class="${cls}" data-c="${k}"${more}>${l}</button>`,off=x=>x?'':' disabled';
 const svg=d=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
@@ -46,10 +48,11 @@ const bot=n=>D.BOTS.find(b=>b.name==n)||D.BOTS[0],seg=(k,list,now)=>`<span class
 // The poker page shows the table on this phone, or one with friends (tables.js).
 const net=()=>M.vs=='net',X=()=>window.TABLES,cur=()=>net()?X().T:M.pk,seatMe=()=>net()?X().me:0,mine=()=>{const T=cur();return !!T&&T.turn==seatMe()};
 const against=()=>`<div class="pk-o"><span>Play with</span>${seg('vs',[['cpu','Computer'],['net','Friends']],net()?'net':'cpu')}</div>`;
-function pkHTML(){if(net())return X().html();const T=M.pk;if(T)return felt(T,0);return `<div class="pk-0">${purse()}${against()}<div class="pk-o"><span>Speed</span>${seg('fast',[[0,'Normal'],[1,'Fast']],M.fast?1:0)}</div>
+function pkHTML(){if(net())return X().html();const T=M.pk;if(T)return felt(T,0);return `<div class="pk-0">${purse()}${against()}
     <div class="sec"><span class="mono">Tables</span><span class="mono">You bring</span></div>
     <div class="glass pz-g">${STAKES.map(([n,bb,buy,col,ic],i)=>{const c=chips(),ok=c>=buy||!i&&c>=LEAST;return `<button type="button" class="pz-c" data-c="sit${i}" style="--pc:${col}"${off(ok)}><span class="pz-i">${typeof ic=='number'?suitSVG(ic):svg(ic)}</span><span class="pz-n"><b>${n}</b><small>Blinds ${num(bb/2)} and ${num(bb)}</small></span><span class="pz-s">${num(ok?Math.min(buy,c):buy)}</span></button>`}).join('')}</div>${chips()<LEAST?broke():''}</div>`}
-const X2=()=>window.DECKS,purse=()=>`<div class="of-n"><div><span>Your credits</span><b>${num(chips())}</b></div>${btn('shop',svg('<rect x="8.500" y="5" width="11" height="15.500" rx="2.500"/><path d="M5.500 17.500L4 6.700A2 2 0 0 1 5.700 4.400L13 3.300"/>')+'Unlocks')}</div>`;
+const X2=()=>window.DECKS,purse=()=>`<div class="of-n"><div><span>Your credits</span><b>${num(chips())}</b></div>${btn('wallet',svg('<path d="M12 5v14M5 12h14"/>'),'glass',' aria-label="Get credits"')}${btn('shop',svg('<rect x="8.500" y="5" width="11" height="15.500" rx="2.500"/><path d="M5.500 17.500L4 6.700A2 2 0 0 1 5.700 4.400L13 3.300"/>')+'Customize')}</div>`;
+const SLOT='<span class="cd slot" aria-hidden="true"></span>';
 const dealer='<i class="pk-d" title="Dealer">D</i>',dealtIn=T=>T.n>0&&!!T.board,EYE=svg('<path d="M3 12c2.500-4 5.500-6 9-6s6.500 2 9 6c-2.500 4-5.500 6-9 6s-6.500-2-9-6z"/><circle cx="12" cy="12" r="2.600"/>');
 // What someone just did shows over their face for a moment. was: what each seat said last, and since when.
 const FLASH=1300;let was={id:0,s:[]};
@@ -66,15 +69,15 @@ function felt(T,me){const n=T.seats.length,o=T.over,dealt=dealtIn(T),fl=flash(T,
     const tag=see?`<span class="cd-l">${s.c.map((c,j)=>card(c,`p${i}.${j}`)).join('')}</span>`:hid?EYE:s.bet&&!o?`<em>${short(s.bet)}</em>`:s.away&&s.fold?'<small>Away</small>':['Sits down','Left'].includes(s.say)?`<small>${s.say}</small>`:'';
     return `<button type="button" class="of-p${s.fold&&dealt||s.gone||o&&!won?' fold':''}${T.turn==i?' at':''}${won?' won':''}" data-seat="${i}" data-c="${hid?'peek':'who'}${i}"${hid?` aria-label="See what ${K().esc(s.name)} had"`:''}><span class="of-f${f?' fl':''}"${f?` style="--d:${-f[1]}ms"`:''}>${K().avHTML(s.name,b.col,b.e||'','',b.art)}${f?`<i class="of-w">${f[0]}</i>`:''}${T.btn==i&&dealt?dealer:''}</span>
       <b>${K().esc(s.name)}</b><span data-st>${short(s.stack)}</span><span class="of-t">${tag}</span></button>`};
-  const say=T.note||(o?(sh?`<span class="of-h${FX.once('name','pop',T.seats.filter(s=>!s.fold).length*130+300,600)}">${sh.name}</span>`:'')+`<span class="of-sr">${pkSay(T,me)}</span>`:early()?'You will check or fold<small>Tap your cards to undo</small>':T.turn==me&&!M.swiped&&!raising?'Swipe your cards up to fold':'');
+  const say=T.note||(o?(sh?`<span class="of-h${FX.once('name','pop',T.seats.filter(s=>!s.fold).length*130+300,600)}">${sh.name}</span>`:'')+`<span class="of-sr">${pkSay(T,me)}</span>`:early()?'You will check or fold<small>Tap your cards to undo</small>':T.turn==me&&!M.swiped&&!raising&&X2().lay('h')=='on'?'Swipe your cards up to fold':'');
   return `<div class="of n${n}${n>6?' two':''}${raising&&T.turn==me?' up':''}"><div class="of-ps">${[...Array(n-1)].map((_,k)=>seat((me+1+k)%n)).join('')}</div>
-    <div class="of-m"><div class="cd-l">${[0,1,2,3,4].map(i=>T.board?.[i]!=null?card(T.board[i],'b'+i,sh?sh.use.has(T.board[i])?'hit':'no':''):X2().back()).join('')}</div>
-      <div class="of-l"><div class="cd-say" aria-live="polite">${say}${T.bar?'<i class="pk-bar" id="pkBar"></i>':''}</div><b class="of-pot" aria-label="Pot">${dealt?short(o?o.total:D.pot(T)-T.seats.reduce((t,s)=>t+s.bet,0)):0}</b></div></div></div>`}
+    <div class="of-m"><div class="cd-l">${[0,1,2,3,4].map(i=>T.board?.[i]!=null?card(T.board[i],'b'+i,sh?sh.use.has(T.board[i])?'hit':'no':''):SLOT).join('')}</div>
+      <div class="of-l"><div class="cd-say" aria-live="polite">${say}${T.bar?'<i class="pk-bar" id="pkBar"></i>':''}</div><b class="of-pot" aria-label="Pot">${dealt&&pot(T)?short(pot(T)):''}</b></div></div></div>`}
 // Your two cards, and what you have next to them. A tap there shows your chances.
 function hand(T,me){const my=T.seats[me],dealt=dealtIn(T)&&my.c.length,o=T.over,now=dealt&&!my.fold&&my.c[0]!=null?T.board.length?HAND(D.kind(D.best([...my.c,...T.board]))):my.c[0]%13==my.c[1]%13?'Pair':'High card':my.fold&&dealt?'Folded':'You',p=window.RU.DB.profiles.find(x=>x.me);
   const can=able(),gone=dealt&&(my.fold||early()),lost=o?.shown&&!o.won[me],sh=shown(T);
-  return `<div class="of-my${gone?' fold':''}${lost?' lost':''}${T.turn==me?' at':''}${can?' can':''}${o?.won[me]?' won':''}"><div class="cd-l">${dealt?my.c.map((c,j)=>card(c,'m'+j,sh?.win.includes(me)&&sh.use.has(c)?'hit':'')).join(''):X2().back()+X2().back()}</div>
-    <button type="button" class="of-me" data-c="odds" aria-label="${now}, ${num(my.stack)} credits. ${M.odds?'Hide':'Show'} your chances">${M.odds&&live(T,me)?chances(T,me):`<small>${now}</small><span class="of-f">${p?K().avHTML(p.name,K().PAL[p.c%K().PAL.length],p.e,'',p.a):K().avHTML('You','#d9d4ca','','','sunny')}${T.btn==me&&dealt?dealer:''}</span><b data-st>${short(my.stack)}</b>`}<i class="of-d${M.odds?' b':''}"></i></button></div>`}
+  return `<div class="of-my${gone?' fold':''}${lost?' lost':''}${T.turn==me?' at':''}${can?' can':''}${o?.won[me]?' won':''}"><div class="cd-l">${dealt?my.c.map((c,j)=>card(c,'m'+j,sh?.win.includes(me)&&sh.use.has(c)?'hit':'')).join(''):SLOT+SLOT}</div>
+    <button type="button" class="of-me" data-c="odds" aria-label="${now}, ${num(my.stack)} credits. ${M.odds?'Hide':'Show'} your chances">${M.odds&&live(T,me)?chances(T,me):`<small>${now}</small><span class="of-f">${p?K().avHTML(p.name,K().PAL[p.c%K().PAL.length],p.e,'',p.a):K().avHTML('You','#d9d4ca','','','sunny')}${T.btn==me&&dealt?dealer:''}</span><b data-st>${short(my.stack)}</b>`}</button></div>`}
 const HAND=k=>D.HANDS[k];
 // Your chances, worked out from your own cards and the table's only: how often you win, and the hand you most often end up with.
 const live=(T,me)=>dealtIn(T)&&T.seats[me].c.length&&T.seats[me].c[0]!=null&&!T.seats[me].fold&&!T.over;let last=['',''];
@@ -103,7 +106,7 @@ function turnPad(T){const o=D.options(T),p=D.pot(T);
     <div class="of-a r">${[['1/2 Pot',to(.5)],['Pot',to(1)],['All-in',o.to]].map(([l,v])=>btn('='+v,l)).join('')}${btn('noraise',svg('<path d="M6 6l12 12M18 6L6 18"/>'),'glass',' aria-label="Back"')}</div>`}
   const min=o.raise?o.from>=o.to?'All-in':`${T.cur?'Raise':'Bet'} ${short(o.from)}`:'Raise';
   return `<div class="of-a">${btn('fold','Fold','of-x')}${btn('call',o.call?o.call>=T.seats[T.turn].stack?'All-in':`Call ${short(o.call)}`:'Check')}${btn('min',min,'glass',off(o.raise))}${btn('up',UP,'glass',` aria-label="Choose how much"${off(o.raise)}`)}</div>`}
-function pkEnd(){const T=M.pk;if(!T.over||T.told)return;T.told=1;const w=T.over.won[0];X2().won(w,T.over.shown?D.kind(T.over.val[0]):0,T.over.shown&&D.kind(T.over.val[0])>5)}
+function pkEnd(){const T=M.pk;if(!T.over||T.told)return;T.told=1;const w=T.over.won[0];X2().won(w,T.over.shown?D.kind(T.over.val[0]):0)}
 // They have been playing for a while, so not everyone has the same.
 function sitDown(bb,buy,mine){const P=M.pk=D.table(['You',...D.bots(SEATS-1)],bb,buy,mine);P.seats.forEach((s,i)=>{if(i)s.stack=Math.round(buy*(.5+D.int(100)/80)/bb)*bb})}
 function deal(){let T=M.pk;if(T.seats.length!=SEATS){sitDown(T.bb,T.buy,T.seats[0].stack);T=M.pk}// a table from before 3.48
@@ -121,9 +124,7 @@ function ahead(){const T=M.pk;if(!T.auto||T.turn!=0||T.over)return;T.auto=0;D.ac
 const turnPress=new Set(['odds','min','up','noraise','fold','call','raise']);
 function pkPress(k){if(k.startsWith('vs')){M.vs=k.slice(2);raising=0;K().feel('tick');if(net())X().look();return}if(net()&&!turnPress.has(k)&&k[0]!='=')return X().press(k);const T=cur();
   if(k.startsWith('sit')){if(T)return;const [,bb,buy]=STAKES[+k[3]],n=Math.min(buy,chips());if(n<(+k[3]?buy:LEAST))return;add(-n);sitDown(bb,buy,n);return deal()}
-  if(k.startsWith('fast')){M.fast=+k.slice(4);return K().feel('tick')}
   if(!T)return;
-  if(k=='speed'){M.fast=M.fast?0:1;return K().feel(M.fast?'on':'off')}
   if(k.startsWith('peek')){if(T.over)(T.peek=T.peek||[]).push(+k.slice(4));return K().feel('tick')}
   if(k.startsWith('who'))return who(T.seats[+k.slice(3)]);
   if(k=='auto'){if(T.turn!=0&&!T.over){T.auto=T.auto?0:1;K().feel(T.auto?'on':'off')}return}
@@ -138,15 +139,15 @@ function pkPress(k){if(k.startsWith('vs')){M.vs=k.slice(2);raising=0;K().feel('t
   else if(k=='fold'||k=='call'||k=='raise'&&raising){const to=raising;raising=0;if(net())return X().act(k,to);D.act(T,k,to)}}
 
 /* ---------- the open table ---------- */
-const HELP={pk:()=>`<p class="lead">Make the best five cards from your two and the five on the table, or get everyone else to fold.</p><ul><li>There are four rounds of betting: before the table cards, after the first three, after the fourth, and after the fifth.</li><li><b>Check</b> passes without betting. <b>Call</b> matches the bet, <b>Raise</b> puts in more, and folding gives up the hand.</li><li><b>Swipe your cards up</b> to fold.</li><li>Two players have to put in the blinds before each hand. <b>D</b> marks the dealer, and it moves on every time.</li><li>Swipe them up before your turn, and you check if that is free, or fold if not. A tap on them takes it back.</li><li>After a hand against the computer, tap an eye to see what someone had.</li><li>With friends, you have 30 seconds for each turn. Miss two and you sit out until you come back.</li><li>The computer players all play differently. Tap one to see how. They never see your cards.</li><li><b>Unlocks</b> has card backs, cards, tables and more. Get them with credits, or by winning hands.</li><li>Tap the box next to your cards to see your chances of winning.</li></ul><p class="mono lbl">Hands, best first</p><ol class="pk-l">${[...D.HANDS].reverse().map((n,i)=>`<li><span>${n}</span><span class="cd-l">${[[47,46,45,44,43],[11,24,37,50,3],[10,23,36,7,20],[25,22,19,16,13],[8,20,45,5,17],[6,19,32,37,1],[12,25,8,21,30],[9,22,38,17,2],[12,23,33,6,40]][i].map(c=>`<span class="cd${D.suit(c)%3?' red':''}"><b>${D.RANKS[D.rank(c)]}</b>${suitSVG(D.suit(c))}</span>`).join('')}</span></li>`).join('')}</ol>`};
-function render(el,enter){const g=GAMES[on],tb=cur();const R=document.documentElement;if(R.hasAttribute('data-bare'))R.dataset.bare=tb?'table':'';if(tb)FX.before(tb,!net()&&M.fast);else FX.gone();if(enter||!document.documentElement.hasAttribute('data-felt'))X2().wear(true);
+const HELP={pk:()=>`<p class="lead">Make the best five cards from your two and the five on the table, or get everyone else to fold.</p><ul><li>There are four rounds of betting: before the table cards, after the first three, after the fourth, and after the fifth.</li><li><b>Check</b> passes without betting. <b>Call</b> matches the bet, <b>Raise</b> puts in more, and folding gives up the hand.</li><li><b>Swipe your cards up</b> to fold.</li><li>Two players have to put in the blinds before each hand. <b>D</b> marks the dealer, and it moves on every time.</li><li>Swipe them up before your turn, and you check if that is free, or fold if not. A tap on them takes it back.</li><li>After a hand against the computer, tap an eye to see what someone had.</li><li>With friends, you have 30 seconds for each turn. Miss two and you sit out until you come back.</li><li>The computer players all play differently. Tap one to see how. They never see your cards.</li><li><b>Customize</b> changes what the table shows, and has card backs, cards and tables. Some cost credits, some you earn by winning hands.</li><li>Tap the box next to your cards to see your chances of winning.</li></ul><p class="mono lbl">Hands, best first</p><ol class="pk-l">${[...D.HANDS].reverse().map((n,i)=>`<li><span>${n}</span><span class="cd-l">${[[47,46,45,44,43],[11,24,37,50,3],[10,23,36,7,20],[25,22,19,16,13],[8,20,45,5,17],[6,19,32,37,1],[12,25,8,21,30],[9,22,38,17,2],[12,23,33,6,40]][i].map(c=>`<span class="cd${D.suit(c)%3?' red':''}"><b>${D.RANKS[D.rank(c)]}</b>${suitSVG(D.suit(c))}</span>`).join('')}</span></li>`).join('')}</ol>`};
+function render(el,enter){const g=GAMES[on],tb=cur();const R=document.documentElement;if(R.hasAttribute('data-bare'))R.dataset.bare=tb?'table':'';if(tb){FX.unit(tb.bb);FX.before(tb,!net()&&M.fast)}else FX.gone();if(enter||!document.documentElement.hasAttribute('data-felt'))X2().wear(true);
   const end=tb?`<div class="ttl"></div><button type="button" class="ib" data-c="menu" aria-label="Table menu">${svg('<circle cx="5.500" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="18.500" cy="12" r="1"/>')}</button>`:`<div class="ttl">${g.name}</div><button type="button" class="ib cd-w" data-c="wallet" aria-label="${num(chips())} credits">${svg(COIN)}${num(chips())}</button><button type="button" class="ib" data-c="help" aria-label="How to play">?</button>`;
   el.innerHTML=`<div class="gtop pz-t"><button type="button" class="ib" data-c="back" aria-label="Back to games">${svg('<path d="M15 5l-7 7 7 7"/>')}</button>${end}</div>
-    <div class="pz-w cards g-${on}${tb?' tbl':''}"><div class="pz-b">${pkHTML()}</div><div class="pz-p">${tb?myBet(tb,seatMe()):''}${pkPad()}</div>${tb?hand(tb,seatMe()):''}</div>`;
+    <div class="pz-w cards g-${on}${tb?' tbl':''}${X2().cls()}"><div class="pz-b">${pkHTML()}</div><div class="pz-p">${tb?myBet(tb,seatMe()):''}${pkPad()}</div>${tb?hand(tb,seatMe()):''}</div>`;
   if(enter)scrollTo?.(0,0);if(tb)FX.see(tb,seatMe(),el);arm()}
 // What the computer players do comes a moment later, so it can be followed.
 function arm(){clearTimeout(tm);const T=M.pk;let ms=0;
-  if(on=='pk'&&!net()&&T&&!T.over&&T.turn!=0)ms=(T.turn>0?1150+Math.random()*750:T.board.length<5&&T.seats.filter(s=>!s.fold&&s.stack).length<2?1500:1050)*(T.seats[0].fold?.6:1)*(M.fast?.45:1);
+  if(on=='pk'&&!net()&&T&&!T.over&&T.turn!=0)ms=(T.turn>0?1150+Math.random()*750:T.board.length<5&&T.seats.filter(s=>!s.fold&&s.stack).length<2?1500:1050)*(T.seats[0].fold?.6:1)*[1,.45,1.5][M.fast||0];
   if(ms)tm=setTimeout(go,Math.max(ms,FX.left()))}
 // Drawing the table again under a finger would lose the tap, so it waits until the finger is up.
 let held=0;addEventListener('pointerdown',()=>held=Date.now());for(const e of ['pointerup','pointercancel'])addEventListener(e,()=>setTimeout(()=>held=0,30));
@@ -167,10 +168,11 @@ for(const n of ['pointerup','pointercancel'])document.addEventListener(n,e=>{if(
   if(ok){swipe(d-150,1);M.swiped=1;sw=null;setTimeout(()=>{if(on=='pk'&&able()&&!early())press(mine()?'fold':'auto');else if(on)again()},130)}
   else{swipe(0);sw=null;setTimeout(()=>g.remove(),200)}});
 // Someone who still has cards can swipe them away: on their turn that folds, before it they check or fold when it comes.
+const pot=T=>T.over?T.over.total:D.pot(T)-T.seats.reduce((t,s)=>t+s.bet,0);
 const early=()=>{const T=cur();return !!(T&&(net()?X().auto:T.auto)&&!mine()&&!T.over)},able=()=>{const T=cur(),me=seatMe();return !!T&&live(T,me)&&(mine()||T.seats[me].stack>0)};
 function menu(){const T=cur(),i=STAKES.findIndex(s=>s[1]==T.bb),row=(k,l,n='')=>`<button type="button" class="glass" data-m="${k}"><b>${l}</b>${n?`<small>${n}</small>`:''}</button>`,w=K().sheet('',{title:`${STAKES[i]?.[0]||''} table`,cls:'mn'});
-  const draw=()=>{w.querySelector('.body').innerHTML=`<p class="note">Blinds ${num(T.bb/2)} and ${num(T.bb)}. You have ${num(chips())} credits besides what is on the table.</p><div class="of-n2">${net()?row('ask','Invite friends'):row('speed','Fast computer players',M.fast?'On':'Off')}${row('shop','Unlocks')}${row('help','How to play')}${row('leave','Leave the table')}</div>`};draw();
-  w.addEventListener('click',e=>{const k=e.target.closest('[data-m]')?.dataset.m;if(!k)return;if(k!='speed')K().closeTop();press(k);if(k=='speed')draw()})}
+  const draw=()=>{w.querySelector('.body').innerHTML=`<p class="note">Blinds ${num(T.bb/2)} and ${num(T.bb)}.</p><div class="of-n2">${net()?row('ask','Invite friends'):''}${row('wallet','Get credits',num(chips()))}${row('shop','Customize')}${row('help','How to play')}${row('leave','Leave the table')}</div>`};draw();
+  w.addEventListener('click',e=>{const k=e.target.closest('[data-m]')?.dataset.m;if(!k)return;K().closeTop();press(k)})}
 function press(k){FX.tap();if(k=='menu')return menu();if(k=='back')return back();if(k=='wallet')return wallet();if(k=='shop')return X2().shop();if(k=='claim')return claim();
   if(k=='help'){const h=HELP[on];K().sheet(`<div class="rules">${typeof h=='string'?h:h()}</div>`,{title:GAMES[on].name});return}
   pkPress(k);save();again()}
@@ -190,6 +192,6 @@ function hub(){if(!S().cards)return '';const gift=canDaily()||canRefill(),tile=(
   return `<div class="tools ways two">${tile('pk',GAMES.pk.icon,'Poker')}${tile('wallet',COIN,gift?`Get ${canDaily()?DAILY:REFILL} free`:num(chips()),gift?' gift':'')}</div>`}
 window.CARDS={get on(){return !!on},open,render,back,quit,hub,earn,PIP,fresh:()=>({chips:chips(),chday:S().chday,ck:S().ck,ckown:S().ckown,ckn:S().ckn}),get table(){return M},
   // For tables.js, which draws the tables with friends with the same pieces.
-  ui:{STAKES,LEAST,wide,dimPad,chips,add,num,btn,off,seg,against,purse,felt,turnPad,broke,sure,left,again,bot,who,net,held:()=>sw||held&&Date.now()-held<1500,on:()=>on=='pk',
+  ui:{table:cur,speed(v){if(v!=null){M.fast=v;save()}return M.fast||0},STAKES,LEAST,wide,dimPad,chips,add,num,btn,off,seg,against,purse,felt,turnPad,broke,sure,left,again,bot,who,net,held:()=>sw||held&&Date.now()-held<1500,on:()=>on=='pk',
     calm(){raising=0},switchTo(v){M.vs=v;save()}}};
 })();

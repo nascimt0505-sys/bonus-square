@@ -1,10 +1,10 @@
 {
- "code": 71,
- "name": "3.51",
- "size": 6042261,
- "sha256": "fdf73ef21d400da4e8547421425b51b4f43fe5f44bfcd14c11d20ddef5624120",
+ "code": 72,
+ "name": "3.52",
+ "size": 6040761,
+ "sha256": "712a942939971e0b7f499c55263c4189e9d257f74e051a7cd31aed23972bcf33",
  "notes": [
-  "Bigger poker tables: bring 50,000, 100,000 or 500,000 credits",
-  "Calmer animations, and the table no longer scrolls"
+  "Poker is calmer: only the cards turn over and the numbers count",
+  "Customize: choose how your poker table looks"
  ]
 }
