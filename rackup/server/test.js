@@ -377,10 +377,13 @@ test('poker tables: friends only, nobody sees another hand, and no credit appear
   const state = async id => (await sql.query('select state from scrabbler.tables where id=$1', [id])).rows[0]?.state, put = (id, s) => sql.query('update scrabbler.tables set state=$2 where id=$1', [id, JSON.stringify(s)]);
   const hurry = id => sql.query(`update scrabbler.tables set state=jsonb_set(state,'{due}',to_jsonb(floor(extract(epoch from clock_timestamp())*1000)-1)) where id=$1 and state->>'due' is not null`, [id]);
   assert.equal((await open()).error, 'old_app'); for (const n of names) await post('table', {}, tok[n]);
-  assert.equal((await open({ who: ['t_d'] })).error, 'not_friends'); assert.equal((await open({ buy: 501 })).status, 400); assert.equal((await open({ stake: 1, buy: 100 })).status, 400); assert.equal((await post('table', {})).status, 401);
+  assert.equal((await open({ who: ['t_d'] })).error, 'not_friends'); assert.equal((await open({ buy: 99 })).status, 400); assert.equal((await open({ stake: 1, buy: 100 })).status, 400); assert.equal((await post('table', {})).status, 401);
   // Apps before 3.51 don't know the bigger tables, so they aren't told about them
   assert.equal((await open({ stake: 4, buy: 100000 })).table.T.bb, 2000); assert.equal((await post('table', {}, b)).asks.length, 0); assert.equal((await post('online', {}, b)).asks.length, 0);
   assert.equal((await post('table', { big: 1 }, b)).asks[0].buy, 100000); assert.equal((await post('online', { big: 1 }, b)).asks.length, 1); await sql.query('delete from scrabbler.tables'); await sql.query('delete from scrabbler.chips');
+  // Any amount from ten big blinds up, and friends at one table may bring different amounts
+  { const v = (await open({ stake: 1, buy: 3333 })).table; assert.equal(v.T.seats[v.me].stack, 3333); assert.equal(v.T.buy, 3333); assert.equal((await go(v.id, { do: 'join', buy: 499 }, b)).status, 400); assert.equal((await go(v.id, { do: 'join', buy: 1e9 }, b)).status, 400);
+    const w = (await go(v.id, { do: 'join', buy: 777 }, b)).table; assert.equal(w.T.seats[w.me].stack, 777); await sql.query('delete from scrabbler.tables'); await sql.query('delete from scrabbler.chips'); }
   // Computer players fill the table, and give up their chairs to friends who come
   pushed = []; let r = await open(), id = r.table.id; assert.deepEqual(r.owed.map(x => x.n), [-500]); assert.equal(r.table.T.seats.length, 6); assert.equal(r.table.T.seats.filter(s => s.hum).length, 1);
   assert.equal((await open()).error, 'busy'); assert.deepEqual((await post('table', {}, b)).asks.map(x => [x.id, x.bb, x.buy, x.who]), [[id, 10, 500, ['t_a']]]); assert.equal((await post('online', {}, b)).asks.length, 1);

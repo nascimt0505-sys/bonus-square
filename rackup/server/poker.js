@@ -4,7 +4,9 @@
    whatever was due by then (tick). With nobody looking, the table simply stands still. */
 import '../web/deck.js';
 
-const D = globalThis.DECK, SIZES = [2, 3, 4, 5, 6, 7, 8, 9], STAKES = [[10, 500], [50, 2500], [200, 10000], [1000, 50000], [2000, 100000], [10000, 500000]], LEAST = 100;
+const D = globalThis.DECK, SIZES = [2, 3, 4, 5, 6, 7, 8, 9], STAKES = [[10, 500], [50, 2500], [200, 10000], [1000, 50000], [2000, 100000], [10000, 500000]], 
+  // How much someone may bring: from 10 big blinds, any amount up to MOST. web/cards.js has the same.
+  MOST = 1e8, fair = (bb, n) => Number.isSafeInteger(n) && n >= bb * 10 && n <= MOST;
 const TURN = 30000, GONE = 25000, AWAY = 6e5, STALE = 15000;
 
 export default function poker({ q, tx, need, limit, peek, tell }) {
@@ -114,7 +116,7 @@ export default function poker({ q, tx, need, limit, peek, tell }) {
   /* ---------- opening, joining, playing ---------- */
   const LOCK = 'select pg_advisory_xact_lock(hashtextextended($1,3))';
   async function sit(t, user, T, buy, now) {
-    need(Number.isSafeInteger(buy) && (buy === T.buy || T.bb === STAKES[0][0] && buy >= LEAST && buy < T.buy));
+    need(fair(T.bb, buy));
     const [u] = await t('select username,card from users where id=$1', [user.id]); need(u?.username, 'need_username');
     const s = { id: user.id, name: u.username, card: peek(u.card), stack: buy, c: [], bet: 0, put: 0, fold: true, say: '', seen: now, miss: 0, away: 0 };
     await money(t, user.id, -buy);
@@ -137,7 +139,7 @@ export default function poker({ q, tx, need, limit, peek, tell }) {
   const free = async (t, user) => { await t(LOCK, [user.id]); need(!(await t('select 1 from tables where $1=any(people)', [user.id])).length, 'busy', 409); };
   async function create(user, body) {
     await limit('table-new:' + user.id, 40, 3600);
-    need(STAKES[body.stake] && SIZES.includes(body.size) && typeof body.fill === 'boolean'); const [bb, buy] = STAKES[body.stake];
+    need(STAKES[body.stake] && SIZES.includes(body.size) && typeof body.fill === 'boolean'); const bb = STAKES[body.stake][0], buy = body.buy; need(fair(bb, buy)); // the computer players bring about as much
     const r = await tx(async t => {
       await free(t, user); const to = await friends(t, user, body.who), now = Date.now();
       const T = { ...D.table([], bb, buy, 0), net: 1, btn: 0, size: body.size, fill: body.fill, board: [], k: 0, due: null, wait: 1, outs: [] };
@@ -162,7 +164,7 @@ export default function poker({ q, tx, need, limit, peek, tell }) {
       if (what === 'leave') { leave(T, i); T.k++; if (going(T)) plan(T, now, now); else if (T.wait) tidy(T, now); }
       else if (what === 'start') { if (!T.n) { need(T.seats.length > 1, 'alone', 409); deal(T, now); } }
       else if (what === 'back') { s.away = 0; s.miss = 0; wake(T, now); }
-      else if (what === 'more') { need(s.stack < T.bb && (T.over || s.fold), 'moved', 409); need(body.buy === T.buy || T.bb === STAKES[0][0] && Number.isSafeInteger(body.buy) && body.buy >= LEAST && body.buy < T.buy); await money(t, user.id, -body.buy); s.stack += body.buy; wake(T, now); }
+      else if (what === 'more') { need(T.over || !T.n || s.fold, 'moved', 409); need(fair(T.bb, body.buy)); await money(t, user.id, -body.buy); s.stack += body.buy; wake(T, now); }
       else if (what === 'invite') { to = (await friends(t, user, body.who)).filter(x => !row.people.includes(x)); by = s.name; await t('update tables set asked=(select array_agg(distinct x) from unnest(asked||$2::uuid[]) x) where id=$1', [id, to]); }
       else {
         // k counts every move at the table, so a late or repeated tap can't act twice.

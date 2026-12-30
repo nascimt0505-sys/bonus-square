@@ -1,10 +1,10 @@
 {
- "code": 72,
- "name": "3.52",
- "size": 6040761,
- "sha256": "712a942939971e0b7f499c55263c4189e9d257f74e051a7cd31aed23972bcf33",
+ "code": 73,
+ "name": "3.53",
+ "size": 6043893,
+ "sha256": "64a8ff6edc5bc24aca94cc4196503c95639f4db9534875c02836c6a8bce34d93",
  "notes": [
-  "Poker is calmer: only the cards turn over and the numbers count",
-  "Customize: choose how your poker table looks"
+  "Poker: bring any amount to a table, and add more between hands",
+  "See your poker stats and your last hands"
  ]
 }

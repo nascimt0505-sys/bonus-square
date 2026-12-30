@@ -6,7 +6,7 @@
 'use strict';
 const K=()=>window.RU.kit,R=document.documentElement,now=()=>Date.now(),trim=(n,d)=>String(+n.toFixed(d)),
   // Big amounts get short, so they fit under a face: 312.5K, 1.25M
-  num=n=>{n=Math.round(n);return unit?trim(n/unit,n<unit*100?1:0)+' BB': n<1e5?n.toLocaleString():n<999950?trim(n/1e3,1)+'K':trim(n/1e6,n<1e8?2:0)+'M'},q=s=>root?.querySelector(s);
+  num=(n,plain)=>{n=Math.round(n);return unit&&!plain?trim(n/unit,n<unit*100?1:0)+' BB': n<1e5?n.toLocaleString():n<999950?trim(n/1e3,1)+'K':trim(n/1e6,n<1e8?2:0)+'M'},q=s=>root?.querySelector(s);
 const calm=()=>window.DECKS.lay('m')=='off'||R.dataset.motion=='reduced'||matchMedia('(prefers-reduced-motion: reduce)').matches;
 let unit=0,later=[],last=null,root=null,until=0,cues=new Map(),still=false,f=1.15,plan={n:6,slow:false},Q=[];
 const cue=(kind,ms,arg)=>Q.push([kind,ms/1000,arg]);

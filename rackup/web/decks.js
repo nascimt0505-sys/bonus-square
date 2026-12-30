@@ -1,6 +1,6 @@
 /* What the card tables look like, and the page where looks are unlocked: card backs, card faces, tables and what happens when you win a hand.
    A look is free, costs credits, or is earned by winning at poker. Everything travels with the settings, so it follows an account:
-   ck = what is in use, ckown = what was unlocked with credits, ckn = hands won (w) and the best hand won with (k). Never rename an id.
+   ck = what is in use, ckown = what was unlocked with credits, ckn = hands won (w) and the best hand won with (k); since 3.53 also hands played (n), won of those (x) and the biggest pot (r). Never rename an id.
    ckl = how the table is laid out: players, amounts, cards, corners, movement and tips. The speed stays on this phone, in cards.js. */
 (function(){
 'use strict';
@@ -62,6 +62,7 @@ const css=o=>Object.entries(vars(o)).map(([k,v])=>k+':'+v).join(';');
 const back=(x=now('b'),more='')=>`<span class="cd back${more}" role="img" aria-label="A card face down"><svg viewBox="0 0 60 82" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${x[4]=='S'?suits():x[4]}</svg></span>`;
 // The page wears the table in use while a card game is open.
 function wear(on){const R=document.documentElement,v=vars();for(const k in v)on?R.style.setProperty(k,v[k]):R.style.removeProperty(k);R.toggleAttribute('data-felt',on);K().bars(on?v['--t1']:'',v['--t2'])}
+function played(n){const g=S().ckn={...got()};g.n=(g.n||0)+1;if(n){g.x=(g.x||0)+1;g.r=Math.max(g.r||0,n)}K().saveSet()}
 // After a hand of poker: count a win, say what it unlocked, and celebrate.
 function won(n,kind){if(!n)return;const open=()=>['b','f','t','w'].flatMap(k=>L[k].filter(x=>earned(x)&&has(k,x))),was=open(),g=S().ckn={...got()};g.w=(g.w||0)+1;if(kind>(g.k||0))g.k=kind;K().saveSet();
   const x=open().find(x=>!was.includes(x)),w=now('w')[3];if(x||w)window.CARDFX.after(()=>{if(x)K().toast(`Unlocked: ${x[1]}`,'Look',()=>shop(TABS.find(([k])=>L[k].includes(x))[0],x));if(w)K().confetti(w.split(','))})}
@@ -90,5 +91,5 @@ function shop(tab='l',pick){const U=window.CARDS.ui,w=K().sheet('',{title:'Custo
     else{if(!has(tab,sel)){if(earned(sel)||U.chips()<sel[2])return;S().ckown=[...(S().ckown||[]),id(tab,sel)];U.add(-sel[2]);K().feel('earn')}else K().feel('on');
       S().ck={...S().ck,[tab]:sel[0]};K().saveSet();if(tab=='w'&&sel[3])K().confetti(sel[3].split(','));if(window.CARDS.on)wear(true);U.again()}
     draw()})}
-window.DECKS={L,lay,cls,back,css,wear,won,shop,now,has};
+window.DECKS={L,lay,cls,back,css,wear,won,played,shop,now,has};
 })();
