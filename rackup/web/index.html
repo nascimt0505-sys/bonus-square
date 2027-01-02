@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Sqiggle</title>
-<meta name="description" content="A Scrabble score keeper for friends.">
+<meta name="description" content="A Scrabble score keeper and board game for friends.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#08080a">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -17,9 +17,6 @@
 try{const s=JSON.parse(localStorage.getItem('ru-set')||'{}');if(s.intro!==false&&s.motion!='reduced'&&!location.hash&&!sessionStorage.getItem('ru-hi')&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('hello');sessionStorage.setItem('ru-hi',1)}catch(e){}</script>
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="board.css">
-<link rel="stylesheet" href="puzzles.css">
-<link rel="stylesheet" href="quiz.css">
-<link rel="stylesheet" href="cards.css">
 </head>
 <body>
 <div id="hello" aria-hidden="true"></div>
@@ -28,12 +25,10 @@ try{const s=JSON.parse(localStorage.getItem('ru-set')||'{}');if(s.intro!==false&
   <section id="vStats" class="view" hidden></section>
   <section id="vPlayers" class="view" hidden></section>
   <section id="vSettings" class="view" hidden></section>
-  <section id="vPuzzles" class="view" hidden></section>
   <section id="vGame" hidden></section>
 </div>
 <nav class="tabs" id="tabs" aria-label="Sections">
   <button type="button" data-tab="home" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg><span>Home</span></button>
-  <button type="button" data-tab="puzzles" aria-label="Games"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><path d="M16.500 13v7M13 16.500h7"/></svg><span>Games</span></button>
   <button type="button" data-tab="players" aria-label="You"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.500 20c0-4 3.400-6.500 7.500-6.500s7.500 2.500 7.500 6.500"/></svg><span>You</span></button>
   <button type="button" class="add" data-tab="new" aria-label="New game"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
 </nav>
@@ -47,27 +42,13 @@ try{const s=JSON.parse(localStorage.getItem('ru-set')||'{}');if(s.intro!==false&
 <script src="hello.js"></script>
 <script src="engine.js"></script>
 <script src="board.js"></script>
-<script src="puzdata.js"></script>
-<script src="rackdata.js"></script>
 <script src="worddata.js"></script>
-<script src="puzhand.js"></script>
-<script src="quizdata.js"></script>
-<script src="quizfacts.js"></script>
-<script src="quiz.js"></script>
-<script src="deck.js"></script>
-<script src="cardfx.js"></script>
-<script src="cards.js"></script>
-<script src="decks.js"></script>
-<script src="spins.js"></script>
-<script src="puzzles.js"></script>
 <script src="say.js"></script>
 <script src="app.js"></script>
 <script src="profile.js"></script>
 <script src="account.js"></script>
-<script src="compare.js"></script>
 <script src="online.js"></script>
 <script src="presence.js"></script>
-<script src="tables.js"></script>
 <script src="nudge.js"></script>
 <script src="push.js"></script>
 </body>

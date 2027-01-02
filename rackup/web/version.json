@@ -1,10 +1,9 @@
 {
- "code": 76,
- "name": "3.56",
- "size": 6052226,
- "sha256": "6cb9c94aff47b626b5484bbaa2b8980507ca528ec0b4c14e7d00ea5f4c6daf69",
+ "code": 77,
+ "name": "4.0",
+ "size": 5113126,
+ "sha256": "d6f1432e77df826509041baec4611f8cc285591702810253f751aee8d32a5a22",
  "notes": [
-  "Poker blinds now follow your buy-in",
-  "Bring more and the stakes go up by themselves"
+  "Sqiggle is all Scrabble again: poker, puzzles and the other games are gone, and it opens and looks up words much faster"
  ]
 }

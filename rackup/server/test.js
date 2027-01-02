@@ -108,33 +108,10 @@ test('two phones saving at once keep both games', async () => {
   await Promise.all(Array.from({ length: 12 }, (_, i) => post('sync', { items: [game('r' + i, 1, i)] }, t)));
   const r = await post('sync', {}, t); assert.equal(r.items.length, 12); assert.equal(r.rev, 12);
 });
-test('puzzle progress: the copy that is further along wins, and older apps never see it', async () => {
-  const mk = async n => (await post('auth/signup', { email: n + '@z.co', username: n, password: 'hunter22x' })).token, t = await mk('z_a'), other = await mk('z_b');
-  const t2 = (await post('auth/password', { login: 'z_a', password: 'hunter22x' })).token, day = Math.floor(Date.now() / 864e5);
-  const puz = async (tok, since, ...l) => (await post('sync', { puz: { since, items: l.map(([id, upd, d]) => ({ id, upd, d })) } }, tok)).puz, W = 'word:' + day, S = 'sudoku2:' + day;
-  let r = await puz(t, 0, [W, 10, { g: ['crane'], ms: 5000 }], [S, 10, { g: [1], ms: 100 }]); assert.equal(r.items.length, 2); assert.equal(r.rev, 1);
-  const one = async (...x) => (await puz(t2, 1e9, x)).items[0];
-  assert.deepEqual((await one(W, 99, { g: [], ms: 4000 })).d.g, ['crane']);                              // less time played, so the winner comes back
-  assert.deepEqual((await one(W, 5, { g: ['crane', 'slate'], ms: 9000 })).d.g, ['crane', 'slate']);
-  assert.equal((await one(W, 6, { g: ['x'], ms: 1, done: 2, on: day })).d.done, 2);                      // finished beats unfinished
-  assert.equal((await one(W, 7, { g: ['y'], ms: 99999 })).d.done, 2); assert.equal((await one(W, 1, { ms: 1, done: 1, on: day, r: 4 })).d.r, 4);
-  assert.equal((await one(W, 2, { ms: 1, done: 1, on: day, r: 5 })).d.r, 5); assert.equal((await one(W, 1, { ms: 1, done: 1, on: day, r: 6 })).d.r, 5);
-  // Games alone still work as before, and hold no puzzles
-  r = await post('sync', { items: [game('a', 1, 1)] }, t); assert.equal(r.puz, undefined); assert.deepEqual(r.items.map(i => i.k), ['g']);
-  assert.equal((await puz(other, 0)).items.length, 0);
-  // Odd ones are left out without stopping the rest
-  r = await post('sync', { items: [game('b', 1, 1)], puz: { items: [{ id: 'word:' + (day + 400), upd: 1, d: {} }, { id: '<b>:1', upd: 1, d: {} }, { id: 'fit:' + day, upd: 1, d: [] }, { id: 'rack:' + day, upd: 1, d: { x: 'y'.repeat(30000) } }, { id: 'fours:' + day, upd: 1, d: { ms: 1 } }] } }, t);
-  assert.equal(r.status, 200); assert.deepEqual(r.puz.items.map(i => i.id).sort(), [S, W, 'fours:' + day].sort()); assert.equal((await post('sync', { puz: 1 }, t)).status, 400);
-  // A long history comes in pages without gaps
-  for (let b = 0; b < 5; b++) await puz(other, 1e9, ...Array.from({ length: 190 }, (_, i) => [`petals:${day - b * 190 - i}`, 1, { done: 1, on: 1, ms: 5, r: 3, f: ['word'] }]));
-  await puz(other, 1e9, ['petals:' + (day - 951), 1, { ms: 5 }]);
-  const all = async () => { const m = new Map(); let since = 0, r; do { r = await puz(other, since); r.items.forEach(i => m.set(i.id, i.d)); since = r.rev; } while (r.more); return m; };
-  assert.equal((await all()).size, 951);
-  // The daily visit trims the old ones down to their result
-  await get('/api/alive'); await get('/api/alive'); const m = await all(); assert.equal(m.size, 950); assert.deepEqual(m.get('petals:' + (day - 300)), { done: 1, on: 1, ms: 5, r: 3 }); assert.deepEqual(m.get('petals:' + day).f, ['word']);
-  await Promise.all([t, t2].map((k, i) => puz(k, 0, [`cross:${day - i}`, 1, { ms: 1 }]))); assert.equal((await puz(t, 0)).items.filter(i => i.id.startsWith('cross')).length, 2);
-  await post('delete-account', {}, other); assert.equal((await sql.query(`select count(*)::int as n from scrabbler.puzzles where id like 'petals%'`)).rows[0].n, 0);
-  await sql.query('delete from scrabbler.hits');  // every test signs up from one address, which has a limit
+test('apps from before 4.0 still save their games when they also send puzzles', async () => {
+  const t = await mail('old@x.co'), r = await post('sync', { items: [game('a', 1, 1)], puz: { since: 0, items: [{ id: 'word:20815', upd: 1, d: { done: 1 } }] } }, t);
+  assert.equal(r.status, 200); assert.deepEqual(r.items.map(i => i.id), ['a']); assert.equal(r.puz, undefined); assert.equal((await post('online', { big: 2 }, t)).status, 200);
+  assert.equal((await post('table', { big: 2 }, t)).status, 404); assert.equal((await post('friends/day', { days: [20815] }, t)).status, 404);
 });
 test('bad input and future clocks', async () => {
   const t = await mail('bad@x.co');
@@ -216,24 +193,8 @@ test('finding people: part of a username, best match first, usernames only', asy
   for (const bad of ['f', '', '%%', 'a@b', null, 'x'.repeat(21)]) assert.equal((await f(bad)).status, 400);
   assert.equal((await f('find', 'nope')).status, 401);
 });
-test('friends on a puzzle: scores of accepted friends only, never their answers', async () => {
-  const mk = async n => (await post('auth/signup', { email: n + '@d.co', username: n, password: 'hunter22x' })).token;
-  const [a, b, c] = [await mk('d_a'), await mk('d_b'), await mk('d_c')], day = (days, t = a) => post('friends/day', { days }, t);
-  const put = (name, id, done, state) => sql.query(`insert into scrabbler.puzzles (user_id,id,day,done,upd,rev,state) select id,$2,$3,$4,1,1,$5 from scrabbler.users where username=$1`, [name, id, +id.split(':')[1], done, JSON.stringify({ done, ...state })]);
-  await post('card', { card: { c: 1, a: 'kit', xp: 10, best: 400 } }, b);
-  await put('d_b', 'word:20815', 1, { g: ['crane', 'later'], r: 2, ms: 61000.4 }); await put('d_b', 'sudoku2:20815', 1, { r: 0, ms: 5000 }); await put('d_b', 'fours:20815', 2, { r: 'x<b>', ms: -4 }); await put('d_b', 'rack:20815', 0, { b: 'cat' }); await put('d_b', 'word:20814', 1, { r: 3 }); await put('d_b', 'big:20814', 1, { r: 1, ms: 9 }); await put('d_c', 'word:20815', 1, { r: 1 });
-  assert.deepEqual((await day([20815])).list, []); await post('friends/add', { username: 'd_b' }, a); await post('friends/add', { username: 'd_c' }, a); assert.deepEqual((await day([20815])).list, []);
-  await post('friends/add', { username: 'd_a' }, b);
-  const card = { c: 1, e: '', a: 'kit', t: '', xp: 10 }, base = { name: 'd_b', card, n: 20815 }, byG = l => l.sort((x, y) => x.g < y.g ? -1 : 1);
-  assert.deepEqual(byG((await day([20815])).list), [{ ...base, g: 'fours', l: 0, done: 2, r: null, ms: 0 }, { ...base, g: 'sudoku', l: 2, done: 1, r: 0, ms: 5000 }, { ...base, g: 'word', l: 0, done: 1, r: 2, ms: 61000 }]);
-  assert.equal((await day([20815, 20814])).list.length, 5); assert.deepEqual((await day([20815], b)).list, []); assert.deepEqual((await day([20815], c)).list, []);
-  await post('sync', { items: [{ k: 's', id: 'set', upd: 1, d: { pzShare: false } }] }, b); assert.deepEqual((await day([20815])).list, []);
-  await post('sync', { items: [{ k: 's', id: 'set', upd: 2, d: { pzShare: true } }] }, b); assert.equal((await day([20815])).list.length, 3);
-  for (const bad of [undefined, [], [1, 2, 3], ['1'], [-1], [1.5], 20815]) assert.equal((await day(bad)).status, 400); assert.equal((await day([1], 'nope')).status, 401);
-  const [f] = (await post('friends', {}, a)).friends; await post('friends/remove', { id: f.id }, b); assert.deepEqual((await day([20815])).list, []);
-  await sql.query('delete from scrabbler.hits');  // so the sign-ups here don't use up the hour's limit for the tests below
-});
 test('online games for three and four: turns, leaving, being left out, old apps', async () => {
+  await sql.query('delete from scrabbler.hits'); // the tests above have used up this hour's new accounts
   const mk = async n => (await post('auth/signup', { email: n + '@q.co', username: n, password: 'hunter22x' })).token;
   const T = []; for (const n of ['q_a', 'q_b', 'q_c', 'q_d']) T.push(await mk(n)); const [a, b, c, d] = T;
   for (const [n, t] of [['q_b', b], ['q_c', c], ['q_d', d]]) { await post('friends/add', { username: n }, a); await post('friends/add', { username: 'q_a' }, t); }
@@ -345,10 +306,10 @@ test('notifications: only phones that asked, the right words, and gone after sig
   await post('push', { sub: S1, turn: true }, b); assert.equal(await count(), 2);
   pushGone = [S1]; await post('friends/remove', { id: ask.id }, a); await post('friends/add', { username: 'p_b' }, a); await wait(); pushGone = []; assert.equal(await count(), 1);
   await post('signout', {}, b); assert.equal(await count(), 0);
-  await next(); await get('/api/alive'); await get('/api/alive'); l = await next(); const news = l.filter(x => x.data.open === 'update'); l = l.filter(x => x.data.open !== 'update'); assert.equal(l.length, 2); assert.equal(l[0].idempotency_key, l[1].idempotency_key);
+  await next(); await get('/api/alive'); await get('/api/alive'); const news = await next();
   const v = JSON.parse(readFileSync(new URL('../web/version.json', import.meta.url), 'utf8')), [major, minor] = v.name.split('.').map(Number);
-  assert.equal(news.length, 2); assert.equal(news[0].idempotency_key, news[1].idempotency_key); assert.notEqual(news[0].idempotency_key, l[0].idempotency_key); assert.equal(news[0].headings.en, `Sqiggle ${v.name} is ready`); assert.deepEqual(news[0].filters, [{ field: 'tag', key: 'update', relation: 'exists' }, { field: 'tag', key: 'update', relation: '<', value: String(major * 1000 + minor) }]);
-  assert.match(l[0].idempotency_key, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-a[0-9a-f]{3}-[0-9a-f]{12}$/); assert.equal(l[0].filters[0].key, 'daily');
+  assert.equal(news.length, 2); assert.equal(news[0].idempotency_key, news[1].idempotency_key); assert.equal(news[0].headings.en, `Sqiggle ${v.name} is ready`); assert.deepEqual(news[0].filters, [{ field: 'tag', key: 'update', relation: 'exists' }, { field: 'tag', key: 'update', relation: '<', value: String(major * 1000 + minor) }]);
+  assert.match(news[0].idempotency_key, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-a[0-9a-f]{3}-[0-9a-f]{12}$/);
 });
 test('nudges: friends only, not too soon, not too often, and gone once you play', async () => {
   await sql.query('delete from scrabbler.hits');
@@ -368,68 +329,4 @@ test('nudges: friends only, not too soon, not too often, and gone once you play'
   assert.equal((await post('nudge', { id }, a)).ok, true); assert.deepEqual(await next(), [[S2, 'n_a nudged you', 'They are waiting for your move.', 'match:' + id]]); assert.equal((await post('nudge', { id }, a)).error, 'nudged');
   assert.equal((await post('friends', {}, b)).friends[0].nudge, undefined);
   await post('push', { sub: S2, turn: true, friend: true, nudge: false }, b); await old(); assert.equal((await post('nudge', { id }, a)).ok, true); assert.deepEqual(await next(), []);
-});
-test('poker tables: friends only, nobody sees another hand, and no credit appears or vanishes', async () => {
-  const mk = async n => (await post('auth/signup', { email: n + '@x.co', username: n, password: 'hunter22x' })).token;
-  const names = ['t_a', 't_b', 't_c', 't_d'], tok = {}; for (const n of names) tok[n] = await mk(n); const [a, b, c, d] = names.map(n => tok[n]);
-  for (const n of ['t_b', 't_c']) { await post('friends/add', { username: n }, a); await post('friends/add', { username: 't_a' }, tok[n]); }
-  const open = (o, t = a) => post('table/new', { stake: 0, size: 6, fill: true, buy: 500, who: ['t_b', 't_c'], ...o }, t), go = (id, o, t) => post('table/play', { id, ...o }, t);
-  const state = async id => (await sql.query('select state from scrabbler.tables where id=$1', [id])).rows[0]?.state, put = (id, s) => sql.query('update scrabbler.tables set state=$2 where id=$1', [id, JSON.stringify(s)]);
-  const hurry = id => sql.query(`update scrabbler.tables set state=jsonb_set(state,'{due}',to_jsonb(floor(extract(epoch from clock_timestamp())*1000)-1)) where id=$1 and state->>'due' is not null`, [id]);
-  assert.equal((await open()).error, 'old_app'); for (const n of names) await post('table', {}, tok[n]);
-  assert.equal((await open({ who: ['t_d'] })).error, 'not_friends'); assert.equal((await open({ buy: 99 })).status, 400); assert.equal((await open({ stake: 1, buy: 100 })).status, 400); assert.equal((await post('table', {})).status, 401);
-  // Apps before 3.51 don't know the bigger tables, so they aren't told about them
-  assert.equal((await open({ stake: 4, buy: 100000 })).table.T.bb, 2000); assert.equal((await post('table', {}, b)).asks.length, 0); assert.equal((await post('online', {}, b)).asks.length, 0);
-  assert.equal((await post('table', { big: 1 }, b)).asks[0].buy, 100000); assert.equal((await post('online', { big: 1 }, b)).asks.length, 1); await sql.query('delete from scrabbler.tables'); await sql.query('delete from scrabbler.chips');
-  // Any amount from ten big blinds up, and friends at one table may bring different amounts
-  { const v = (await open({ stake: 1, buy: 3333 })).table; assert.equal(v.T.seats[v.me].stack, 3333); assert.equal(v.T.buy, 3333); assert.equal((await go(v.id, { do: 'join', buy: 499 }, b)).status, 400); assert.equal((await go(v.id, { do: 'join', buy: 1e9 }, b)).status, 400);
-    const w = (await go(v.id, { do: 'join', buy: 777 }, b)).table; assert.equal(w.T.seats[w.me].stack, 777); await sql.query('delete from scrabbler.tables'); await sql.query('delete from scrabbler.chips'); }
-  // The blinds follow the amount, and only apps that know them hear about such a table
-  assert.equal((await open({ stake: undefined, auto: 1, buy: 99 })).status, 400); assert.equal((await open({ stake: undefined, auto: 1, buy: 'x' })).status, 400);
-  for (const [buy, bb] of [[100, 2], [500, 10], [2500, 50], [1700, 30], [2000000, 30000], [500000, 10000]]) {
-    assert.equal((await open({ stake: undefined, auto: 1, buy })).table.T.bb, bb); const old = [10, 50, 200, 1000, 2000, 10000].includes(bb) ? 1 : 0;
-    assert.equal((await post('table', { big: 1 }, b)).asks.length, old); assert.equal((await post('table', { big: 2 }, b)).asks.length, 1); await sql.query('delete from scrabbler.tables'); await sql.query('delete from scrabbler.chips'); }
-  // Computer players fill the table, and give up their chairs to friends who come
-  pushed = []; let r = await open(), id = r.table.id; assert.deepEqual(r.owed.map(x => x.n), [-500]); assert.equal(r.table.T.seats.length, 6); assert.equal(r.table.T.seats.filter(s => s.hum).length, 1);
-  assert.equal((await open()).error, 'busy'); assert.deepEqual((await post('table', {}, b)).asks.map(x => [x.id, x.bb, x.buy, x.who]), [[id, 10, 500, ['t_a']]]); assert.equal((await post('online', {}, b)).asks.length, 1);
-  assert.equal((await post('table', { id }, b)).error, 'gone'); assert.equal((await go(id, { do: 'join', buy: 500 }, d)).error, 'gone'); assert.equal((await go(id, { do: 'fold', k: 0 }, b)).error, 'gone');
-  // The same line of credits comes until this phone says it has it, and never to another phone of theirs
-  const a2 = (await post('auth/password', { login: 't_a', password: 'hunter22x' })).token; assert.deepEqual((await post('table', {}, a2)).owed, []); let l = await post('table', {}, a); assert.deepEqual([l.mine, l.owed.length], [id, 1]);
-  assert.equal((await post('table', { got: l.owed.map(x => x.id) }, a)).owed.length, 0);
-  r = await go(id, { do: 'start' }, a); assert.equal(r.table.T.n, 1);
-  r = await go(id, { do: 'join', buy: 500 }, b); assert.equal(r.table.T.seats.length, 6); assert.ok(r.table.T.seats[r.table.me].fold); assert.equal((await post('table', {}, b)).asks.length, 0);
-  // Several people play at once. purse is what each has outside the table.
-  const purse = { t_a: -500, t_b: 0, t_c: 0 }, got = {}, cash = (n, r) => { const now = (r.owed || []).filter(x => !(got[n] ||= new Set()).has(x.id)); now.forEach(x => { got[n].add(x.id); purse[n] += x.n; }); };
-  cash('t_b', r); r = await go(id, { do: 'join', buy: 100 }, c); cash('t_c', r);
-  let hands = 0, shown = 0;
-  const watch = async (n, v, real) => { const T = v.T, me = v.me; assert.equal(T.seats[me].name, n); assert.ok(!('deck' in T)); assert.ok(!/-4[0-9a-f]{3}-/.test(JSON.stringify(T))); // no ids of people
-    T.seats.forEach((s, i) => { if (i !== me && s.c.some(x => x !== null)) { assert.ok(T.over?.shown && !s.fold); shown++; } }); };
-  const round = async (id, who, moves) => { for (let k = 0; k < moves; k++) { await hurry(id); const vs = await Promise.all(who.map(n => post('table', { id }, tok[n]))); 
-    for (const [i, v] of vs.entries()) { if (!v.table) continue; cash(who[i], v); await watch(who[i], v.table); hands = Math.max(hands, v.table.T.n); const T = v.table.T;
-      if (T.over && T.seats[v.table.me].stack < T.bb) cash(who[i], await go(id, { do: 'more', buy: T.buy }, tok[who[i]]));
-      if (T.turn === v.table.me) { const o = { do: ['call', 'call', 'fold', 'raise'][k % 4], k: T.k, to: T.cur + T.min * 2 }; const x = await Promise.all([go(id, o, tok[who[i]]), go(id, o, tok[who[i]])]); for (const y of x) { assert.ok(y.table || ['moved', 'bad_request'].includes(y.error), y.error); cash(who[i], y); } assert.ok(x.filter(y => y.table).length < 2); } } } };
-  await round(id, ['t_a', 't_b', 't_c'], 220); assert.ok(hands > 4, hands + ' hands'); assert.ok(shown > 0);
-  // Out of turn, and with a stale count
-  let T = (await post('table', { id }, a)).table.T; const s0 = await state(id); if (s0.turn >= 0 && s0.seats[s0.turn].id) { const n = s0.seats[s0.turn].name; assert.equal((await go(id, { do: 'fold', k: s0.k }, tok[names.slice(0, 3).find(x => x !== n)])).error, 'moved'); assert.equal((await go(id, { do: 'fold', k: s0.k - 1 }, tok[n])).error, 'moved'); }
-  // Leaving pays out what is left on the table; the last one to go closes it
-  for (const n of ['t_a', 't_b', 't_c']) { const s = (await state(id)).seats.find(s => s.name === n), was = purse[n]; r = await go(id, { do: 'leave' }, tok[n]); assert.equal(r.table, null); cash(n, r); assert.equal(purse[n] - was, s.stack); }
-  assert.equal(await state(id), undefined); assert.equal((await post('table', { id }, a)).error, 'gone');
-  // Without computer players: people's credits only move between them, whatever they do
-  for (const n of names) purse[n] = 0; r = await open({ fill: false, size: 3 }); id = r.table.id; cash('t_a', r); assert.equal(r.table.T.seats.length, 1); assert.equal((await go(id, { do: 'start' }, a)).error, 'alone');
-  cash('t_b', await go(id, { do: 'join', buy: 500 }, b)); cash('t_c', await go(id, { do: 'join', buy: 500 }, c)); await go(id, { do: 'start' }, b);
-  const total = async () => { const s = await state(id); return names.reduce((t, n) => t + (purse[n] || 0), 0) + s.seats.reduce((t, x) => t + x.stack + (s.over ? 0 : x.put), 0); };
-  for (let k = 0; k < 12; k++) { await round(id, ['t_a', 't_b', 't_c'], 12); assert.equal(await total(), 0); }
-  // Someone walks out in the middle of a hand: their bet stays in the pot
-  for (let k = 0; k < 60; k++) { const s = await state(id); if (!s.over && s.seats.every(x => x.put > 0 && !x.fold)) break; await round(id, ['t_a', 't_b', 't_c'], 1); }
-  cash('t_a', await go(id, { do: 'leave' }, a)); await hurry(id); await round(id, ['t_b', 't_c'], 40); assert.equal(await total(), 0);
-  // A person who does nothing twice sits out, and the table stands still when nobody looks
-  let s = await state(id); for (const x of s.seats) x.stack = Math.max(x.stack, 100); await put(id, s);
-  for (let k = 0; k < 30; k++) { await hurry(id); await post('table', { id }, b); await post('table', { id }, c); } s = await state(id); assert.ok(s.seats.some(x => x.away)); assert.equal(s.wait, 1); assert.equal(s.due, null);
-  for (const t of [b, c]) await go(id, { do: 'back' }, t); assert.ok((await state(id)).due); await hurry(id); const n0 = (await post('table', { id }, b)).table.T.n; assert.equal(n0, s.n + 1);
-  // Nobody asked for minutes: whoever's turn it is still has their time
-  s = await state(id); s.due -= 6e5; s.seats.forEach(x => x.seen -= 1e5); await put(id, s); r = await post('table', { id }, b); assert.equal(r.table.T.turn, s.turn); assert.equal(r.table.T.over, null); assert.ok(r.table.left > 1000);
-  // Tables nobody comes back to are paid out
-  await sql.query(`update scrabbler.tables set updated=now()-interval '2 days'`); assert.equal((await fetch(origin + '/api/alive')).status, 200); assert.equal(await state(id), undefined); assert.ok((await post('table', {}, b)).owed.some(x => x.n > 0));
-  // No thanks
-  r = await open({ who: ['t_b'] }); id = r.table.id; assert.equal((await go(id, { do: 'no' }, b)).asks.length, 0); await go(id, { do: 'invite', who: ['t_b'] }, a); assert.equal((await post('table', {}, b)).asks.length, 1); await go(id, { do: 'leave' }, a); assert.equal((await post('table', {}, b)).asks.length, 0);
 });

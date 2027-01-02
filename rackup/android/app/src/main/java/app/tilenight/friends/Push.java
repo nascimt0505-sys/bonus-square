@@ -74,7 +74,7 @@ final class Push {
     add(m, "turn", "Your turn", NotificationManager.IMPORTANCE_HIGH);
     add(m, "friend", "Friends", NotificationManager.IMPORTANCE_DEFAULT);
     add(m, "nudge", "Nudges", NotificationManager.IMPORTANCE_HIGH);
-    add(m, "daily", "Daily puzzles", NotificationManager.IMPORTANCE_DEFAULT);
+    m.deleteNotificationChannel("daily");  // daily puzzles, until 4.0
     add(m, "update", "New versions", NotificationManager.IMPORTANCE_LOW);
   }
   @android.annotation.TargetApi(26)

@@ -14,7 +14,7 @@ const live = () => { const near = new URL('./version.json', import.meta.url); re
 const onceKey = s => { const h = crypto.createHash('sha256').update(s).digest('hex'); return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`; };
 
 export default function push({ q, need, limit, base }) {
-  // open says what a tap opens: match:<id>, friends, play:<username>, puzzles or update.
+  // open says what a tap opens: match:<id>, friends, play:<username> or update.
   async function send(kind, title, text, open, to) {
     if (!env.ONESIGNAL_API_KEY) return null;
     const r = await fetch(URL_(), { method: 'POST', signal: AbortSignal.timeout(10000), headers: { authorization: 'Key ' + env.ONESIGNAL_API_KEY, 'content-type': 'application/json' },
@@ -47,11 +47,6 @@ export default function push({ q, need, limit, base }) {
     await q('delete from pushes where user_id=$1 and sub not in (select sub from pushes where user_id=$1 order by updated desc limit $2)', [user.id, MAX_PHONES]);
     return { ok: true };
   }
-  // The morning message, at 9:00 wherever each phone is. Anyone can call /api/alive, so the date makes the key: one a day at most.
-  async function daily() {
-    await send('daily', 'New puzzles are ready', "Today's puzzles are waiting for you.", 'puzzles', { filters: [{ field: 'tag', key: 'daily', relation: '=', value: '1' }],
-      delayed_option: 'timezone', delivery_time_of_day: '9:00AM', ttl: 43200, collapse_id: 'daily', idempotency_key: onceKey('sqiggle-daily-' + new Date().toISOString().slice(0, 10)) });
-  }
   // A new version, at noon wherever each phone is. This runs once a day, so a day with several versions brings one message about
   // the last of them. Phones that want it carry their version in the tag, and those that already have this one hear nothing.
   async function version() {
@@ -59,5 +54,5 @@ export default function push({ q, need, limit, base }) {
     await send('update', `Sqiggle ${v.name} is ready`, note && note.length <= 140 ? note + '. Tap to update.' : 'Tap to see what is new and update.', 'update', { filters: [{ field: 'tag', key: 'update', relation: 'exists' }, { field: 'tag', key: 'update', relation: '<', value: String(a * 1000 + b) }],
       delayed_option: 'timezone', delivery_time_of_day: '12:00PM', ttl: 86400, collapse_id: 'update', idempotency_key: onceKey('sqiggle-version-' + v.name) });
   }
-  return { tell, save, daily: () => { later(daily); later(version); } };
+  return { tell, save, version: () => later(version) };
 }
