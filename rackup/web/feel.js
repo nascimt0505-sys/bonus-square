@@ -84,22 +84,6 @@ function score({s=0,bingo,draw=0}={}){const big=bingo||s>=40,k=bingo?7:s<10?2:s<
     const sp=bingo?[86,90,93,98]:[86,90];sp.forEach((n,i)=>{tone(n,LAND+.13+i*.075,.055,.5,.6);bump(LAND+.13+i*.075,'tick',.35)});end+=sp.length*.075}
   // new tiles coming out of the bag
   for(let i=0;i<draw;i++)knock(end+.08+i*.05,rnd(850,1150),.07,.5)}
-const clink=(t,vol)=>{osc('sine',rnd(2500,3400)*shift,t,vol*.6,.045);osc('sine',rnd(4300,5200)*shift,t,vol*.3,.03);puff(5200,1.2,t,vol*.7,.01)};// a poker chip on another
-const PK={
-  card(t,k){puff(2600+k*900,.8,t,.12,.05,{to:900});bump(t,'tick',.3+k*.45)},
-  flip(t){puff(3200,.9,t,.16,.04);knock(t+.05,900,.12,.6);bump(t+.05,'click',.8)},
-  slam(t,s=.6){knock(t,360,.2+s*.16,1);osc('sine',150,t,.12+s*.16,.16,{to:80});puff(1800,.6,t,.14*s,.07,{room:.4});bump(t,'thud',s);if(s>.7)bump(t+.08,'click',.5)},
-  chips(t,n=3){n=Math.min(9,n);for(let i=0;i<n;i++){clink(t+i*.034+rnd(0,.01),.06+n*.004);if(i<6)bump(t+i*.034,i==n-1?'click':'tick',.35+n*.05)}},
-  fold(t){air(t,.26,1900,380,.09);bump(t,'low',.6);bump(t+.07,'low',.4);bump(t+.14,'tick',.25)},
-  check(t){knock(t,430,.24,.7);knock(t+.11,430,.2,.7);bump(t,'click',.6);bump(t+.11,'click',.5)},
-  turn(t){tone(78,t,.09,.22,.3);tone(83,t+.09,.1,.34,.4);bump(t,'click',.75);bump(t+.09,'click',1)},
-  pop(t,k){for(let i=0;i<=Math.min(4,k);i++){tone(STEP[2+k+i]||95,t+i*.05,.08,.28,.4);bump(t+i*.05,'tick',.4+i*.12)}},
-  heart(t,s){osc('sine',72,t,.34*s,.16,{from:120});osc('sine',64,t+.15,.26*s,.18,{from:100});knock(t,190,.2*s,.1);bump(t,'thud',s);bump(t+.15,'low',s)},
-  // a short build-up, then one firm bump
-  all(t){air(t,.24,400,1700,.05);for(let i=0;i<6;i++)bump(t+i*.038,'tick',.2+i*.13);const h=t+.25;chord([50,57,62],h,.08,.8,.4);osc('sine',90,h,.2,.22,{to:55});bump(h,'thud',.9);bump(h+.12,'click',.45);},
-  win(t,k){const up=[62,66,69,74,78].slice(0,2+k);up.forEach((n,i)=>{tone(n,t+i*.06,.1,.25,.2);bump(t+i*.06,'click',.4+i*.12)});const h=t+up.length*.06;chord(k>1?[62,69,74,78]:[62,69,74],h,k>1?.09:.08,.5+k*.3,.5);bump(h,'thud',.5+k*.17);
-    if(k>1)[86,90,93,98].forEach((n,i)=>{tone(n,h+.12+i*.07,.055,.6,.7);bump(h+.14+i*.07,'tick',.5)});},
-  lose(t){[66,64,59].forEach((n,i)=>tone(n,t+i*.14,.08,.3,.3));bump(t,'low',.9);bump(t+.14,'low',.7);bump(t+.28,'thud',.4)}};
 const R={
   /* touches */
   tap(){knock(0,820,.12);bump(0,'tick',.4)},
@@ -122,20 +106,10 @@ const R={
   draw(n=7){air(0,.2,700,1300,.035);for(let i=0;i<n;i++){knock(.12+i*.05,rnd(850,1150),.12,.5);bump(.12+i*.05,'tick',.28)}},
   lay({n=1,bingo}={}){for(let i=0;i<n;i++){knock(.12+i*.08,560+i*12,.24,.9);bump(.12+i*.08,'click',.5)}if(bingo){chord([62,69,74,78],.2+n*.08,.1,.7,.5);bump(.2+n*.08,'thud',.7)}},
   clock(left=9){const hot=left<=3;knock(0,left%2?1650:1350,hot?.17:.1,.5);bump(0,hot?'click':'tick',hot?.6:.3)},
-  // pulling your cards up to fold, and the slider that sets a bet: tighter and higher the further it goes
-  pkPull(k=0){knock(0,500+k*700,.05+k*.05,.4);bump(0,'tick',.25+k*.6)},
-  pkArm(){knock(0,1300,.16,.7);bump(0,'click',1);bump(.05,'tick',.6)},
-  pkSlide(k=0){knock(0,700+k*1100,.08+k*.05,.5);bump(0,k>.66?'click':'tick',.3+k*.6)},
-  pkTop(){knock(0,420,.25,.9);tone(86,.02,.09,.3,.3);bump(0,'thud',1);bump(.09,'click',.8);bump(.16,'click',.5)},
-  /* poker: a list of [what, when, how much], see cardfx.js */
-  pk(l=[]){l.forEach(([k,t,x])=>PK[k](t,x))},
   err(){[0,.11].forEach((t,i)=>{knock(t,330-i*40,.2,.5);osc('triangle',185-i*12,t,.09,.12);bump(t,'low',.85-i*.15)})},// a soft "nuh-uh", in time with the shake
   /* moments */
   add(){tone(69,0,.12,.2,.15);tone(74,.075,.15,.36,.3);bump(0,'tick',.4);bump(.075,'click',.6)},
   score,big:()=>score({s:40}),bingo:()=>score({s:60,bingo:true}),
-  found(n=0){n=Math.max(0,Math.min(8,Math.round(n)));[0,2,4].forEach((d,i)=>{tone(STEP[n+d],i*.065,.11+i*.02,.32,.3);bump(i*.065,i==2?'click':'tick',.35+i*.18)})},
-  // letters turning over one by one: a dull knock for a miss, a note for a near miss, a climbing one for a hit
-  reveal(m=[]){let up=3;m.forEach((v,i)=>{const t=.12+i*.11;knock(t,v?760:430,v?.12:.16,.5);if(v==1)tone(66,t,.07,.22,.1);if(v==2)tone(STEP[up++],t,.12,.34,.25);bump(t,v==2?'click':'tick',[.25,.45,.65][v])})},
   pass(){air(0,.22,900,420,.045);tone(66,.02,.08,.22,.15);tone(62,.12,.08,.32,.2);bump(0,'tick',.4)},
   undo(){air(0,.18,600,1700,.04);tone(71,0,.07,.13);tone(66,.06,.08,.2,.1);bump(0,'tick',.45);bump(.07,'tick',.3)},
   drop(){air(0,.16,1200,300,.05);knock(.1,270,.26,.5);osc('sine',150,.1,.16,.14,{to:90});bump(.1,'thud',.5)},
@@ -144,7 +118,6 @@ const R={
   time(){[0,.17,.42,.59].forEach((t,i)=>{tone(i%2?74:78,t,.14,.3,.2);bump(t,'thud',i%2?.7:.9)})},
   lead(){[81,86,93].forEach((n,i)=>tone(n,i*.06,.06,.45,.6));bump(0,'tick',.5);bump(.12,'click',.45)},
   earn(){[78,83,86,90].forEach((n,i)=>{tone(n,i*.08,.08,.5,.6);bump(i*.08,'tick',.3+i*.1)})},
-  solved(){[62,66,69,74].forEach((n,i)=>{tone(n,i*.08,.11,.25,.2);bump(i*.08,'tick',.25+i*.1)});chord([62,69,74,81],.34,.11,.9,.5);bump(.34,'thud',.8);[86,90].forEach((n,i)=>tone(n,.5+i*.09,.05,.6,.7))},
   // the opening. One tune for each way of drawing it, timed to WAYS in hello.js
   hello(){({
     chime(){air(0,.75,500,1500,.02);[74,81,86].forEach((n,i)=>tone(n,.8+i*.17,.075-i*.015,.8,.8));bump(.8,'tick',.5);bump(.97,'tick',.3)},
@@ -163,9 +136,9 @@ const levelOf=kind=>(TOUCH.has(kind)?.55:1)*(FIT[pack]||1);
 const FIT={retro:1.6,pluck:1.2,type:1.6};
 const TOUCH=new Set(['tap','tab','press','key','del','tick','open','close','on','off','lift','back']);
 // The groups that can each have their own sound set in Settings > Sounds. A kind in none of them belongs to touch.
-const GROUPS={keys:['press','key','del'],tiles:['lift','hover','place','back','recall','mix','draw','lay','pk','pkPull','pkArm','pkSlide','pkTop'],score:['add','score','big','bingo','pass','undo','drop','lead','earn'],puzzle:['found','reveal','solved'],clock:['clock','time','turn'],hello:['hello'],end:['start','win','tie','lose']};
+const GROUPS={keys:['press','key','del'],tiles:['lift','hover','place','back','recall','mix','draw','lay'],score:['add','score','big','bingo','pass','undo','drop','lead','earn'],clock:['clock','time','turn'],hello:['hello'],end:['start','win','tie','lose']};
 const groupOf={};for(const g in GROUPS)GROUPS[g].forEach(k=>groupOf[k]=g);
-const TRY={touch:['on'],keys:['key'],tiles:['lay',{n:4}],score:['score',{s:24}],puzzle:['solved'],clock:['turn'],end:['win'],hello:['hello']};
+const TRY={touch:['on'],keys:['key'],tiles:['lay',{n:4}],score:['score',{s:24}],clock:['turn'],end:['win'],hello:['hello']};
 // set is the app's settings. half says the key's knock was already heard as it went down.
 // The sound set a kind uses, or '' when it is silent
 function packOf(kind,set){const own=set['sn_'+(groupOf[kind]||'touch')];return !set.sound||own=='off'?'':own&&own!='same'?own:set.pack}

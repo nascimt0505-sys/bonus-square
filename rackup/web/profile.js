@@ -135,7 +135,7 @@ const FKEY='ru-friends',IKEY='ru-invite';
 let FR=null,frAt=0,frBusy=null,frErr='',frSay=null;// frSay: what came of adding someone, shown under the box
 const loadFr=()=>{const f=get(FKEY);FR=f&&window.ACCT?.me&&f.of==window.ACCT.me.id?f:null};
 const newsKey=()=>FR?.asks.map(f=>f.id)+'|'+window.NUDGE?.key();
-const keep=r=>{const had=newsKey();FR={of:window.ACCT.me.id,friends:r.friends||[],asks:r.asks||[],sent:r.sent||[]};frAt=now();frErr='';put(FKEY,FR);dot();K.setupAgain();window.TABLES?.friends();if(newsKey()!=had)K.homeAgain();window.NUDGE?.news()};
+const keep=r=>{const had=newsKey();FR={of:window.ACCT.me.id,friends:r.friends||[],asks:r.asks||[],sent:r.sent||[]};frAt=now();frErr='';put(FKEY,FR);dot();K.setupAgain();if(newsKey()!=had)K.homeAgain();window.NUDGE?.news()};
 // A mark on the You tab while someone waits for an answer.
 const dot=()=>document.querySelector('[data-tab=players]')?.toggleAttribute('data-dot',!!FR?.asks.length);
 const redraw=()=>{if(K.inView()&&(!page||page=='friends'||page=='friend')){const v=$('frN')?.value,f=document.activeElement?.id=='frN';K.render();if(v&&$('frN')){$('frN').value=v}if(f)$('frN')?.focus()}};

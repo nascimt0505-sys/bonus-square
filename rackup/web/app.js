@@ -2,7 +2,7 @@
    To rename the app, change APP here, the two names in index.html, manifest.webmanifest and android strings.xml. */
 (function(){
 'use strict';
-const APP='Sqiggle',VERSION='3.56';
+const APP='Sqiggle',VERSION='4.0';
 const WEB_URL='https://sqiggle.vercel.app/',OLD_HOST='rack-up-friends.vercel.app',PAST_HOSTS=['scrabbler-app.vercel.app','playsquiggle.vercel.app','sqiggler.vercel.app'];  // used in invites sent from the Android app
 const MIN_PLAYERS=2,MAX_PLAYERS=4;
 const $=id=>document.getElementById(id);
@@ -28,6 +28,9 @@ const IC={
   house:'<path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="8.5"/>',
   sound:'<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>',
   buzz:'<rect x="8" y="4" width="8" height="16" rx="2"/><path d="M4.5 9v6M19.5 9v6M2 11v2M22 11v2"/>',
+  cpu:'<rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9.500 13v.01M14.500 13v.01M9.500 16h5"/>',
+  net:'<circle cx="9" cy="9" r="3.200"/><path d="M3.500 19c0-3.200 2.400-5 5.500-5s5.500 1.800 5.500 5M16 6.500a5 5 0 0 1 0 5M18.700 4.500a8.500 8.500 0 0 1 0 9"/>',
+  hand:'<rect x="8" y="3" width="8" height="14" rx="2"/><path d="M4 16c1 3 4 5 8 5s7-2 8-5M20 16l.5 3M20 16l-3 .8"/>',
   bell:'<path d="M6 10a6 6 0 0 1 12 0c0 5 2 6.500 2 6.500H4S6 15 6 10zM10 20a2.200 2.200 0 0 0 4 0"/>'};
 const ico=k=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
 const PAL=['#ff7a3d','#5ab8ff','#b6f36b','#ff5c8a','#ffc93d','#a98bff','#4de0c2','#ff9f6b','#7ef0ff','#f5a3ff','#f04f4f','#3fbf6b','#6f8cff','#c96be0','#e2c9a0','#9fb0c3'];
@@ -87,22 +90,22 @@ const myTheme=k=>k==set.theme||LOOKS.some(l=>l[1].theme==k&&myLook(l))||!LOOKS.s
 
 /* ---------- settings ---------- */
 const SKEY='ru-set',DBKEY='ru-v1';
-const DEF={dv:2,mode:'dark',theme:'dusk',accent:'sage',hue:200,font:'modern',numw:'light',corner:'round',card:'line',size:'m',confetti:true,board:true,crown:true,alerts:true,bingo:true,racks:true,glow:true,motion:'full',lay:'tiles',kp:'m',hand:'right',ko:'phone',timer:0,sound:true,vol:'mid',pitch:'mid',echo:'mid',sn_touch:'same',sn_keys:'same',sn_tiles:'same',sn_score:'same',sn_puzzle:'same',sn_clock:'same',sn_end:'same',sn_hello:'same',intro:true,buzz:true,force:'mid',wake:true,zoomin:true,sq:'soft',tile:'maple',conf:'mix',crownk:'gold',pack:'wood',g1:225,g2:320,grich:'mid',gflip:false,fill:'mid',edge:'auto',space:'mid',keys:'tile',bar:'auto',bhelp:99,barr:false,bmean:true,hcard:'soft',hgame:'own',hword:'own',hpz:'bright',hname:false,hcorner:'auto',cards:true,chips:1000,chday:0,...window.PUZ.defaults};
+const DEF={dv:2,mode:'dark',theme:'dusk',accent:'sage',hue:200,font:'modern',numw:'light',corner:'round',card:'line',size:'m',confetti:true,board:true,crown:true,alerts:true,bingo:true,racks:true,glow:true,motion:'full',lay:'tiles',kp:'m',hand:'right',ko:'phone',timer:0,sound:true,vol:'mid',pitch:'mid',echo:'mid',sn_touch:'same',sn_keys:'same',sn_tiles:'same',sn_score:'same',sn_clock:'same',sn_end:'same',sn_hello:'same',intro:true,buzz:true,force:'mid',wake:true,zoomin:true,sq:'soft',tile:'maple',conf:'mix',crownk:'gold',pack:'wood',g1:225,g2:320,grich:'mid',gflip:false,fill:'mid',edge:'auto',space:'mid',keys:'tile',bar:'auto',bhelp:99,barr:false,bmean:true,hcard:'soft',hgame:'own',hword:'own',hcorner:'auto'};
 // Dusk became the default in 2.1. Settings from before that have no dv: if they still had the old default look, they move to Dusk once.
 const newLook=o=>{if(o.taps===false)o.sn_touch??='off',o.sn_keys??='off';delete o.taps;// one switch for all touches, until 3.16
   if(!o.dv){o.dv=2;const [d]=LOOKS,c=LOOKS.find(l=>l[0]=='Classic');if(Object.keys(c[1]).every(k=>(o[k]??c[1][k])==c[1][k]))Object.assign(o,d[1]);else o.corner??='soft',o.theme??='classic'}return o};
 let set={...DEF};
-// The keyboard belongs to this phone, so it is kept apart from the settings that follow an account. kh 0 lets the screen decide the key height.
-const KBKEY='ru-kb',KBDEF={kh:0,klift:0,kw:0,kside:'mid',kgap:'mid',kfont:'m',klay:'qwerty',krows:'classic',kent:'left',ktap:true};
+// Whether keys sound and buzz belongs to this phone, so it is kept apart from the settings that follow an account.
+const KBKEY='ru-kb',KBDEF={ktap:true};
 let KB={...KBDEF};
 try{const o=JSON.parse(localStorage.getItem(KBKEY));if(o)Object.keys(KBDEF).forEach(k=>{if(typeof o[k]==typeof KBDEF[k])KB[k]=o[k]})}catch(e){}
 const optOf=k=>k in KBDEF?KB[k]:set[k];
 function setOpt(k,v){const def=k in KBDEF?KBDEF:DEF;if(typeof def[k]=='number')v=+v;if(def==KBDEF)KB[k]=v;else set[k]=v}
 const saveKB=()=>{try{localStorage.setItem(KBKEY,JSON.stringify(KB))}catch(e){}};
-try{const s=JSON.parse(localStorage.getItem(SKEY));if(s){if(s.bhelp===undefined&&s.bhints>=0&&s.bhints!=3)s.bhelp=s.bhints;if(s.pzRareT==30)s.pzRareT=25;Object.assign(set,newLook(s))}}catch(e){}
+try{const s=JSON.parse(localStorage.getItem(SKEY));if(s){if(s.bhelp===undefined&&s.bhints>=0&&s.bhints!=3)s.bhelp=s.bhints;Object.assign(set,newLook(s))}}catch(e){}
 if(set.lay!=='tiles'&&set.lay!=='list'&&set.lay!=='focus')set.lay='tiles';
 const saveSet=()=>{try{localStorage.setItem(SKEY,JSON.stringify(set))}catch(e){}window.ACCT?.touch()};
-const LOOK_KEYS=['hcard','hpz','hname','hcorner','sq','fill','space','keys','motion','lay','kp','hand','font','numw','corner','card','size'];
+const LOOK_KEYS=['hcard','hcorner','sq','fill','space','keys','motion','lay','kp','hand','font','numw','corner','card','size'];
 const isLight=()=>set.mode=='light'||(set.mode=='auto'&&!!window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches);
 // The colour of a card on Home: its own (nothing to set), the accent colour, or one of the accents.
 const homeColor=v=>v=='acc'?'var(--acc)':ACCENTS.find(a=>a[0]==v)?.[1]||'';
@@ -112,12 +115,9 @@ function applyLook(){const light=isLight(),t=THEMES[set.theme]||THEMES.classic,s
   css('--bg',bg);css('--page',t[4]&&pageOf(t,light));css('--end',end);
   R.dataset.edge=set.edge!='auto'?set.edge:st?'fade':'line';R.dataset.bar=set.bar!='auto'?set.bar:st?'open':'box';R.dataset.bg=t[4]?'grad':'flat';css('--bg2',light?'#ffffff':t[2]);
   css('--acc',own&&`hsl(${+set.hue} ${light?'65% 36%':'72% 68%'})`);css('--acc2',own&&`hsl(${+set.hue} ${light?'60% 62%':'80% 84%'})`);css('--accInk',own&&(light?'#fff':'#0d0d10'));
-  const one=KB.kside!='mid',w=one?Math.min(0,KB.kw):+KB.kw,far=46+Math.max(0,KB.kw)/2;R.dataset.krows=KB.krows;css('--khs',KB.kh&&KB.kh+'px');css('--lifts',KB.klift&&KB.klift+'px');css('--kl',(KB.kside=='right'?far:w)+'px');css('--kr',(KB.kside=='left'?far:w)+'px');css('--kg',{low:4,mid:7,high:10}[KB.kgap]+'px');css('--kf',{s:15,m:17,l:22}[KB.kfont]+'px');
   document.querySelector('meta[name=theme-color]')?.setAttribute('content',bg);
-  try{localStorage.setItem('ru-look',JSON.stringify({css:R.style.cssText,data:{...R.dataset,felt:undefined}}))}catch(_){}// index.html uses this to paint the right look at once
+  try{localStorage.setItem('ru-look',JSON.stringify({css:R.style.cssText,data:{...R.dataset}}))}catch(_){}// index.html uses this to paint the right look at once
   try{window.Android?.setBars?.(bg,!light);if(st)window.Android?.setPage?.(bg,end)}catch(_){}}
-// The colour behind the phone's own bars, for a page with its own look. Without one, the app's.
-const bars=(c,end)=>{if(!c)return applyLook();document.querySelector('meta[name=theme-color]')?.setAttribute('content',c);try{window.Android?.setBars?.(c,true);window.Android?.setPage?.(c,end)}catch(_){}};
 const motionOK=()=>set.motion!=='reduced'&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
 
 /* ---------- storage ---------- */
@@ -156,9 +156,11 @@ const pcol=(g,i)=>{const p=g&&!g.remote?prof(g.S.pids[i]):null;return p?PAL[p.c%
 function avHTML(name,color,emoji,cls,art){if(art&&ART.has(art))return `<span class="av t${cls?' '+cls:''}" style="--pc:${color}" aria-hidden="true">${ART.face(art)}</span>`;return `<span class="av${emoji?' e':''}${cls?' '+cls:''}" style="--pc:${color}" aria-hidden="true">${emoji?esc(emoji):esc((String(name).trim()[0]||'?').toUpperCase())}</span>`}
 function gAv(g,i,cls){const p=!g.remote?prof(g.S.pids[i]):null;return avHTML(g.S.players[i],pcol(g,i),p?p.e:(g.S.ems?g.S.ems[i]:''),cls,p?p.a:(g.S.avs?g.S.avs[i]:''))}
 function pAv(p,cls){return avHTML(p.name,PAL[p.c%PAL.length],p.e,cls,p.a)}
+// Made once: asking for a format anew for every game in a long list is slow.
+const DAY={weekday:'short',month:'short',day:'numeric'},FMT=[DAY,{...DAY,year:'numeric'},{hour:'numeric',minute:'2-digit'}].map(o=>{let f;return d=>(f||=new Intl.DateTimeFormat(undefined,o)).format(d)});
 const fmtDate=t=>{const d=new Date(t),n=new Date(),y=new Date(n.getFullYear(),n.getMonth(),n.getDate()-1);
-  const day=d.toDateString()==n.toDateString()?'Today':d.toDateString()==y.toDateString()?'Yesterday':d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:d.getFullYear()==n.getFullYear()?undefined:'numeric'});
-  return day+', '+d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})};
+  const day=d.toDateString()==n.toDateString()?'Today':d.toDateString()==y.toDateString()?'Yesterday':FMT[+(d.getFullYear()!=n.getFullYear())](d);
+  return day+', '+FMT[2](d)};
 const dayKey=t=>{const d=new Date(t);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 function totals(g){const S=g.S,t=S.players.map(()=>0);S.turns.forEach(x=>{t[x.p]+=x.s});
   if(S.end&&Array.isArray(S.end.adj))S.end.adj.forEach((a,i)=>t[i]+=a||0);return t}
@@ -179,7 +181,7 @@ const canBuzz=()=>!!(window.Android?.buzz||navigator.vibrate);// iPhones don't l
 // Keys answer as they go down, like real ones. The rest of the sound comes with the letter or number, as the finger lifts.
 addEventListener('pointerdown',e=>{if(set.sound)try{FEEL.wake()}catch(_){}
   const b=e.target.closest?.('button,[role=button]');held=b&&!b.disabled?b:null;
-  if(held&&KB.ktap&&/^([a-z0-9.]|del)$/.test(b.dataset.k||'')&&b.closest('#keys,.kb,.su-n,.qz-n,.pt')){downAt=now();FEEL.play('press',0,set)}},true);
+  if(held&&KB.ktap&&/^(\d|del)$/.test(b.dataset.k||'')&&b.closest('#keys')){downAt=now();FEEL.play('press',0,set)}},true);
 // Anything pressable answers with a light tap, unless its own code calls feel() with something better.
 addEventListener('click',e=>{if(e.target.closest?.('button,[role=button],a'))pend=true},true);
 addEventListener('click',()=>{if(pend)feel('tap');springBack()});
@@ -228,11 +230,11 @@ setInterval(()=>{if(view!='game'||!G||G.S.end||mode!='turn')return;const e=$('tm
   if(x.late&&!tBuzzed){tBuzzed=true;feel('time');toast("Time's up for "+G.S.players[G.S.cur])}},500);
 
 /* ---------- views ---------- */
-const ORDER=['home','puzzles','players','stats','settings','game'];// left to right, then deeper
+const ORDER=['home','players','stats','settings','game'];// left to right, then deeper
 const face=d=>R.dataset.dir=d>0?'on':d<0?'back':'';// which way the next screen comes in from
 let upTo='players';// where Back goes from Stats and Settings, which open from other pages
-function show(v){face(ORDER.indexOf(v)-ORDER.indexOf(view)||(v=='puzzles'?1:0));if((v=='stats'||v=='settings')&&v!=view)upTo=view=='home'?'home':'players';view=v;setPage=openRow=lookTab=setFrom='';R.removeAttribute('data-keyset');window.YOU?.reset();if(v!='game')turnPhone(false);if(v!='puzzles')fullScreen(false);R.dataset.screen=v=='game'?'game':'main';
-  ['home','stats','players','settings','game','puzzles'].forEach(k=>{const el=$('v'+k[0].toUpperCase()+k.slice(1));el.hidden=k!=v});
+function show(v){face(ORDER.indexOf(v)-ORDER.indexOf(view));if((v=='stats'||v=='settings')&&v!=view)upTo=view=='home'?'home':'players';view=v;setPage=openRow=lookTab=setFrom='';window.YOU?.reset();if(v!='game')turnPhone(false);R.dataset.screen=v=='game'?'game':'main';
+  ['home','stats','players','settings','game'].forEach(k=>{const el=$('v'+k[0].toUpperCase()+k.slice(1));el.hidden=k!=v});
   document.querySelectorAll('#tabs [data-tab]').forEach(b=>b.dataset.tab==(v=='stats'||v=='settings'?'players':v)?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   wake(v=='game'&&!!G&&!G.S.end);render(true);if(v=='game')scrollTo?.(0,0);if(v=='home')popSoon()}
 // News from the server can redraw a page while it is still sliding in. --went tells the new copy how long ago the page opened,
@@ -241,9 +243,9 @@ const BIG=window.matchMedia?.('(orientation:landscape) and (min-width:900px) and
 const PAGES=['home','stats','players','settings'];
 function fill(el,html){const h=html.replace(/foil\d+/g,'foil');if(el.shows===h&&el.firstChild&&!el.entering)return;el.shows=h;el.innerHTML=html}
 function render(enter){const el=$('v'+view[0].toUpperCase()+view.slice(1));el.entering=!!enter;if(enter)el.since=now();if(PAGES.includes(view))el.style.setProperty('--went',(enter?0:now()-(el.since||0))+'ms');if(enter){el.classList.add('gin');clearTimeout(render.t);render.t=setTimeout(()=>document.querySelectorAll('.gin').forEach(x=>x.classList.remove('gin')),420)}
-  if(view=='home')renderHome();else if(view=='stats')renderStats();else if(view=='players')renderPlayers();else if(view=='settings')renderSettings();else if(view=='puzzles')window.PUZ.render(enter);else renderGame();
+  if(view=='home')renderHome();else if(view=='stats')renderStats();else if(view=='players')renderPlayers();else if(view=='settings')renderSettings();else renderGame();
   if(enter&&view!='game'){el.classList.remove('in');void el.offsetWidth;el.classList.add('in');scrollTo?.(0,0)}}
-$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;if(b.dataset.tab=='new')return openSetup();closeSheets();window.PUZ?.reset();feel('tab',ORDER.indexOf(b.dataset.tab));show(b.dataset.tab)});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;if(b.dataset.tab=='new')return openSetup();closeSheets();feel('tab',ORDER.indexOf(b.dataset.tab));show(b.dataset.tab)});
 // Two halves of a page: under each other on a phone, side by side on a wide window (app.css).
 const pair=(top,a,b,c='')=>`<div class="w2 ${c}">${[['w2-t',top],['w2-a',a],['w2-b',b]].filter(x=>x[1]).map(([n,h])=>`<div class="${n} stagger">${h}</div>`).join('')}</div>`;
 const stag=(html,i)=>/^<\w+[^>]*?\sstyle="/.test(html)?html.replace(/^(<\w+[^>]*?\sstyle=")/,`$1--i:${i};`):html.replace(/^<(\w+)/,`<$1 style="--i:${i}"`);
@@ -253,27 +255,28 @@ function greeting(){const h=new Date().getHours();return h<5?'Late night game?':
 // An open game as a race: one bar per player, leader first, each as long as their share of the leader's score.
 function raceHTML(g){const r=ranking(g);return `<div class="race">${r.o.map(i=>`<span class="lane" style="--c:${pcol(g,i)};--w:${r.best>0?Math.max(0,r.t[i]/r.best*100).toFixed(1):0}%">${gAv(g,i,'sm')}<span class="who">${esc(g.S.players[i])}</span><span class="track"><i></i></span><b class="num">${r.t[i]}</b></span>`).join('')}</div>`}
 const gameCard=(g,attr,title,go)=>`<button type="button" class="h-game" ${attr}><span class="h-top"><b>${title}</b><span>${go}</span></span>${raceHTML(g)}</button>`;
-/* Today's rack, the open game, and four puzzles. The rest lives on the Games and You pages, so keep this page short. */
+/* The open game, the ways to play, the tools for the table and a word. The rest lives on the You page, so keep this page short. */
+const tool=(attr,icon,label)=>`<button type="button" class="tool" ${attr}>${ico(icon)}<span>${label}</span></button>`;
 function renderHome(){
   // Four blocks: under each other on a phone, side by side on a wide window (app.css).
   const cur=DB.games.find(g=>g.id==DB.curId&&!g.S.end),out=[];let o='',i=0;
-  const add=h=>{o+=stag(h,i++)},block=c=>{if(o)out.push(`<div class="${c} stagger">${o}</div>`);o=''},z=window.PUZ.home(),r=z.rack;
-  add(`<header class="hero"><h1>${r?r.done==1?'You found the best word':r.done?'The best word was':r.best?'Can you beat your word?':'What’s the best word?':greeting()}</h1></header>`);
+  const add=h=>{o+=stag(h,i++)},block=c=>{if(o)out.push(`<div class="${c} stagger">${o}</div>`);o=''};
+  add(`<header class="hero"><h1>${greeting()}</h1></header>`);
   o+=updateBanner(()=>i++);
   if(location.hostname==OLD_HOST)add(`<div class="glass moved"><b>${APP} has a new address</b><p class="note">Take your saved games with you to <span style="white-space:nowrap">${new URL(WEB_URL).host}</span>. They stay here too.</p><button type="button" class="big pri" id="moveBtn">Move my games</button></div>`);
-  if(r){add(`<button type="button" class="h-rack" data-puz="rack" aria-label="Today's seven letters">${r.tiles.map(t=>`<i class="ltile">${t}</i>`).join('')}</button>`);
-    add(r.done?`<button type="button" class="big glass h-go" data-puz="rack">See how you did</button>`:`<button type="button" class="big pri h-go" data-puz="rack">${r.best?`Beat ${r.best}, ${r.pts} points`:'Play today’s rack'}</button>`)}
   block('h-a');
   const guest=NET.role=='guest'&&NET.rg,live=t=>`<span class="live-dot"></span>${t}`;
   if(guest)add(gameCard(guest,'id="contLive"',guest.S.end?'Game over':esc(guest.S.players[guest.S.cur])+"'s turn",live('Watch')));
   if(cur)add(gameCard(cur,`data-open="${cur.id}"`,esc(cur.S.players[cur.S.cur])+"'s turn",NET.role=='host'&&NET.rg&&NET.rg.id==cur.id?live('Live'):'Continue'));
-  if(!cur&&!guest)add(`<button type="button" class="h-game" data-new><span class="h-top"><b>New game</b><span class="h-add">${ico('plus')}</span></span><span class="note">Keep score for your board, or play right here.</span></button>`);
+  if(!cur&&!guest)add(`<button type="button" class="h-game" data-new><span class="h-top"><b>New game</b><span class="h-add">${ico('plus')}</span></span><span class="note">Keep score for the board on your table.</span></button>`);
   const onl=window.ONLINE?.home();if(onl)add(onl);
   const asks=window.YOU?.asks();if(asks)add(asks);
-  const nudged=window.NUDGE?.home();if(nudged)add(nudged);const seat=window.TABLES?.home();if(seat)add(seat);
+  const nudged=window.NUDGE?.home();if(nudged)add(nudged);
   block('h-b');
-  if(z.list.length){add(`<div class="sec h-sec"><span>Today’s puzzles</span><button type="button" class="link" data-tabgo="puzzles">${z.left?z.left+' left':'All done'}</button></div>`);
-    add(`<div class="h-pz">${z.list.map(g=>`<button type="button" data-puz="${g.id}" class="${g.done?'done':''}" style="--pc:${g.c}" aria-label="${g.name}${g.done?', done':''}">${g.icon}<span>${g.name}</span>${g.done?ico('tick'):''}</button>`).join('')}</div>`)}
+  add(`<div class="sec h-sec"><span>Play in the app</span></div>`);
+  add(`<div class="tools ways">${tool('data-new="cpu"','cpu','Computer')+tool('data-new="net"','net','Friend online')+tool('data-new="pass"','hand','Pass the phone')}</div>`);
+  add(`<div class="sec h-sec"><span>For the table</span></div>`);
+  add(`<div class="tools ways">${tool('data-tool="words"','book','Word check')+tool('data-tool="pick"','pick',"Who's first")+tool('id="joinBtn"','link','Join a game')}</div>`);
   block('h-c');
   const wd=wordOfDay();add(`<button type="button" class="h-word" data-word="${wd.w}"><small>Word of the day</small><b>${wd.w}</b><span>${esc(wd.t[0].toUpperCase()+wd.t.slice(1))}.</span></button>`);
   block('h-d');
@@ -333,30 +336,28 @@ function previewHTML(){const card=(n,v,sub,c,on)=>`<div class="pcard${on?' on':'
   return `<div class="preview" aria-hidden="true"><div class="cards">${card('Ana',214,'Last +36',PAL[1],true)}${card('Ben',187,'Last +22',PAL[0],false)}</div></div>`}
 // Settings is a short list of pages. setPage is the page on screen, or '' for the list.
 let setPage='',setTop=0;
-const HCARDS=[['soft','Soft'],['bright','Bright'],['fade','Fade'],['line','Outline'],['plain','Plain']],HPZ=[['bright','Bright'],['soft','Soft'],['line','Outline'],['one','One colour']];
-// A small Home to try the choices on. The last puzzle is a finished one.
+const HCARDS=[['soft','Soft'],['bright','Bright'],['fade','Fade'],['line','Outline'],['plain','Plain']];
+// A small Home to try the choices on.
 function homePreview(){const lane=(n,v,w,c)=>`<div class="lane" style="--c:${c};--w:${w}%">${avHTML(n,c,'','sm')}<span class="who">${n}</span><span class="track"><i></i></span><b class="num">${v}</b></div>`,wd=wordOfDay();
-  const pz=window.PUZ.GAMES.filter(g=>g.id!='rack').slice(0,4);
   return `<div class="preview hprev" aria-hidden="true"><div class="h-game"><span class="h-top"><b>Ana's turn</b><span>Continue</span></span><div class="race">${lane('Ana',214,100,PAL[1])}${lane('Ben',187,87,PAL[0])}</div></div>
-    <div class="h-pz">${pz.map((g,i)=>`<div class="pz${i==3?' done':''}" style="--pc:${g.c}"><svg class="ico" viewBox="0 0 24 24">${g.icon}</svg><span>${g.name}</span>${i==3?ico('tick'):''}</div>`).join('')}</div>
     <div class="h-word"><small>Word of the day</small><b>${wd.w}</b></div></div>`}
 // A row that opens to pick a card's colour. c is the card's own one.
 const homeColors=(k,label,c)=>fold(k,label,'',`<i class="dot" style="background:${homeColor(set[k])||c}"></i>`,()=>`<span class="accs hcs">${[['own',c,'Its own colour'],['acc','var(--acc)','Your accent colour'],...ACCENTS.filter(([n])=>n!=set.accent||n==set[k]).map(([n,a])=>[n,a,n])].map(([v,a,n])=>swatch('data-hc',k+':'+v,set[k]==v,`--a1:${a}`,n)).join('')}</span>`);
 const SETPAGES={
   looks:['Looks and colours','look',()=>{const l=LOOKS.find(([,o])=>Object.keys(o).every(k=>set[k]==o[k]));return (l?l[0]:'Your own mix')+' · '+{dark:'Dark',light:'Light',auto:'Auto'}[set.mode]}],
-  home:['Home cards','home',()=>HCARDS.find(x=>x[0]==set.hcard)[1]+' cards · '+HPZ.find(x=>x[0]==set.hpz)[1]+' puzzles'],
+  home:['Home cards','home',()=>HCARDS.find(x=>x[0]==set.hcard)[1]+' cards'],
   logo:['App logo','logo',()=>LOGO.get(LOGO.current())[1]],
   style:['Text and tiles','type',()=>FONTS.find(f=>f[0]==set.font)[1]+' font · '+{m:'Normal',l:'Large',xl:'Extra large'}[set.size]+' text'],
   screen:['Screen layout','screen',()=>({tiles:'Tiles',list:'List',focus:'Focus'})[set.lay]+' layout · Crown '+(set.crown?'on':'off')],
-  keys:['Keyboard','keys',()=>KEYLAY.find(l=>l[0]==KB.klay)[1]+' · '+(KB.kh?KB.kh+' high':'Fits itself')+(KB.klift?' · Raised':'')],
-  games:['Games','games',()=>{const n=window.PUZ.GAMES.filter(g=>window.PUZ.shown(g)).length;return `Board game · ${n} puzzle${n==1?'':'s'}`}],
+  keys:['Number keys','keys',()=>({s:'Small',m:'Medium',l:'Large'})[set.kp]+' · '+(set.ko=='calc'?'7 8 9':'1 2 3')+' on top'],
+  games:['Board game','games',()=>'Help '+(set.bhelp?'on':'off')+' · Word meanings '+(set.bmean?'on':'off')],
   rules:['House rules','house',()=>(set.timer?set.timer/60+' min timer':'No timer')+' · '+(set.racks?'Leftover tiles counted':'Leftover tiles skipped')],
   sounds:['Sounds','sound',()=>set.sound?packName(set.pack)+(GROUPS.some(([g])=>set['sn_'+g]!='same')?', with changes':'')+' · '+VOLS.find(v=>v[0]==set.vol)?.[1]:'Off'],
   feel:['Vibration and motion','buzz',()=>(canBuzz()?'Vibration '+(set.buzz?'on':'off')+' · ':'')+(set.motion=='full'?'Full':'Reduced')+' animations'],
   notify:['Notifications','bell',()=>window.PUSH?.sum()||'Off']};
 /* Sounds: one set for everything, and any group can have another one or be silent. feel.js says what belongs to each group. */
 const VOLS=[['low','Quiet'],['mid','Medium'],['high','Loud']];
-const GROUPS=[['touch','Buttons and menus'],['keys','Number and letter keys'],['tiles','Letter tiles'],['score','Scores'],['puzzle','Puzzles'],['clock','Your turn and timer'],['end','Start and end of a game'],['hello','Opening the app']];
+const GROUPS=[['touch','Buttons and menus'],['keys','Number keys'],['tiles','Letter tiles'],['score','Scores'],['clock','Your turn and timer'],['end','Start and end of a game'],['hello','Opening the app']];
 const packName=id=>window.ART.pick(window.ART.sounds,id)[1];
 const myPacks=()=>window.ART.sounds.filter(x=>!x[2]||x[0]==set.pack||window.YOU?.owns('sounds',x[0])).map(x=>[x[0],x[1]]);
 const packList=()=>{const all=myPacks(),left=window.ART.sounds.length-all.length;return fold('pack','Sound set','',packName(set.pack),()=>seg('pack',all)+(left?`<button type="button" class="sr more" id="sPacks"><span><small>${left} more to earn on your You page</small></span><span class="go">›</span></button>`:''))};
@@ -385,10 +386,7 @@ const PAGEHTML={
       ${srow('Background glow','',tg('glow','Background glow'))}</div></div>`]},
   home:()=>[homePreview(),`<div class="glass set">${pickrow('hcard','Card style','',HCARDS)}
       ${set.hcard=='plain'?'':homeColors('hgame','Game card colour','#6d9bff')+homeColors('hword','Word card colour','#f4c95d')}
-      ${pickrow('hpz','Puzzle tiles','',HPZ)}
-      ${srow('Puzzle names','A wide screen always shows them',tg('hname','Puzzle names'))}
-      ${pickrow('hcorner','Corners','',[['auto','Match app'],['square','Square'],['soft','Soft'],['round','Round']])}</div>`,
-    `<p class="fine">Tile colours for today's letters are in your collection, on the You page.</p>`],
+      ${pickrow('hcorner','Corners','',[['auto','Match app'],['square','Square'],['soft','Soft'],['round','Round']])}</div>`],
   logo:()=>{const id=LOGO.current(),stuck=onIPhone&&navigator.standalone;// an iPhone keeps the icon the app was added with
     return [`<div class="glass set one logos" role="group" aria-label="App logo">${LOGO.LOGOS.map(([k,n])=>`<button type="button" data-logo="${k}" aria-pressed="${!stuck&&k==id}"${stuck?' disabled':''}><span>${LOGO.svg(k)}</span>${n}</button>`).join('')}</div>`,
       `<p class="fine">${window.Android?.setLogo?`The icon on your phone changes when you leave the app. It may land in a new spot, so if you can't see it, look in your list of apps.`
@@ -411,28 +409,17 @@ const PAGEHTML={
       ${srow('Keep screen on','',tg('wake','Keep screen on'))}</div>`,
     ssec('Around the app'),`<div class="glass set">${pickrow('bar','Bottom bar','',[['auto','Match look'],['open','No box'],['box','Box']])}
       ${srow('Leaderboard in Stats','',tg('board','Leaderboard in Stats'))}</div>`],
-  keys:()=>[ssec('Fit your phone'),`<div class="glass set">${slide('kh','Key height',36,72)}${slide('klift','Raise it',0,80)}${slide('kw','Side space',-10,40)}</div>`,
-    ssec('Letter keys'),`<div class="glass set">${pickrow('kside','One hand','',[['left','Left'],['mid','Off'],['right','Right']])}
-      ${pickrow('kgap','Gaps between keys','',[['low','Small'],['mid','Medium'],['high','Large']])}
-      ${pickrow('kfont','Letter size','',[['s','Small'],['m','Medium'],['l','Large']])}
-      ${pickrow('krows','Layout','Phone adds a space bar, with Backspace above Enter',[['classic','Classic'],['phone','Phone']])}
-      ${KB.krows=='classic'?pickrow('kent','Enter key','',[['left','Left'],['right','Right']]):''}
-      ${pickrow('klay','Letter order','',KEYLAY)}</div>`,
-    ssec('Number keys for scores'),`<div class="glass set">${pickrow('kp','Size','',[['s','Small'],['m','Medium'],['l','Large']])}
+  keys:()=>[`<div class="glass set">${pickrow('kp','Size','',[['s','Small'],['m','Medium'],['l','Large']])}
       ${pickrow('hand','Add button side','',[['right','Right'],['left','Left']])}
-      ${pickrow('ko','Key order','',[['phone','1 2 3 on top'],['calc','7 8 9 on top']])}</div>`,
-    ssec('Both'),`<div class="glass set">${pickrow('keys','Key style','',[['tile','Tiles'],['line','Outline'],['bare','Plain'],['solid','Solid']])}
-      ${srow('Sound and buzz on keys','',tg('ktap','Sound and buzz on keys'))}
-      <button type="button" class="sr" id="sKeys"><span>Put the keyboard back<small>Everything on this phone except number keys and style</small></span><span class="go">›</span></button></div>`],
-  games:()=>[ssec('Board game'),`<div class="glass set">${pickrow('sq','Bonus squares','',[['soft','Soft'],['bold','Bright'],['mono','Plain']])}
+      ${pickrow('ko','Key order','',[['phone','1 2 3 on top'],['calc','7 8 9 on top']])}
+      ${pickrow('keys','Key style','',[['tile','Tiles'],['line','Outline'],['bare','Plain'],['solid','Solid']])}
+      ${srow('Sound and buzz on keys','Only on this phone',tg('ktap','Sound and buzz on keys'))}</div>`],
+  games:()=>[ssec('The board'),`<div class="glass set">${pickrow('sq','Bonus squares','',[['soft','Soft'],['bold','Bright'],['mono','Plain']])}
       ${srow('Zoom in when placing','',tg('zoomin','Zoom in when placing'))}
 </div>`,
     ssec('Learning, against the computer'),`<div class="glass set">${srow('Arrange my letters','Puts new tiles into words you can spell',tg('barr','Arrange my letters'))}
       ${srow('Show what words mean','As you spell them, and after each turn',tg('bmean','Show what words mean'))}
-      ${pickrow('bhelp','Help button','How often it can show you a whole word',[[0,'Off'],[3,'3 times'],[10,'10 times'],[99,'No limit']])}</div>`,
-    ssec('All puzzles'),`<div class="glass set">${srow('Clock while playing','',tg('pzClock','Clock while playing'))}${srow('Share results with friends','They see your scores and times, never your answers',tg('pzShare','Share results with friends'))}</div>`,
-    ssec('Card games'),`<div class="glass set">${srow('Show poker','On the Games page, with free credits',tg('cards','Show poker'))}</div>`,
-    ssec('Each puzzle'),`<div class="glass set">${window.PUZ.GAMES.map(g=>fold('g-'+g.id,g.name,'',window.PUZ.shown(g)?'':'Hidden',()=>`<div class="gopts">${window.PUZ.options(g).map(([k,label,note,,list])=>list?`<div class="sr col"><span>${label}${note?`<small>${note}</small>`:''}</span>${seg(k,list)}</div>`:srow(label,note,tg(k,label))).join('')}</div>`)).join('')}</div>`],
+      ${pickrow('bhelp','Help button','How often it can show you a whole word',[[0,'Off'],[3,'3 times'],[10,'10 times'],[99,'No limit']])}</div>`],
   rules:()=>[`<div class="glass set one">${pickrow('timer','Turn timer','Ticks for the last 10 seconds',[[0,'Off'],[60,'1 min'],[120,'2 min'],[180,'3 min'],[300,'5 min']])}
       ${srow('+50 bingo key','Off swaps it for a Clear key',tg('bingo','Bingo key'))}
       ${srow('Count leftover tiles','Asks for each rack when a game ends',tg('racks','Count leftover tiles'))}</div>`],
@@ -447,13 +434,6 @@ const PAGEHTML={
       ${set.intro&&motionOK()?golink('sHello','See it now'):''}
       ${srow('Confetti for the winner','',tg('confetti','Confetti'))}</div>`],
   notify:()=>window.PUSH.page()};
-const KEYLAY=[['qwerty','Qwerty'],['azerty','Azerty'],['qwertz','Qwertz'],['abc','A to Z']];
-const slideVal=k=>k=='kh'&&!KB.kh?'Automatic':k!='kh'&&!KB[k]?'Normal':(k!='kh'&&KB[k]>0?'+':'')+KB[k];
-const autoKey=()=>{const e=document.querySelector('.kbp button');return e?Math.round(parseFloat(getComputedStyle(e).minHeight)):52};
-const slide=(k,label,min,max)=>`<div class="kslide"><label for="s-${k}">${label}</label><output id="o-${k}">${slideVal(k)}</output><input type="range" id="s-${k}" data-kb="${k}" min="${min}" max="${max}" value="${k=='kh'&&!KB.kh?52:KB[k]}"></div>`;
-// The keyboard itself, sitting exactly where it does in a puzzle, so each change can be seen and tried at once.
-let tryText='';
-const keysPreview=()=>`<div class="kbp" aria-label="Try the keyboard"><div class="try" id="tryT">${esc(tryText.toUpperCase())||'<span>Tap the keys to try them</span>'}</div>${window.PUZ.keyboard()}</div>`;
 // The controls for "Your own", shown under the gradients while it is on.
 const hueRow=(k,label)=>`<label class="hue"><small>${label}</small><input type="range" data-hue="${k}" min="0" max="359" value="${+set[k]}" aria-label="${label}" class="on"></label>`;
 const ownHTML=()=>`<div class="glass set own"><div class="sr col">${hueRow('g1','Top colour')}${hueRow('g2','Bottom colour')}</div>
@@ -470,14 +450,13 @@ function renderSettings(still){const big=BIG?.matches,open=setPage||(big?'looks'
     ssec('Games and help'),
     `<div class="glass set">${golink('sShare',`Share ${APP}`,'For Android, iPhone and computers')}${golink('sJoin',"Join a friend's game",'Watch live scores with a code')}${golink('sBackup','Back up or restore','Move games to a new phone')}${golink('sRules','How to play and score')}${golink('sAbout','About and privacy')}${golink('sReset','Reset settings')}</div>`,
     `<p class="fine" id="sVer">${APP} ${VERSION} · made for Sqigglers</p>`];
-  const col=(p,s)=>`<div class="stagger${s?' still':''}">`+p.filter(Boolean).map(stag).join('')+`</div>`,keys=open=='keys'?keysPreview():'';
+  const col=(p,s)=>`<div class="stagger${s?' still':''}">`+p.filter(Boolean).map(stag).join('')+`</div>`;
   const at=$('vSettings').querySelector('.s-list')?.scrollTop||0;
-  $('vSettings').innerHTML=big?`<div class="s2"><div class="s-list">${col(list(),true)}</div><div class="s-page">${col(detail,still===true)}${keys}</div></div>`:col(detail||list(),still===true)+keys;
-  if(big)$('vSettings').querySelector('.s-list').scrollTop=at;
-  R.toggleAttribute('data-keyset',open=='keys');if(open=='keys'&&!KB.kh){const e=$('s-kh');if(e)e.value=autoKey()}}
-let setFrom='';// where Settings was opened from, when that was an open puzzle
-function openSettingsAt(k,row=''){closeSheets();const from=view;if(from=='game')window.BOARD.leave();show('settings');setFrom=from=='puzzles'||(from=='game'&&G)?from:'';goSetPage(k);if(row){openRow=row;renderSettings(true);document.querySelector('.fold.open')?.scrollIntoView({block:'center'})}}
-function goSetPage(k){if(!k&&setFrom){const v=setFrom;setFrom='';return show(v)}if(k)setTop=scrollY;face(k?1:-1);setPage=k;tryText='';openRow=lookTab='';render(true);scrollTo?.(0,k?0:setTop)}
+  $('vSettings').innerHTML=big?`<div class="s2"><div class="s-list">${col(list(),true)}</div><div class="s-page">${col(detail,still===true)}</div></div>`:col(detail||list(),still===true);
+  if(big)$('vSettings').querySelector('.s-list').scrollTop=at}
+let setFrom='';// 'game' when Settings was opened from an open game
+function openSettingsAt(k,row=''){closeSheets();const from=view;if(from=='game')window.BOARD.leave();show('settings');setFrom=from=='game'&&G?from:'';goSetPage(k);if(row){openRow=row;renderSettings(true);document.querySelector('.fold.open')?.scrollIntoView({block:'center'})}}
+function goSetPage(k){if(!k&&setFrom){const v=setFrom;setFrom='';return show(v)}if(k)setTop=scrollY;face(k?1:-1);setPage=k;openRow=lookTab='';render(true);scrollTo?.(0,k?0:setTop)}
 // Easter egg: five quick taps on the version
 let eggN=0,eggT=0;
 $('vSettings').addEventListener('click',e=>{if(e.target.id=='sVer'){eggN=now()-eggT<700?eggN+1:1;eggT=now();if(eggN==5&&motionOK()){eggN=0;HELLO.wander(set)}return}
@@ -489,34 +468,29 @@ $('vSettings').addEventListener('click',e=>{if(e.target.id=='sVer'){eggN=now()-e
   if(d.fold){openRow=openRow==d.fold?'':d.fold;renderSettings(true);document.querySelector('.fold.open>.in')?.classList.add('opening');return}
   if(d.logo){if(d.logo!=LOGO.current()){LOGO.use(d.logo);feel('tick');renderSettings(true)}return}
   if(d.ltab){lookTab=d.ltab;return renderSettings(true)}
-  if(d.k&&b.closest('.kbp')){if(d.k=='del')tryText=tryText.slice(0,-1);else if(d.k=='enter')tryText='';else if(d.k=='space')tryText+=tryText&&!tryText.endsWith(' ')?' ':'';else tryText=(tryText+d.k).slice(-14);
-    feel(d.k=='del'?'del':'key',4);$('tryT').innerHTML=esc(tryText.toUpperCase()).replace(/ $/,'\u00a0')||'<span>Tap the keys to try them</span>';return}
   if(k){setOpt(k,d.v);if(k=='timer')resetTimer();if(k.startsWith('sn_')){pend=false;if(k=='sn_hello'&&set.intro&&motionOK())HELLO.show(set);else FEEL.sample(k.slice(3),set)}else if(/^(pack|vol|pitch|echo|force)$/.test(k))feel('score',{s:24})}
   else if(d.look)Object.assign(set,LOOKS[+d.look][1]);else if(d.themeK)set.theme=d.themeK;else if(d.acc)set.accent=d.acc;else if(d.hc){const [n,v]=d.hc.split(':');set[n]=v}
   else if(b.id=='sDice'){set.g1=Math.random()*360|0;set.g2=(set.g1+40+Math.random()*280|0)%360;feel('tick')}
-  else if(d.sw){if(d.sw.startsWith('show')&&set[d.sw]&&window.PUZ.GAMES.filter(g=>window.PUZ.shown(g)).length<2)return oops('Keep at least one puzzle');setOpt(d.sw,!optOf(d.sw));feel(optOf(d.sw)?'on':'off')}
+  else if(d.sw){setOpt(d.sw,!optOf(d.sw));feel(optOf(d.sw)?'on':'off')}
   else if(b.id=='sPacks')return window.YOU.openSounds();
   else if(b.id=='sMix'){const l=myPacks();GROUPS.forEach(([g])=>set['sn_'+g]=l[Math.random()*l.length|0][0]);feel('score',{s:24})}
   else if(b.id=='sSame'){GROUPS.forEach(([g])=>set['sn_'+g]='same');feel('score',{s:24})}
-  else if(b.id=='sKeys'){const old=KB;KB={...KBDEF};toast('Keyboard put back','Undo',()=>{KB=old;saveKB();applyLook();render()})}
-  else if(b.id=='sReset'){const old=set,oldKB=KB;set={...DEF,...window.CARDS.fresh()};KB={...KBDEF};toast('Settings reset','Undo',()=>{set=old;KB=oldKB;saveSet();saveKB();applyLook();render()})}
+  else if(b.id=='sReset'){const old=set,oldKB=KB;set={...DEF};KB={...KBDEF};toast('Settings reset','Undo',()=>{set=old;KB=oldKB;saveSet();saveKB();applyLook();render()})}
   else return;
   saveSet();saveKB();applyLook();renderSettings(true)});
-$('vSettings').addEventListener('input',e=>{const s=e.target.dataset.kb;if(s){KB[s]=+e.target.value;$('o-'+s).textContent=slideVal(s);return applyLook()}const h=e.target.dataset.hue;if(h){if((set[h]/15|0)!=(e.target.value/15|0))feel('tick');set[h]=+e.target.value;return applyLook()}if(e.target.id!='hue')return;if((set.hue/15|0)!=(e.target.value/15|0))feel('tick');set.accent='custom';set.hue=+e.target.value;e.target.classList.add('on');applyLook()});
-$('vSettings').addEventListener('change',e=>{if(e.target.dataset.kb)return saveKB();if(e.target.id=='hue'||e.target.dataset.hue){saveSet();renderSettings(true)}});
+$('vSettings').addEventListener('input',e=>{const h=e.target.dataset.hue;if(h){if((set[h]/15|0)!=(e.target.value/15|0))feel('tick');set[h]=+e.target.value;return applyLook()}if(e.target.id!='hue')return;if((set.hue/15|0)!=(e.target.value/15|0))feel('tick');set.accent='custom';set.hue=+e.target.value;e.target.classList.add('on');applyLook()});
+$('vSettings').addEventListener('change',e=>{if(e.target.id=='hue'||e.target.dataset.hue){saveSet();renderSettings(true)}});
 window.matchMedia?.('(prefers-color-scheme: light)').addEventListener?.('change',()=>{applyLook();if(view=='settings')renderSettings(true)});
 
 /* list clicks (home, stats, players) */
 let delUndo=null;
-document.addEventListener('click',e=>{if(!e.target.closest('#vHome,#vStats,#vPlayers,#vPuzzles'))return;
+document.addEventListener('click',e=>{if(!e.target.closest('#vHome,#vStats,#vPlayers'))return;
   if(e.target.closest('[data-up]')){feel('close');return show(upTo)}
   const n=e.target.closest('[data-new]');if(n)return openSetup(n.dataset.new&&{where:'app',vs:n.dataset.new})
   const o=e.target.closest('[data-open]');if(o)return openGame(o.dataset.open)
   const t=e.target.closest('[data-tool]');if(t)return openTool(t.dataset.tool)
   if(e.target.closest('[data-friends]'))return window.YOU.openFriends();
   const wd=e.target.closest('[data-word]');if(wd)return openWords(wd.dataset.word);
-  const pu=e.target.closest('[data-puz]');if(pu)return window.PUZ.open(pu.dataset.puz,true);
-  const tg_=e.target.closest('[data-tabgo]');if(tg_)return show(tg_.dataset.tabgo);
   const p=e.target.closest('[data-prof]');if(p)return openProfile(p.dataset.prof);
   if(e.target.closest('#vPlayers')&&window.YOU?.click(e))return;
   if(e.target.closest('#newProf'))return openProfile(null);
@@ -555,14 +529,6 @@ async function turnPhone(on){if(on==SIDE)return;SIDE=on;
   if(!on){try{screen.orientation?.unlock?.();if(document.fullscreenElement)await document.exitFullscreen()}catch(_){}return}
   try{await R.requestFullscreen();await screen.orientation.lock('landscape');checkWide()}// only some browsers allow this
   catch(_){SIDE=false;if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});if(!WIDE)toast('Turn your phone on its side. Rotation lock has to be off.')}}
-// Games that fill the whole screen, without the phone's own bars. Browsers only allow it right after a tap, and iPhones not at all; then the game fills the window.
-// bare is for the card tables, which bring their own look.
-function fullScreen(on,bare){const was=R.hasAttribute('data-full')||R.hasAttribute('data-bare');R.toggleAttribute('data-full',!!on&&!bare);R.toggleAttribute('data-bare',!!on&&!!bare);
-  if(window.Android?.immersive){if(on!=was)window.Android.immersive(on);return}
-  if(on){if(!document.fullscreenElement&&matchMedia('(pointer:coarse)').matches)R.requestFullscreen?.({navigationUI:'hide'})?.catch(()=>{})}
-  else if(was&&document.fullscreenElement&&!SIDE)document.exitFullscreen().catch(()=>{})}
-// Where a camera hole or notch cuts into the full screen, in page pixels, from the Android app
-window.onEdges=(l,t,r,b)=>Object.entries({l,t,r,b}).forEach(([k,v])=>R.style.setProperty('--cut'+k,v+'px'));
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&SIDE&&!window.Android?.sideways){SIDE=false;checkWide()}});
 
 /* The leader wears a crown once everyone has had a turn, unless all players are level. */
@@ -889,39 +855,46 @@ function openTool(k){if(k=='words')return openWords();
       if(s>=steps||!motionOK()){feel('start');const x=items[win];items.forEach(y=>y.classList.remove('hl'));x.classList.add('hl','win');go.disabled=false;toast(x.querySelector('b').textContent+' goes first!');return}feel('tick');s++;setTimeout(step,50+Math.pow(s/steps,3)*350)};step()})}
 /* word check */
 const LV={A:1,B:3,C:3,D:2,E:1,F:4,G:2,H:4,I:1,J:8,K:5,L:1,M:3,N:1,O:1,P:3,Q:10,R:1,S:1,T:1,U:1,V:4,W:4,X:8,Y:4,Z:10};
-let WL=null,WS=null,wlWait=[],DF=null,dfLoading=false,dfWait=null;
+let WL=null,wlWait=[],DF=null,dfLoading=false,dfWait=null;
 // Calls back with the list once it is loaded, or with nothing if it can't be.
 function loadWords(cb){if(WL)return cb(WL);wlWait.push(cb);if(wlWait.length>1)return;const done=()=>{const w=wlWait;wlWait=[];w.forEach(f=>f(WL))};
-  const s=document.createElement('script');s.src='words.js';s.onload=()=>{WL=window.WORDS.split(' ');WS=new Set(WL);delete window.WORDS;done()};s.onerror=()=>{s.remove();done()};document.head.appendChild(s)}
-function loadDefs(){if(DF||dfLoading)return;dfLoading=true;const s=document.createElement('script');s.src='defs.js';s.onload=()=>{DF={d:window.DEFS,r:window.DREFS};delete window.DEFS;delete window.DREFS;if($('dq'))dsearch();dfWait?.();dfWait=null};s.onerror=()=>{dfLoading=false;s.remove()};document.head.appendChild(s)}
+  const s=document.createElement('script');s.src='words.js';s.onload=()=>{WL=window.WORDS.split(' ');delete window.WORDS;done()};s.onerror=()=>{s.remove();done()};document.head.appendChild(s)}
+function loadDefs(){if(DF||dfLoading)return;dfLoading=true;const s=document.createElement('script');s.src='defs.js';s.onload=()=>{DF=window.DEFS;delete window.DEFS;if($('dq'))dsearch();dfWait?.();dfWait=null};s.onerror=()=>{dfLoading=false;s.remove()};document.head.appendChild(s)}
+/* defs.js holds its words as long sorted texts, one word a line (see tools/pack-defs.mjs), so nothing is unpacked until it is asked for.
+   rowOf finds a word's line by halving the text. defsOf gives ['noun|a small…',…] and viaOf ['cat','plural of cat'], or nothing. */
+const KINDS={n:'noun',v:'verb',a:'adj',r:'adv'},CURLY={'¦':'…','«':'‘','»':'’','¬':'—'};
+function rowOf(s,w){let l=0,r=s.length;while(l<r){const m=l+r>>1,a=m?s.lastIndexOf('\n',m-1)+1:0,t=s.indexOf('\t',a),k=s.slice(a,t);if(k==w)return s.slice(t+1,s.indexOf('\n',t)).replace(/[¦«»¬]/g,c=>CURLY[c]).split('\t');k<w?l=s.indexOf('\n',t)+1:r=a}return null}
+const defsOf=w=>rowOf(DF.d,w)?.map(x=>x.replace(/^[nvar](?=\|)/,c=>KINDS[c]));
+const viaOf=w=>{const x=rowOf(DF.r,w);return x&&[x[0],(x[1].length==1?DF.notes[x[1].charCodeAt(0)-65]:x[1]).replace(/~$/,x[0])]};
 function defHTML(q){if(!DF)return '<p class="note">Loading definitions…</p>';const li=a=>'<ol>'+a.map(x=>{const[p,t]=x.includes("|")?x.split("|"):["",x];return `<li>${p?`<span class="pos">${esc(p)}</span>`:''}${esc(t)}</li>`}).join('')+'</ol>';
-  if(Object.hasOwn(PLAIN,q))return li([PLAIN[q],...(DF.d[q]||[])]);if(DF.d[q])return li(DF.d[q]);const r=DF.r[q];if(r){const[b,note]=r.split('|');return `<p class="via">${esc(q.toUpperCase())}: ${esc(note)}</p>`+(DF.d[b]?`<p class="note" style="margin:6px 0 2px">${esc(b.toUpperCase())}</p>`+li(DF.d[b]):'')}
+  const own=defsOf(q);if(Object.hasOwn(PLAIN,q))return li([PLAIN[q],...(own||[])]);if(own)return li(own);const r=viaOf(q);if(r){const[b,note]=r,of=defsOf(b);return `<p class="via">${esc(q.toUpperCase())}: ${esc(note)}</p>`+(of?`<p class="note" style="margin:6px 0 2px">${esc(b.toUpperCase())}</p>`+li(of):'')}
   return '<p class="note">No definition available for this word.</p>'}
 // Plain meanings for the commonest little words, where the dictionary starts with something odd (IT as computing, ATE as a goddess).
 const PLAIN={a:'the word used before one thing: a cat, a house',an:'the word a before a vowel sound: an apple',ate:'had some food; the past of eat',it:'the thing already mentioned',he:'that man or boy',she:'that woman or girl',we:'you and I together',me:'the person speaking',my:'belonging to me',us:'you and me, when something happens to us',him:'that man or boy, when something happens to him',her:'that woman or girl, or belonging to her',his:'belonging to him',its:'belonging to it',our:'belonging to us',you:'the person being spoken to',your:'belonging to you',they:'those people or things',them:'those people or things, when something happens to them',their:'belonging to them',who:'which person',what:'which thing',this:'the one here',that:'the one over there',these:'the ones here',those:'the ones over there',and:'joins two things together: salt and pepper',or:'gives a choice: tea or coffee',but:'however; except',if:'in case something happens',so:'for that reason; very',as:'in the same way; while',at:'in a place or at a time: at home, at noon',by:'near; made or done through someone',in:'inside something',on:'touching the top of something; switched to work',of:'belonging to or made from',off:'away from; not switched on',to:'in the direction of',for:'meant to help or be given to',from:'starting at',with:'together; having',up:'to a higher place',no:'not any; the opposite of yes',not:'makes a sentence say the opposite',now:'at this moment',is:'exists or has a quality; a form of be',am:'the form of be used with I',are:'the form of be used with you, we and they',was:'the past of is',were:'the past of are',be:'to exist or to have a quality',been:'a form of be: I have been there',do:'to carry out an action',does:'carries out an action; a form of do',did:'the past of do',done:'finished',go:'to move from one place to another',goes:'moves from one place to another',gone:'no longer here; a form of go',went:'the past of go',come:'to move toward the speaker',came:'the past of come',make:'to build or create something',made:'built or created; the past of make',have:'to own or hold something',has:'owns or holds something; a form of have',had:'owned or held; the past of have',get:'to receive or fetch something',got:'received or fetched; the past of get',give:'to hand something to someone',take:'to pick up and carry away',see:'to notice with your eyes',saw:'a tool with teeth for cutting wood; also the past of see',say:'to speak words',can:'to be able to; also a metal container for food',will:'is going to; also a paper that says who inherits things',may:'is allowed to; might',let:'to allow',put:'to place something somewhere',run:'to move fast on foot',ran:'moved fast on foot; the past of run',sit:'to rest on your bottom, as on a chair',set:'to put in place; also a group of things that belong together',all:'every one; the whole amount',any:'one or some, no matter which',one:'the number 1',two:'the number 2',ten:'the number 10',new:'made or found a short time ago',old:'having lived or existed for a long time',out:'not inside',over:'above; finished',under:'below',here:'in this place',there:'in that place',then:'at that time; next',when:'at what time',where:'in what place',how:'in what way',why:'for what reason',eat:'to put food in your mouth and swallow it',too:'also; more than enough',very:'to a high degree',some:'an amount that is not exact',more:'a larger amount',than:'used to compare two things: taller than me',like:'to enjoy; similar to',use:'to do something with a tool or thing'};
 const ADULT=/\b(sex\w*|copulat\w*|genital\w*|penis|vagina\w*|semen|spermatozoa|orgasm\w*|masturbat\w*|prostitut\w*|erotic\w*|intercourse|obscene|vulgar|offensive|ethnic slur|disparag\w*|derogat\w*|street names?)\b/i;
 // One short meaning of a word, for the board game: {pos, text}, or nothing if there is none. ready() is called if it has to load first.
-function meaning(word,ready){if(!DF){if(ready){loadDefs();dfWait=ready}return null}const q=word.toLowerCase(),r=DF.r[q];
+function meaning(word,ready){if(!DF){if(ready){loadDefs();dfWait=ready}return null}const q=word.toLowerCase();
   const pick=(list,kind)=>{const a=(list||[]).map(x=>x.split('|')),ok=a.filter(x=>!ADULT.test(x[1])),l=ok.length?ok:a,[pos,text]=l.find(x=>x[0]==kind)||l[0]||[];return text?{pos,text:text.replace(/[:;,.\s]+$/,'')}:null};
-  if(Object.hasOwn(PLAIN,q))return {pos:'',text:PLAIN[q]};if(DF.d[q])return pick(DF.d[q]);if(!r)return null;
-  const [b,note]=r.split('|'),o=Object.hasOwn(PLAIN,b)?{text:PLAIN[b]}:pick(DF.d[b],/^plural/.test(note)?'noun':/^(form|past|-ing)/.test(note)?'verb':/^(more|most|in a way|being)/.test(note)?'adj':'');return {pos:'',text:note+(o?': '+o.text:'')}}
+  if(Object.hasOwn(PLAIN,q))return {pos:'',text:PLAIN[q]};const own=defsOf(q);if(own)return pick(own);const r=viaOf(q);if(!r)return null;
+  const [b,note]=r,o=Object.hasOwn(PLAIN,b)?{text:PLAIN[b]}:pick(defsOf(b),/^plural/.test(note)?'noun':/^(form|past|-ing)/.test(note)?'verb':/^(more|most|in a way|being)/.test(note)?'adj':'');return {pos:'',text:note+(o?': '+o.text:'')}}
+const isWord=w=>WL[lower(WL,w)]===w;
 function lower(a,x){let l=0,r=a.length;while(l<r){const m=(l+r)>>1;a[m]<x?l=m+1:r=m}return l}
 function chips(arr,max,label){if(!arr.length)return '';return `<span class="mono more">${label} · ${arr.length>max?'first '+max+' of '+arr.length:arr.length}</span>`+arr.slice(0,max).map(w=>`<button type="button" data-w="${w}">${w.toUpperCase()}</button>`).join('')}
 const getWords=()=>loadWords(l=>{if(!$('dq'))return;if(!l){$('dres').innerHTML='<span class="note">Could not load the word list.</span>';return}dsearch();loadDefs();window.SAY.load().then(()=>{if($('dq'))dsearch()})});
 // How to say the word: a button that says it, and an easy spelling when there is one.
 const EAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></svg>';
-function sayHTML(q){const S=window.SAY,how=S.spelling(q,w=>WS.has(w)),voice=S.canSpeak();if(!voice&&!how)return '';
+function sayHTML(q){const S=window.SAY,how=S.spelling(q,w=>isWord(w)),voice=S.canSpeak();if(!voice&&!how)return '';
   return `<div class="say">${voice?`<button type="button" class="ib" id="dSay" data-say="${q}" aria-label="Say ${q} out loud">${EAR}</button>`:''}<span>${how?`<b>${how}</b><small>Capitals are the strong part.${voice?' Tap twice to hear it slowly.':''}</small>`:S.ready?'<b>Hear it</b><small>No spelling for this one, so the voice is guessing.</small>':'<b>Hear it</b>'}</span></div>`}
 function dsearch(){const el=$('dq');if(!el)return;const q=el.value.toLowerCase().replace(/[^a-z?]/g,'').slice(0,15);if(el.value.toLowerCase()!==q)el.value=q.toUpperCase();
   if(!q){$('dres').innerHTML='';$('ddef').innerHTML='';$('dlist').innerHTML='';return}if(!WL){$('dres').innerHTML='<span class="note">Loading word list…</span>';return getWords()}
   if(q.includes('?')){const re=new RegExp('^'+q.replace(/\?/g,'[a-z]')+'$'),m=WL.filter(w=>w.length==q.length&&re.test(w));$('ddef').innerHTML='';$('dres').innerHTML=`<span class="verdict">${m.length?m.length+' match'+(m.length==1?'':'es'):'No matches'}</span>`;$('dlist').innerHTML=chips(m,120,'Matching words');return}
-  const ok=WS.has(q),pts=[...q.toUpperCase()].reduce((a,c)=>a+LV[c],0);$('ddef').innerHTML=ok?sayHTML(q)+defHTML(q):'';
+  const ok=isWord(q),pts=[...q.toUpperCase()].reduce((a,c)=>a+LV[c],0);$('ddef').innerHTML=ok?sayHTML(q)+defHTML(q):'';
   $('dres').innerHTML=`${ok?`<span class="word${WIGGLY.test(q)?' wiggly':''}" aria-hidden="true">${[...q.toUpperCase()].map(c=>`<i class="ltile">${c}<sub>${LV[c]}</sub></i>`).join('')}</span>`:''}<span class="verdict ${ok?'ok':'no'}">${q.toUpperCase()} ${ok?'is a valid word':'is not in the list'}</span>${ok?`<span class="pts">${pts} pts before bonuses</span>`:''}`;
   const i=lower(WL,q),st=[];for(let j=i;j<WL.length&&WL[j].startsWith(q)&&st.length<500;j++)if(WL[j]!==q)st.push(WL[j]);$('dlist').innerHTML=q.length>1?chips(st,60,'Starting with '+q.toUpperCase()):''}
 function openWords(word){const w=sheet(`<form id="dictForm" autocomplete="off" role="search"><input type="search" id="dq" placeholder="Type a word" aria-label="Word to check" autocapitalize="characters" spellcheck="false" enterkeyhint="search"></form>
   <p class="note" style="margin:8px 6px 0">Use ? for an unknown letter, like Q?</p><div id="dres" aria-live="polite"></div><div id="ddef"></div><div id="dlist"></div>
   <p class="note" id="dsrc" style="margin-top:16px;font-size:12px">Uses the ENABLE word list (about 168,000 words, free to share), plus newer two-letter words like QI, ZA and OK. It is close to the official North American list but not identical. Definitions come from <a href="https://en-word.net/" target="_blank" rel="noopener">Open English WordNet</a> (CC BY 4.0).</p>`,{title:'📖 Word check'});
-  w.querySelector('#dq').addEventListener('input',dsearch);w.querySelector('#dictForm').addEventListener('submit',e=>{e.preventDefault();const q=$('dq').value.toLowerCase();if(WS&&q&&!q.includes('?'))feel(WS.has(q)?'add':'err');$('dq').blur()});
+  w.querySelector('#dq').addEventListener('input',dsearch);w.querySelector('#dictForm').addEventListener('submit',e=>{e.preventDefault();const q=$('dq').value.toLowerCase();if(WL&&q&&!q.includes('?'))feel(isWord(q)?'add':'err');$('dq').blur()});
   w.addEventListener('click',e=>{const b=e.target.closest('[data-say]');if(!b)return;const no=()=>{const n=b.isConnected&&b.parentNode.querySelector('small');if(n)n.textContent='Your phone has no English voice turned on. Look for "text-to-speech" in its settings.'};
     b.classList.remove('on');void b.offsetWidth;b.classList.add('on');window.SAY.speak(b.dataset.say,no)});
   w.addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(b){$('dq').value=b.dataset.w.toUpperCase();dsearch();w.querySelector('.dlg').scrollTop=0}});
@@ -934,12 +907,12 @@ function openRules(){sheet(`<div class="rules"><p class="lead">Make words on the
   <h3>Scoring</h3><ul><li>Add the tile numbers. Blanks are 0 but can be any letter.</li><li><span class="sq dl">DL</span> doubles a letter, <span class="sq tl">TL</span> triples it. <span class="sq dw">DW</span> doubles the word, <span class="sq tw">TW</span> triples it.</li><li>Bonus squares count only on the turn a tile lands on them.</li><li><b>Bingo:</b> use all 7 tiles for an extra 50. Tap +50.</li></ul>
   <h3>Challenges and the end</h3><ul><li>Challenge a word before the next turn, using Check word. If it's not valid, the player scores 0 (fix it in History).</li><li>The game ends when the bag is empty and someone plays their last tile, or when everyone passes twice. Tap ⋯ then End game and the app does the rack maths.</li></ul>
   <h3>Tile values</h3><div>${[['1','A E I L N O R S T U'],['2','D G'],['3','B C M P'],['4','F H V W Y'],['5','K'],['8','J X'],['10','Q Z'],['0','Blank (2 in the bag)']].map(([a,b])=>`<div class="vrow"><b>${a}</b><span>${b}</span></div>`).join('')}</div></div>`,{title:'How to play and score'})}
-function openAbout(){sheet(`<div class="about"><p><b>${APP} ${VERSION}</b>. A score keeper and board game for Scrabble nights with friends, with daily puzzles and card games.</p>
+function openAbout(){sheet(`<div class="about"><p><b>${APP} ${VERSION}</b>. A score keeper and board game for Scrabble nights with friends.</p>
   <p><b>Privacy.</b> No ads and no tracking. You don't need an account, and without one your games and players stay on your phone.</p>
-  <p>If you <b>sign in</b>, your games, player names, puzzle progress and settings are saved online so your other phones can have them, along with your username and email address. Your password is stored scrambled, so nobody can read it. If you use Google or Discord, your name and account number there are saved instead. They are stored with Neon, and the site runs on Vercel. Other Sqigglers can't see them, apart from your username: anyone signed in can find it by searching, so friends can add you. Whoever runs Sqiggle could see all of it. If you <b>add a friend</b>, the two of you can see each other's username, picture, level, play style, stats and awards, but not your games or the people you play with. You also see how each other did on the daily puzzles: the score, the time and whether it was solved, never the answers. You can switch that off under Games in Settings. Someone you ask sees your username, picture and level. Friends also see when you have Sqiggle open, unless you turn <b>Online status</b> off in Settings. If you <b>play a friend online</b>, that game is kept online too, and everyone in it sees its board, words and scores, and each other's username, picture and level, but never each other's tiles. <b>Delete account</b> in Settings removes all of it at once.</p>
+  <p>If you <b>sign in</b>, your games, player names and settings are saved online so your other phones can have them, along with your username and email address. Your password is stored scrambled, so nobody can read it. If you use Google or Discord, your name and account number there are saved instead. They are stored with Neon, and the site runs on Vercel. Other Sqigglers can't see them, apart from your username: anyone signed in can find it by searching, so friends can add you. Whoever runs Sqiggle could see all of it. If you <b>add a friend</b>, the two of you can see each other's username, picture, level, play style, stats and awards, but not your games or the people you play with. Someone you ask sees your username, picture and level. Friends also see when you have Sqiggle open, unless you turn <b>Online status</b> off in Settings. If you <b>play a friend online</b>, that game is kept online too, and everyone in it sees its board, words and scores, and each other's username, picture and level, but never each other's tiles. <b>Delete account</b> in Settings removes all of it at once.</p>
   <p>If you turn on <b>notifications</b>, they are sent through OneSignal, which gets an id for your phone, its model, language and time zone, the version of the app, and the words of each notification, such as a friend's username and the word they played. It isn't told your name or email address. Nothing goes to OneSignal unless you turn them on.</p>
   <p>If you choose <b>Share live</b> or <b>Join a friend's game</b>, the game's player names and scores go through a free public relay server (HiveMQ or EMQX) under a random 6-letter code, so friends with the code can see them. Board photos are never saved online or sent anywhere unless you share one. The Android app looks for updates on ${new URL(WEB_URL).host} when you open it, which you can turn off in Settings. Nothing else is sent.</p>
-  <p><b>Credits.</b> Word list: ENABLE (public domain). The computer players' vocabulary and the common words in puzzles come from SCOWL, copyright 2000-2016 by Kevin Atkinson, used with permission and provided as is without warranty. Definitions: Open English WordNet (CC BY 4.0). Pronunciations: CMU Pronouncing Dictionary, copyright 1993-2015 Carnegie Mellon University, used under its open licence, which comes with the app in saydata.js. Fonts: Manrope and JetBrains Mono (SIL Open Font License).</p>
+  <p><b>Credits.</b> Word list: ENABLE (public domain). The computer players' vocabulary comes from SCOWL, copyright 2000-2016 by Kevin Atkinson, used with permission and provided as is without warranty. Definitions: Open English WordNet (CC BY 4.0). Pronunciations: CMU Pronouncing Dictionary, copyright 1993-2015 Carnegie Mellon University, used under its open licence, which comes with the app in saydata.js. Fonts: Manrope and JetBrains Mono (SIL Open Font License).</p>
   <p class="note">Scrabble® is a trademark of Hasbro, Inc. in the US and Canada and of Mattel elsewhere. ${APP} is an unofficial fan-made app and is not affiliated with or endorsed by them.</p></div>`,{title:'About'})}
 const enc64=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o))));
 function openBackup(){const text=backupText;
@@ -959,7 +932,7 @@ const LATER_KEY='ru-later',LOOK_GAP=6*36e5,LATER_GAP=3*864e5,POP_KEY='ru-popped'
 function lookForUpdate(){if(!window.Android?.checkUpdate||!set.alerts||$('updB')||now()-lastLook<LOOK_GAP)return;lastLook=now();window.Android.checkUpdate()}
 const seen=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(_){return null}},mark=k=>{try{localStorage.setItem(k,JSON.stringify({code:AVAIL.code||0,at:now()}))}catch(_){}};
 const snoozed=()=>{const l=seen(LATER_KEY);return !AVAIL.web&&!!l&&l.code==AVAIL.code&&now()-l.at<LATER_GAP};
-// The popup waits for a quiet moment on Home, so it never lands on a game, a puzzle or an open sheet. Some days bring several
+// The popup waits for a quiet moment on Home, so it never lands on a game or an open sheet. Some days bring several
 // versions, so it shows about once a day at most, and the same version comes back only after three days.
 let popT=0;
 function popSoon(ms){clearTimeout(popT);if(AVAIL)popT=setTimeout(popUpdate,ms||900)}
@@ -1034,7 +1007,7 @@ function openHost(){const hosting=NET.role=='host'&&NET.rg&&NET.rg.id==G.id;
 const GET_URL=WEB_URL+'get';
 function openShare(){const w=sheet(`<div class="getapp"><img src="get-qr.png" width="190" height="190" alt="A code that opens the download page"><p class="note">A friend next to you can scan this with their camera.</p>
   <button type="button" class="big pri" id="shSend">Send the link</button><a class="big glass" id="shOpen" href="${GET_URL}" target="_blank" rel="noopener">Open the page</a></div>`,{title:`Share ${APP}`});
-  w.addEventListener('click',async e=>{if(!e.target.closest('#shSend'))return;const t=`Get ${APP}: a board game, daily puzzles and a Scrabble score keeper, free for Android and iPhone.\n${GET_URL}`;
+  w.addEventListener('click',async e=>{if(!e.target.closest('#shSend'))return;const t=`Get ${APP}: a Scrabble score keeper and board game, free for Android and iPhone.\n${GET_URL}`;
     if(window.Android?.share)return window.Android.share(t);
     if(navigator.share)try{return await navigator.share({text:t})}catch(x){if(x&&x.name=='AbortError')return}
     try{await navigator.clipboard.writeText(t);toast('Link copied')}catch(_){oops('Could not copy. The link is '+GET_URL)}})}
@@ -1067,7 +1040,6 @@ window.backPress=()=>{if($('sheets').children.length){feel('close');closeTop();r
   if(view=='game'&&padOpen&&WIDE&&!BIG?.matches){feel('close');padOpen=false;renderGame();return 1}
   if(view=='game'&&SIDE){feel('close');turnPhone(false);return 1}
   if(view=='players'&&window.YOU?.back())return 1;
-  if(view=='puzzles'&&window.PUZ.back())return 1;
   if(view!='home'){feel('close');show(view=='stats'||view=='settings'?upTo:'home');return 1}return 0};
 addEventListener('keydown',e=>{if(e.key=='Escape')window.backPress()});
 function boot(){checkWide();applyLook();load();const hash=location.hash||'';
@@ -1088,19 +1060,19 @@ function boot(){checkWide();applyLook();load();const hash=location.hash||'';
     sw.register('sw.js').then(reg=>document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible'&&now()-look>LOOK_GAP){look=now();reg.update().catch(()=>{})}})).catch(()=>{});
     if(had)sw.addEventListener('controllerchange',()=>setAvail({web:true}))}}// a new version took over behind this page
 /* What account.js needs. */
-const kit={get KB(){return KB},openSettingsAt,meaning,get defsIn(){return !!DF},uid,gAv,pcol,countUp,loadWords,openWords,openRules,after,finishGame,inGame:()=>view=='game',addGame(g){DB.games.push(g);DB.curId=g.id;openGame(g.id)},openGame,closeSheets,openUpdate,VERSION,
+const kit={openSettingsAt,meaning,get defsIn(){return !!DF},uid,gAv,pcol,countUp,loadWords,openWords,openRules,after,finishGame,inGame:()=>view=='game',addGame(g){DB.games.push(g);DB.curId=g.id;openGame(g.id)},openGame,closeSheets,openUpdate,VERSION,
   // for online.js: show a game that isn't one of the saved ones, or draw things again after news
   swap(g){const same=G&&G.id==g.id;if(!same)closeSheets();G=g;mode='turn';view=='game'?renderGame():show('game')},
   finished(g,had){closeSheets();G=g;mode='turn';show('game');window.YOU?.news(had);celebrate(g)},
   boardAgain(){if(view=='game'&&G?.M&&!G.S.end)renderGame()},home(){closeSheets();G=null;show('home')},setupAgain(){if($('setupS'))renderSetup()},
   homeAgain(){if(view=='home'){render()}},
-  $,bars,fullScreen,esc,sheet,closeTop,toast,oops,feel,face,tidy,okId,store,golink,WEB_URL,OLD_HOST,settingsAgain:()=>renderSettings(true),
+  $,esc,sheet,closeTop,toast,oops,feel,face,tidy,okId,store,golink,WEB_URL,OLD_HOST,settingsAgain:()=>renderSettings(true),
   playing:id=>!!(G&&!G.remote&&G.id==id&&view=='game'&&!G.S.end)||(NET.role=='host'&&NET.rg?.id==id),
   forget(id){DB.games=DB.games.filter(g=>g.id!=id);if(DB.curId==id)DB.curId=null;if(G&&!G.remote&&G.id==id){G=null;if(view=='game'){closeSheets();show('home')}}},
   clear(){if(NET.role=='host')stopNet();DB={v:2,profiles:[],games:[],curId:null};if(G&&!G.remote){G=null;if(view=='game')show('home')}store();sweepPhotos(true)},
   pair,PAL,LOOKS,THEMES,ACCENTS,pageOf,pstats,totals,ranking,dur,dayStreak,prof,avHTML,pAv,stag,ico,playersHTML,confetti,save,saveSet,applyLook,fill,render:()=>render(),enter:()=>render(true),inView:()=>view=='players',openProfile,profileFor,
   tidyPlayer:(p,id)=>({id,name:String(p.name||'Player').slice(0,20),c:Math.abs(int(p.c)),e:String(p.e||'').slice(0,16),...(artId(p.a)?{a:p.a}:{}),created:int(p.created),...(p.me===true?{me:true}:{})}),
-  useSettings(o){newLook(o);if(o.pzRareT==30)o.pzRareT=25;Object.keys(DEF).forEach(k=>{const v=o[k];if(typeof v!=typeof DEF[k]||(typeof v=='string'&&!/^[a-z]{1,12}$/.test(v))||(k=='theme'&&!THEMES[v])||(k=='font'&&!FONTS.some(f=>f[0]==v)))return;set[k]=v});
+  useSettings(o){newLook(o);Object.keys(DEF).forEach(k=>{const v=o[k];if(typeof v!=typeof DEF[k]||(typeof v=='string'&&!/^[a-z]{1,12}$/.test(v))||(k=='theme'&&!THEMES[v])||(k=='font'&&!FONTS.some(f=>f[0]==v)))return;set[k]=v});
     try{localStorage.setItem(SKEY,JSON.stringify(set))}catch(e){}applyLook()},
   // Redraws after games arrive from another phone. If the open game changed, drop the half-typed score, since it may belong to a turn already played.
   refresh(ids){if(G&&!G.remote&&ids.has(G.id)&&mode!='turn'||G&&ids.has(G.id)&&draft){mode='turn';draft='';bingo=false}refreshBehind();if(NET.role=='host'&&ids.has(NET.rg?.id))publishState()}};

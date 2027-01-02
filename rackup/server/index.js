@@ -5,7 +5,6 @@ import pg from 'pg';
 import nodemailer from 'nodemailer';
 import { attachDatabasePool } from '@vercel/functions';
 import onlineGames from './matches.js';
-import cardTables from './poker.js';
 import notifications from './push.js';
 
 const env = process.env;
@@ -201,42 +200,6 @@ async function oauthFinish(req, body) {
   return session(f.user_id);
 }
 
-/* ---------- progress in the daily puzzles ----------
-   It travels with the saved games, in the part of a sync called puz. Phones on a version before 3.33 don't send that part and get none back.
-   When two phones differ, the one that is further along wins: finished, then solved, then more time played, then the latest. */
-const MAX_PUZZLES = 40000, MAX_PUZZLE_BYTES = 20000, PUZZLE_DAYS = 80;
-const dayNow = () => Math.floor(Date.now() / 864e5);
-function cleanPuzzles(p) {
-  need(p && typeof p === 'object' && !Array.isArray(p));
-  const items = p.items || [], seen = new Set(), latest = Date.now() + 3e5;
-  need(Array.isArray(items) && items.length <= MAX_BATCH, 'too_big', 413);
-  // A puzzle that can't be right, say from a phone set to next year, is left out. It must not stop the games from being saved.
-  return { since: Number.isSafeInteger(p.since) && p.since >= 0 ? p.since : 0, list: items.flatMap(x => {
-    const m = typeof x?.id === 'string' && /^[a-z]{2,12}\d?:(\d{1,6})$/.exec(x.id), d = x?.d;
-    if (!m || +m[1] > dayNow() + 2 || !Number.isSafeInteger(x.upd) || x.upd < 0 || seen.has(x.id)) return [];
-    if (!d || typeof d !== 'object' || Array.isArray(d) || Buffer.byteLength(JSON.stringify(d)) > MAX_PUZZLE_BYTES) return [];
-    seen.add(x.id);
-    return [{ id: x.id, day: +m[1], done: d.done === 1 || d.done === 2 ? d.done : 0, upd: Math.min(x.upd, latest), d }];
-  }) };
-}
-const AHEAD = t => `(${t}.done>0, ${t}.done=1, case when jsonb_typeof(${t}.state->'ms')='number' then (${t}.state->>'ms')::numeric else 0 end, ${t}.upd)`;
-async function savePuzzles(t, user, list, rev) {
-  const [{ n }] = await t('select count(*)::int as n from puzzles where user_id=$1', [user.id]);
-  if (n + list.length > MAX_PUZZLES) return;
-  await t(`insert into puzzles as p (user_id,id,day,done,upd,rev,state)
-    select $1,x.id,x.day,x.done,x.upd,$2,x.d from jsonb_to_recordset($3::jsonb) as x(id text,day int,done smallint,upd bigint,d jsonb)
-    on conflict (user_id,id) do update set done=excluded.done,upd=excluded.upd,rev=excluded.rev,state=excluded.state where ${AHEAD('excluded')}>${AHEAD('p')}`, [user.id, rev, JSON.stringify(list)]);
-}
-// What is new since last time, and always the ones just sent, so a phone whose copy lost gets the winner.
-async function readPuzzles(t, user, { since, list }, rev) {
-  const rows = await t('select id,upd,rev,state as d from puzzles where user_id=$1 and (rev>$2 or id=any($3)) order by rev limit 601', [user.id, since, list.map(x => x.id)]);
-  const more = rows.length > 600, last = more && rows[600].rev, out = more ? rows.filter(r => r.rev !== last) : rows;
-  return { rev: more ? Math.max(since, Number(out.at(-1).rev)) : rev, more, items: out.map(r => ({ id: r.id, upd: Number(r.upd), d: r.d })) };
-}
-// Puzzles too old to open keep only their result.
-const trimPuzzles = () => q(`with a as (delete from puzzles where day<$1 and done=0)
-  update puzzles set state=jsonb_strip_nulls(jsonb_build_object('done',state->'done','on',state->'on','ms',state->'ms','r',state->'r')) where day<$1 and done>0 and state-'{done,on,ms,r}'::text[]<>'{}'::jsonb`, [dayNow() - PUZZLE_DAYS]);
-
 /* ---------- saved games ---------- */
 const okId = v => typeof v === 'string' && /^[\w-]{1,60}$/.test(v);
 async function sync(user, body) {
@@ -251,14 +214,12 @@ async function sync(user, body) {
     need(x.del || (x.d && typeof x.d === 'object' && !Array.isArray(x.d) && Buffer.byteLength(data) <= MAX_ITEM_BYTES), 'too_big', 413);
     return { k: x.k, id: x.id, upd: Math.min(x.upd, latest), del: !!x.del, d: x.del ? null : x.d };
   });
-  const puz = body.puz && cleanPuzzles(body.puz);
   return tx(async t => {
     // Locking the person's row keeps two of their phones from saving at the same moment.
     const [u] = await t('select rev from users where id=$1 for update', [user.id]);
     need(u, 'signed_out', 401);
     let rev = Number(u.rev);
-    if (list.length || puz?.list.length) rev++;
-    if (puz?.list.length) await savePuzzles(t, user, puz.list, rev);
+    if (list.length) rev++;
     if (list.length) {
       const [{ n }] = await t('select count(*)::int as n from items where user_id=$1', [user.id]);
       need(n + list.length <= MAX_ITEMS, 'full', 413);
@@ -272,7 +233,7 @@ async function sync(user, body) {
     let more = rows.length > 400, out = rows;
     if (more) { const last = rows[400].rev; out = rows.filter(r => r.rev !== last); if (!out.length) { out = rows; more = true; } }
     const [who] = await t(PROFILE, [user.id]);
-    return { rev: more ? Number(out[out.length - 1].rev) : rev, more, ...who, items: out.map(r => ({ k: r.k, id: r.id, upd: Number(r.upd), ...(r.del ? { del: true } : { d: r.d }) })), ...(puz ? { puz: await readPuzzles(t, user, puz, rev) } : {}) };
+    return { rev: more ? Number(out[out.length - 1].rev) : rev, more, ...who, items: out.map(r => ({ k: r.k, id: r.id, upd: Number(r.upd), ...(r.del ? { del: true } : { d: r.d }) })) };
   });
 }
 /* ---------- friends ---------- */
@@ -298,13 +259,13 @@ const peek = c => c && { c: c.c, e: c.e, a: c.a, t: c.t, xp: c.xp };
 async function friendList(user, body) {
   await limit('fr:' + user.id, 600, 3600);
   if (body.card) await saveCard(user, body.card);
-  const rows = await q(`select f.id,f.accepted,f.asker=$1 as mine,u.username,u.card,u.many,u.poker,
+  const rows = await q(`select f.id,f.accepted,f.asker=$1 as mine,u.username,u.card,u.many,
       (select extract(epoch from n.at)*1000 from nudges n where n.from_id=u.id and n.to_id=$1 and n.game is null and n.at>now()-interval '3 days'
         and not exists (select 1 from matches m where m.created>n.at and u.id in (m.p0,m.p1,m.p2,m.p3) and $1 in (m.p0,m.p1,m.p2,m.p3))) as nudge
     from friends f join users u on u.id=case when f.asker=$1 then f.asked else f.asker end
     where $1 in (f.asker,f.asked) and u.username is not null order by lower(u.username)`, [user.id]);
   // The full card is for friends only. Someone who asks shows their picture and level. Someone who was asked shows nothing yet.
-  return { friends: rows.filter(r => r.accepted).map(r => ({ id: r.id, username: r.username, card: r.card, many: r.many, poker: r.poker, ...(r.nudge ? { nudge: Math.round(r.nudge) } : {}) })),
+  return { friends: rows.filter(r => r.accepted).map(r => ({ id: r.id, username: r.username, card: r.card, many: r.many, ...(r.nudge ? { nudge: Math.round(r.nudge) } : {}) })),
     asks: rows.filter(r => !r.accepted && !r.mine).map(r => ({ id: r.id, username: r.username, card: peek(r.card) })),
     sent: rows.filter(r => !r.accepted && r.mine).map(r => ({ id: r.id, username: r.username })) };
 }
@@ -368,20 +329,6 @@ async function nudge(user, body) {
   return { ok: true };
 }
 
-// Friends' results on some days' puzzles. Only how it ended, the score and the time leave a person's saved progress, never
-// their words or answers, and nothing at all from someone who switched "Share results with friends" off.
-const PUZZLE_ID = /^([a-z]{1,12})([1-9]?):\d{1,6}$/;
-async function friendDay(user, body) {
-  await limit('day:' + user.id, 1200, 3600);
-  const { days } = body; need(Array.isArray(days) && days.length > 0 && days.length <= 2 && days.every(d => Number.isInteger(d) && d >= 0 && d < 1e6));
-  const rows = await q(`select u.username as name,u.card,p.id,p.day,p.done,p.state->'r' as r,p.state->'ms' as ms
-    from friends f join users u on u.id=case when f.asker=$1 then f.asked else f.asker end join puzzles p on p.user_id=u.id
-    where $1 in (f.asker,f.asked) and f.accepted and u.username is not null and p.day=any($2::int[]) and p.done>0
-      and not exists (select 1 from items i where i.user_id=u.id and i.kind='s' and i.id='set' and i.data->'pzShare'='false'::jsonb)`, [user.id, days]);
-  const whole = v => Number.isFinite(v) && v >= 0 && v <= 1e9 ? Math.round(v) : null;
-  return { list: rows.flatMap(r => { const m = PUZZLE_ID.exec(r.id); return m ? [{ name: r.name, card: peek(r.card), g: m[1], l: +m[2], n: r.day, done: r.done === 1 ? 1 : 2, r: whole(r.r), ms: whole(r.ms) || 0 }] : []; }) };
-}
-
 // The app says it is on screen, and hears which friends said the same in the last two and a half minutes. Nobody is told
 // when someone was last here, and whoever hides sees nobody.
 async function online(user, body) {
@@ -389,15 +336,13 @@ async function online(user, body) {
   if (body.away === true) { await q('update users set seen=null where id=$1', [user.id]); return { ok: true }; }
   const set = typeof body.hide === 'boolean' ? body.hide : null;
   const [me] = await q(`update users set hide_online=coalesce($2,hide_online), seen=case when coalesce($2,hide_online) then null else now() end where id=$1 returning hide_online as hide`, [user.id, set]);
-  const asks = await poker.asks(user, body.big); // friends waiting at a poker table
-  if (me.hide) return { hide: true, online: [], asks };
+  if (me.hide) return { hide: true, online: [] };
   const rows = await q(`select f.id from friends f join users u on u.id=case when f.asker=$1 then f.asked else f.asker end
     where $1 in (f.asker,f.asked) and f.accepted and not u.hide_online and u.seen>now()-interval '150 seconds'`, [user.id]);
-  return { hide: false, online: rows.map(r => r.id), asks };
+  return { hide: false, online: rows.map(r => r.id) };
 }
 
 const games = onlineGames({ q, tx, need, limit, peek, tell: push.tell });
-const poker = cardTables({ q, tx, need, limit, peek, tell: push.tell });
 
 async function deleteAccount(user) {
   const [u] = await q('delete from users where id=$1 returning email', [user.id]);
@@ -416,8 +361,8 @@ async function route(req) {
   const url = new URL(req.url, BASE), path = url.pathname.replace(/^\/api\/?/, '').split('/'), at = req.method + ' ' + path.join('/');
   if (path.join('/') === 'status') { const on = p => !!(env.DATABASE_URL && p.id() && p.secret()); return { password: !!env.DATABASE_URL, email: !!(env.DATABASE_URL && canMail()), google: on(PROVIDERS.google), discord: on(PROVIDERS.discord) }; }
   need(env.DATABASE_URL, 'not_ready', 503);
-  // Runs once a day (see build.sh) to clear out expired sign-ins and codes, and to announce the day's puzzles.
-  if (at === 'GET alive') { await sweep(); await games.sweep(); await poker.sweep(); await trimPuzzles(); push.daily(); return { ok: true }; }
+  // Runs once a day (see build.sh) to clear out expired sign-ins and codes, and to announce a new version.
+  if (at === 'GET alive') { await sweep(); await games.sweep(); push.version(); return { ok: true }; }
   if (at === 'POST auth/signup') return signUp(req, await readBody(req));
   if (at === 'POST auth/password') return signIn(req, await readBody(req));
   if (at === 'POST auth/email') return emailStart(req, await readBody(req));
@@ -428,7 +373,6 @@ async function route(req) {
   if (at === 'POST sync') { const u = await whoIs(req); return sync(u, await readBody(req)); }
   if (at === 'POST friends') { const u = await whoIs(req); return friendList(u, await readBody(req)); }
   if (at === 'POST friends/find') { const u = await whoIs(req); return friendFind(u, await readBody(req)); }
-  if (at === 'POST friends/day') { const u = await whoIs(req); return friendDay(u, await readBody(req)); }
   if (at === 'POST friends/add') { const u = await whoIs(req); return friendAdd(u, await readBody(req)); }
   if (at === 'POST friends/accept') { const u = await whoIs(req); return friendAccept(u, await readBody(req)); }
   if (at === 'POST friends/remove') { const u = await whoIs(req); return friendRemove(u, await readBody(req)); }
@@ -436,9 +380,6 @@ async function route(req) {
   if (at === 'POST match') { const u = await whoIs(req); return games.list(u, await readBody(req)); }
   if (at === 'POST match/new') { const u = await whoIs(req); return games.create(u, await readBody(req)); }
   if (at === 'POST match/play') { const u = await whoIs(req); return games.play(u, await readBody(req)); }
-  if (at === 'POST table') { const u = await whoIs(req); return poker.list(u, await readBody(req)); }
-  if (at === 'POST table/new') { const u = await whoIs(req); return poker.create(u, await readBody(req)); }
-  if (at === 'POST table/play') { const u = await whoIs(req); return poker.play(u, await readBody(req)); }
   if (at === 'POST nudge') { const u = await whoIs(req); return nudge(u, await readBody(req)); }
   if (at === 'POST push') { const u = await whoIs(req); return push.save(u, await readBody(req)); }
   if (at === 'POST card') { const u = await whoIs(req); await limit('card:' + u.id, 600, 3600); await saveCard(u, (await readBody(req)).card); return { ok: true }; }

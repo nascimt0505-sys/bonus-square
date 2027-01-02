@@ -30,8 +30,6 @@ public class AppActivity extends Activity {
   private Photos photos;
   private Voice voice;
   private final Push.Page page = js -> runOnUiThread(() -> web.evaluateJavascript(js, null));
-  private boolean full;  // a game fills the whole screen, see immersive
-  private int cutout;    // the window's own cutout mode, to go back to
   private volatile String signIn = "";  // what came back from a browser sign-in, until the page takes it
 
   @Override protected void onCreate(Bundle b) {
@@ -73,13 +71,8 @@ public class AppActivity extends Activity {
     root.setOnApplyWindowInsetsListener((View v, WindowInsets in) -> {
       int l, t, r, bt;
       if (Build.VERSION.SDK_INT >= 30) {
-        int bars = WindowInsets.Type.systemBars() | WindowInsets.Type.ime(), cut = WindowInsets.Type.displayCutout();
-        // In full screen the page draws behind the camera hole too, and is told where it is.
-        android.graphics.Insets i = in.getInsets(full ? bars : bars | cut), c = full ? in.getInsets(cut) : android.graphics.Insets.NONE;
-        float d = getResources().getDisplayMetrics().density;
-        web.evaluateJavascript("window.onEdges&&window.onEdges(" + c.left / d + "," + c.top / d + "," + c.right / d + "," + c.bottom / d + ")", null);
+        android.graphics.Insets i = in.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.ime() | WindowInsets.Type.displayCutout());
         l = i.left; t = i.top; r = i.right; bt = i.bottom;
-        if (full && in.isVisible(WindowInsets.Type.statusBars()) && !in.isVisible(WindowInsets.Type.ime())) { v.removeCallbacks(hide); v.postDelayed(hide, 300); }
       } else { l = in.getSystemWindowInsetLeft(); t = in.getSystemWindowInsetTop(); r = in.getSystemWindowInsetRight(); bt = in.getSystemWindowInsetBottom(); }
       v.setPadding(l, t, r, bt);
       return Build.VERSION.SDK_INT >= 30 ? WindowInsets.CONSUMED : in.consumeSystemWindowInsets();
@@ -116,31 +109,6 @@ public class AppActivity extends Activity {
   @Override protected void onResume() {
     super.onResume();
     web.evaluateJavascript("window.onAppResume&&window.onAppResume()", null);
-  }
-
-  @SuppressWarnings("deprecation")
-  private static final int BARE = View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY;
-
-  // Android brings the bars back by itself after a notification, the keyboard, a dialog or another app. While a game
-  // fills the screen they go away again: when the window gets the focus back, and when the insets say that they are there.
-  @SuppressWarnings("deprecation")
-  private void hideBars() {
-    if (!full) return;
-    if (Build.VERSION.SDK_INT >= 30) {
-      WindowInsetsController c = getWindow().getInsetsController();
-      if (c == null) return;
-      c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-      c.hide(WindowInsets.Type.systemBars());
-    } else {
-      View d = getWindow().getDecorView();
-      d.setSystemUiVisibility(d.getSystemUiVisibility() | BARE);
-    }
-  }
-  private final Runnable hide = this::hideBars;
-
-  @Override public void onWindowFocusChanged(boolean has) {
-    super.onWindowFocusChanged(has);
-    if (has && full) { hideBars(); root.removeCallbacks(hide); root.postDelayed(hide, 400); }
   }
 
   private void handleBack() {
@@ -181,29 +149,6 @@ public class AppActivity extends Activity {
           f = dark ? (f & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR) : (f | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
           d.setSystemUiVisibility(f);
         }
-      });
-    }
-    // Hides the status and navigation bars while a game fills the screen. A swipe from the edge shows them for a moment.
-    @SuppressWarnings("deprecation")
-    @JavascriptInterface public void immersive(boolean on) {
-      runOnUiThread(() -> {
-        if (on == full) { if (on) hideBars(); return; }
-        full = on;
-        if (Build.VERSION.SDK_INT >= 30) {
-          WindowManager.LayoutParams p = getWindow().getAttributes();
-          if (on) cutout = p.layoutInDisplayCutoutMode;
-          p.layoutInDisplayCutoutMode = on ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS : cutout;
-          getWindow().setAttributes(p);
-        }
-        if (on) hideBars();
-        else if (Build.VERSION.SDK_INT >= 30) {
-          WindowInsetsController c = getWindow().getInsetsController();
-          if (c != null) c.show(WindowInsets.Type.systemBars());
-        } else {
-          View d = getWindow().getDecorView();
-          d.setSystemUiVisibility(d.getSystemUiVisibility() & ~BARE);
-        }
-        root.requestApplyInsets();
       });
     }
     // The app's icon on the phone, by the ids in web/logos.js.

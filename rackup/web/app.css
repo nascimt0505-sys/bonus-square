@@ -661,16 +661,15 @@ div.pc.ask{cursor:default;grid-template-columns:44px minmax(0,1fr) auto;padding:
 /* ---------- how things move ----------
    Presses are quick going down and springy coming back. Screens come in from the side they are on. The sounds in feel.js keep the same time. */
 button:active:not(:disabled){scale:.94;transition-duration:.06s,.12s,.15s,.15s}
-:is(.big,.h-game,.pcard,.sr,.pc,.pz-c,.open,.menu button,.fold button,.frc button,.tool,.coll button,.two button):active:not(:disabled){scale:.975}
+:is(.big,.h-game,.pcard,.sr,.pc,.open,.menu button,.fold button,.frc button,.tool,.coll button,.two button):active:not(:disabled){scale:.975}
 .tg:active{scale:1}
 [data-dir=on] .view.in .stagger>*{--dx:22px;--dy:0}[data-dir=back] .view.in .stagger>*{--dx:-22px;--dy:0}
 @keyframes rise{from{opacity:0;transform:translate(var(--dx,0),var(--dy,8px))}to{opacity:1;transform:none}}
 .stagger>*{animation-timing-function:cubic-bezier(.2,.9,.25,1)}
 #vGame.gin .gw{animation:gameIn .36s cubic-bezier(.2,.9,.25,1)}@keyframes gameIn{from{opacity:0;transform:translateY(18px)}}
-#vPuzzles.gin .pz-w{animation:gameIn .36s cubic-bezier(.2,.9,.25,1)}
 /* messages */
 .snack{animation:snackIn .32s cubic-bezier(.2,1.2,.4,1)}@keyframes snackIn{from{opacity:0;translate:0 24px}}
-:is([data-screen=game],[data-screen=puzzle],[data-keyset]) .snack{animation-name:snackDown}@keyframes snackDown{from{opacity:0;translate:0 -24px}}
+[data-screen=game] .snack{animation-name:snackDown}@keyframes snackDown{from{opacity:0;translate:0 -24px}}
 .snack.bye{opacity:0;transition:opacity .18s}
 /* sheets */
 .over.bye{pointer-events:none;animation:fadeOut .2s ease both}@keyframes fadeOut{to{opacity:0}}
@@ -699,41 +698,33 @@ button:active:not(:disabled){scale:.94;transition-duration:.06s,.12s,.15s,.15s}
 /* A page redrawn while it slides in carries on from where it was. --went is set by render() in app.js. */
 .stagger>*{animation-delay:calc(var(--i,0)*25ms - var(--went,0ms))}.track i{animation-delay:calc(0ms - var(--went,0ms))}
 
-/* ---------- Home: today's rack, the open game, four puzzles ---------- */
+/* ---------- Home: the open game, the ways to play, the tools, a word ---------- */
 #vHome .hero{padding-top:34px}#vHome .hero h1{margin:0;text-wrap:balance}
-.h-rack{display:flex;gap:6px;width:100%;margin-top:26px;padding:0 0 4px;background:none;border-radius:9px;-webkit-backdrop-filter:none;backdrop-filter:none}.h-rack .ltile{flex:1 1 0;width:auto;height:auto;aspect-ratio:1;font-size:clamp(18px,6.4cqi,72px)}.h-rack .ltile sub{font-size:clamp(9.5px,2.1cqi,20px);right:7%;bottom:7%}.h-a{container-type:inline-size}
-.h-go{margin-top:20px}
 .h-game{display:block;width:100%;margin-top:38px;padding:22px 20px 20px;border-radius:var(--r);--hc:var(--hg,#6d9bff);background:color-mix(in srgb,var(--hc) 24%,transparent);text-align:left;color:var(--ink)}.h-game+.h-game{margin-top:var(--gap,10px)}
 .h-top{display:flex;align-items:center;justify-content:space-between;gap:14px;font-size:14.5px}.h-top b{font-size:21px;letter-spacing:-.025em;line-height:1.2;overflow-wrap:anywhere}.h-top>span{flex:none}
 .h-game .race{margin-top:18px;gap:12px}.h-game .lane b{min-width:36px;text-align:right;font-size:18px;font-weight:500}.h-game .note{display:block;margin-top:4px;font-size:14px}
 .h-add{display:grid;place-items:center;width:40px;height:40px;margin:-6px 0;border-radius:50%;background:var(--ink);color:var(--bg)}.h-add .ico{width:20px;height:20px;stroke-width:2.4}
 #vHome .onl{margin-top:var(--gap,10px)}
-.h-sec{margin-top:34px;font-size:17px;font-weight:700}.h-sec .link{min-height:44px;margin:-10px 0;padding:0 0 0 16px;color:var(--mute)}
-.h-pz{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.h-pz button,.h-pz .pz{position:relative;display:grid;place-items:center;height:78px;padding:0;border-radius:min(22px,var(--r));background:var(--pc);color:#15130f}.h-pz .ico{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.h-pz .done{background:color-mix(in srgb,var(--pc) 22%,transparent);color:var(--mute)}.h-pz .done .ico~.ico{position:absolute;right:8px;top:8px;width:17px;height:17px;stroke-width:2.8;color:var(--ink)}
-.h-pz span{display:none}
-.h-word{display:flex;flex-direction:column;align-items:flex-start;gap:6px;width:100%;margin-top:14px;padding:18px 20px 20px;border-radius:var(--r);--hc:var(--hw,#f4c95d);background:color-mix(in srgb,var(--hc) 17%,transparent);text-align:left;color:var(--ink)}
+.h-sec{margin-top:28px;font-size:17px;font-weight:700}
+.h-word{display:flex;flex-direction:column;align-items:flex-start;gap:6px;width:100%;margin-top:22px;padding:18px 20px 20px;border-radius:var(--r);--hc:var(--hw,#f4c95d);background:color-mix(in srgb,var(--hc) 17%,transparent);text-align:left;color:var(--ink)}
 .h-word small{font-size:13px;font-weight:600;color:var(--mute)}.h-word b{font-size:27px;font-weight:700;letter-spacing:-.03em;line-height:1.15;overflow-wrap:anywhere}.h-word span{font-size:15px;font-weight:500;line-height:1.4;color:var(--mute);text-wrap:pretty}
 /* Home fills the window: the word at the bottom takes what is left over. */
 .h-all{--room:calc(116px + env(safe-area-inset-top,0px) + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;min-height:calc(100vh/var(--z,1) - var(--room));min-height:calc(100dvh/var(--z,1) - var(--room))}
 .h-d{flex:1;display:flex}.h-word{justify-content:center}
 /* Every page uses the window: wider on a tablet, two halves side by side when there is room. */
 @media(min-width:640px){
-  .view{max-width:none;padding-left:clamp(24px,5vw,96px);padding-right:clamp(24px,5vw,96px)}[data-screen=puzzle] #vPuzzles{max-width:600px;padding-left:16px;padding-right:16px}
+  .view{max-width:none;padding-left:clamp(24px,5vw,96px);padding-right:clamp(24px,5vw,96px)}
   .w1{max-width:1100px;margin:0 auto}.w1 .coll{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}.w1 .pl{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
-  .hub .tool{min-height:92px}.pz-g{display:grid;grid-template-columns:1fr 1fr;column-gap:36px;padding:4px 20px}.pz-c:nth-child(2){border-top:0}
   .gtop,.gw{max-width:820px}
 }
 @media(min-width:640px) and (orientation:landscape){
   .w2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 clamp(24px,3.5vw,64px);max-width:1680px;margin:0 auto}.w2-t{grid-column:1/-1}.w2>:is(.w2-a,.w2-b)>:first-child{margin-top:18px!important}
   .w2-b>.tiles4:first-child{margin-top:64px!important}
 }
-@media(min-width:1200px) and (orientation:landscape){.pz-g{grid-template-columns:repeat(3,1fr)}.pz-c:nth-child(3){border-top:0}}
 @media(orientation:landscape) and (min-width:900px) and (min-height:521px){
   .s2{display:grid;grid-template-columns:minmax(300px,400px) minmax(0,1fr);gap:0 clamp(24px,3.5vw,64px);max-width:1480px;margin:0 auto}
-  .s-list{position:sticky;top:0;align-self:start;height:calc(100dvh/var(--z,1));margin:-6px -8px 0;padding:6px 8px 110px;overflow-y:auto;scrollbar-width:none}#vSettings{padding-bottom:0}.s-page{max-width:860px;padding-bottom:110px}[data-keyset] .s-page{padding-bottom:0}.s-page .hero.sub{min-height:58px}.s-page .hero.sub .ib{display:none}[data-wide] #cards[data-n="1"]{--cols:1}
+  .s-list{position:sticky;top:0;align-self:start;height:calc(100dvh/var(--z,1));margin:-6px -8px 0;padding:6px 8px 110px;overflow-y:auto;scrollbar-width:none}#vSettings{padding-bottom:0}.s-page{max-width:860px;padding-bottom:110px}.s-page .hero.sub{min-height:58px}.s-page .hero.sub .ib{display:none}[data-wide] #cards[data-n="1"]{--cols:1}
   .pages [aria-current]{position:relative;z-index:0}.pages [aria-current]::before{content:"";position:absolute;inset:4px -10px;z-index:-1;border-radius:min(16px,var(--r));background:var(--glass2)}
-  [data-keyset] #vSettings{display:block}.s-page .kbp{max-width:600px;margin-left:auto;margin-right:auto}
   [data-wide][data-screen=game] .gtop{padding:14px clamp(20px,4vw,72px)}
   [data-wide] .gw.keyed,[data-wide] .gw:has(#cards){flex-wrap:wrap;align-content:stretch;gap:clamp(16px,2vw,36px);padding:4px clamp(20px,4vw,72px) 28px;height:calc(100dvh/var(--z,1) - 76px)}
   [data-wide] .netbar{display:flex;flex:0 0 100%;margin:0;align-self:start}[data-wide] #cards{flex:1 1 0;gap:14px;align-self:stretch}[data-wide] #cards .pcard{padding:22px 26px 18px}[data-wide] #cards .nm{font-size:24px}
@@ -744,17 +735,16 @@ button:active:not(:disabled){scale:.94;transition-duration:.06s,.12s,.15s,.15s}
 }
 @media(min-width:640px){
   #vHome{max-width:none}
-  #vHome .hero h1{font-size:clamp(34px,4vw,60px)}.h-go{min-height:60px;font-size:18px}.h-pz button{height:150px}.h-pz .ico{width:42px;height:42px}
+  #vHome .hero h1{font-size:clamp(34px,4vw,60px)}#vHome .tool{min-height:104px;font-size:14px}#vHome .tool span{font-size:14px}#vHome .tool .ico{width:28px;height:28px}
   .h-d{container-type:inline-size}.h-word b{font-size:clamp(34px,10.5cqi,96px)}.h-word span{font-size:clamp(17px,3.2cqi,26px)}.h-word small{font-size:15px}.h-word{padding:26px clamp(24px,5cqi,48px);gap:10px}
 }
 @media(min-width:640px) and (orientation:landscape){
-  .h-all{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-rows:auto 1fr;gap:clamp(18px,3vh,36px) clamp(24px,3.5vw,64px);max-width:1680px;margin:0 auto}
-  .h-b{display:flex;flex-direction:column;padding-top:34px}.h-b .h-game{flex:1;display:flex;flex-direction:column;margin-top:0;padding:26px 28px}.h-b .h-game+.h-game{margin-top:var(--gap,10px)}.h-game .race{margin-top:auto;margin-bottom:auto;padding-top:14px}.h-top{width:100%}
-  .h-c{display:flex;flex-direction:column;order:4}.h-c .h-sec{margin-top:0}.h-pz{flex:1;grid-template-columns:1fr 1fr}.h-pz button{height:auto;min-height:92px;align-content:center;gap:8px}.h-pz button span{display:block;font-size:15px;font-weight:700}
-  .h-word{margin-top:0}.h-d:nth-child(3){grid-column:1/-1}
+  .h-all{display:grid;grid-template:auto auto 1fr/minmax(0,1.15fr) minmax(0,1fr);gap:clamp(18px,3vh,32px) clamp(24px,3.5vw,64px);max-width:1680px;margin:0 auto}
+  .h-a{grid-column:1/-1}.h-b{display:flex;flex-direction:column}.h-b .h-game{flex:1;display:flex;flex-direction:column;margin-top:0;padding:26px 28px}.h-b .h-game+.h-game{margin-top:var(--gap,10px)}.h-game .race{margin-top:auto;margin-bottom:auto;padding-top:14px}.h-top{width:100%}
+  .h-c .h-sec:first-child{margin-top:0}.h-d{grid-column:1/-1}.h-word{margin-top:0}
 }
 @media(orientation:landscape) and (max-height:520px){
-  #vHome .hero{padding-top:14px}#vHome .hero h1{font-size:28px}.h-rack{margin-top:14px}.h-go{margin-top:12px;min-height:50px}.h-b{padding-top:14px}.h-b .h-game{padding:18px 20px}.h-pz button{min-height:72px}.h-pz button span{font-size:13px}.h-pz .ico{width:28px;height:28px}.h-word{padding:16px 20px;gap:4px}.h-word b{font-size:28px}.h-word span{font-size:15px}
+  #vHome .hero{padding-top:14px}#vHome .hero h1{font-size:28px}.h-b .h-game{padding:18px 20px}#vHome .tool{min-height:72px}.h-word{padding:16px 20px;gap:4px}.h-word b{font-size:28px}.h-word span{font-size:15px}
 }
 /* adding friends: the answer sits under the box, where a keyboard can't cover it */
 #frS{margin-top:8px}#frS:empty{display:none}#frS .bad{color:var(--bad)}#frS .ok{color:var(--acc)}
@@ -762,17 +752,15 @@ button:active:not(:disabled){scale:.94;transition-duration:.06s,.12s,.15s,.15s}
 .hw{position:relative;display:block;flex:none}.here .hw::after{content:"";position:absolute;right:0;bottom:0;width:13px;height:13px;border-radius:50%;background:#3ddc84;border:2px solid var(--bg2)}
 .here-t{display:none}.here .here-t{display:inline;color:var(--acc)}
 
+/* A long list of past games is only laid out where it can be seen. */
+.gl>li{content-visibility:auto;contain-intrinsic-size:auto 66px}
+
 /* ---------- Settings > Home cards ---------- */
 [data-hcard=bright] :is(.h-game,.h-word){background:var(--hc);--ink:#15130f;--mute:rgba(21,19,15,.74);--bg:#fff;--glass2:rgba(21,19,15,.2)}[data-hcard=bright] .h-game .track i{background:var(--ink)}
 [data-hcard=fade] :is(.h-game,.h-word){background:linear-gradient(120deg,color-mix(in srgb,var(--hc) 46%,transparent),color-mix(in srgb,var(--hc) 7%,transparent))}
 [data-hcard=line] :is(.h-game,.h-word){background:none;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--hc) 80%,transparent)}[data-mode=light][data-hcard=line] :is(.h-game,.h-word){box-shadow:inset 0 0 0 2px var(--hc)}
 [data-hcard=plain] :is(.h-game,.h-word){background:var(--glass2)}[data-mode=light][data-hcard=plain] :is(.h-game,.h-word){background:var(--glass)}
-[data-hpz=one] .h-pz>*{--pc:var(--acc)!important;color:var(--accInk)}
-[data-hpz=soft] .h-pz>*,[data-hpz=line] .h-pz>*{background:color-mix(in srgb,var(--pc) 24%,transparent);color:color-mix(in srgb,var(--pc) 88%,var(--ink))}[data-mode=light]:is([data-hpz=soft],[data-hpz=line]) .h-pz>*{color:color-mix(in srgb,var(--pc) 42%,var(--ink))}
-[data-hpz=line] .h-pz>*{background:none;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--pc) 85%,transparent)}
-:is([data-hpz=soft],[data-hpz=line],[data-hpz=one]) .h-pz>.done{color:var(--mute)}[data-hpz=soft] .h-pz>.done{background:color-mix(in srgb,var(--pc) 9%,transparent)}[data-hpz=line] .h-pz>.done{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--pc) 26%,transparent)}
-[data-hname=true] .h-pz>*{align-content:center;gap:5px}[data-hname=true] .h-pz span{display:block;max-width:100%;padding:0 4px;font-size:12px;font-weight:700;line-height:1.15;text-align:center;overflow-wrap:anywhere}
 [data-hcorner=square] :is(#vHome,.hprev){--r:6px;--r2:5px}[data-hcorner=soft] :is(#vHome,.hprev){--r:18px;--r2:16px}[data-hcorner=round] :is(#vHome,.hprev){--r:28px;--r2:24px}
-.fold .accs.hcs.hcs{display:grid;grid-template-columns:repeat(5,32px);gap:12px 8px}.hprev.hprev{display:grid;gap:10px;max-width:none}.hprev+.set{margin-top:8px}.hprev .h-game{margin:0;padding:16px 18px}.hprev .h-top b{font-size:18px}.hprev .race{margin-top:12px;padding:0;gap:8px}.hprev .h-pz{gap:10px;grid-template-columns:repeat(4,1fr)}.hprev .h-pz>.pz.pz{height:66px;min-height:0}.hprev .h-pz .ico{width:28px;height:28px}
+.fold .accs.hcs.hcs{display:grid;grid-template-columns:repeat(5,32px);gap:12px 8px}.hprev.hprev{display:grid;gap:10px;max-width:none}.hprev+.set{margin-top:8px}.hprev .h-game{margin:0;padding:16px 18px}.hprev .h-top b{font-size:18px}.hprev .race{margin-top:12px;padding:0;gap:8px}
 .hprev .h-word{margin:0;padding:14px 18px 15px;gap:2px}.hprev .h-word b{font-size:22px}.hprev .h-word small{font-size:13px}
 @media(max-height:640px){.hprev{position:static}}
